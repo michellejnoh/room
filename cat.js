@@ -50,7 +50,7 @@ function skin(names) { // turn the flesh into a single mesh
   const geo = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', pos, 3], ['normal', nor, 3], ['color', col, 3], ['skinWeight', sw, 4]]) geo.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); geo.setIndex(idx); return geo;
 }
 
-export function makeCat(scene, calm) {
+export function makeCat(scene, calm, solid = []) {
   const root = new THREE.Group(), names = Object.keys(J), B = {};
   for (const n of names) { const [p, x, y, z] = J[n], b = B[n] = new THREE.Bone(), q = p ? at(p) : [0, 0, 0]; b.position.set(x - q[0], y - q[1], z - q[2]); (p ? B[p] : root).add(b); }
   root.updateMatrixWorld(true); const bones = new THREE.Skeleton(names.map(n => B[n])), geo = skin(names);
@@ -76,6 +76,8 @@ export function makeCat(scene, calm) {
     }
     const before = K.speed; K.speed += clamp(want - K.speed, -1.7 * dt, 1.3 * dt); K.turn += (turn - K.turn) * (1 - Math.exp(-5 * dt)); root.rotation.y += K.turn * dt;
     root.position.x += sin(root.rotation.y) * K.speed * dt; root.position.z += cos(root.rotation.y) * K.speed * dt;
+    for (const [x, z, R] of solid) { const ox = root.position.x - x, oz = root.position.z - z, D = hypot(ox, oz) || .01; if (D < R) { root.position.x = x + ox / D * R; root.position.z = z + oz / D * R; const side = Math.sign(ox * cos(root.rotation.y) - oz * sin(root.rotation.y)) || 1; if (K.to) K.turn += side * 5 * dt; } }
+    root.position.x = clamp(root.position.x, -2.6, 4); root.position.z = clamp(root.position.z, -2.4, 4); if (K.to && (K.tired = (K.tired || 0) + dt) > 9) K.to = null;
     const sp = K.speed / .92, w = min(1, sp / .5), stir = min(1, abs(K.turn)) * (1 - w) * .6, freq = .8 + 1.9 * sp, L = .64 * sp / freq; if (sp > .02 || stir > .05) K.cyc += freq * dt; const P = K.cyc * 2 * PI;
     // where the head wants to look; the rest of the body follows joint by joint
     if ((K.look -= dt) < 0) { K.look = 2 + Math.random() * 3.5; K.gy = w > .2 ? 0 : (Math.random() - .5) * 1.1; K.gp = (Math.random() - .5) * .2; }
@@ -104,6 +106,6 @@ export function makeCat(scene, calm) {
       const U = A - q.au, W = l - q.al; q.up.rotation.x = U - pitch; q.lo.rotation.x = W - U; q.paw.rotation.x = hi * 4 - W;
     }
   }
-  function go(x, z) { K.to = {x: clamp(x, -2.4, 3.6), z: clamp(z, -2.2, 3)}; K.see = 0; }
+  function go(x, z) { x = clamp(x, -2.4, 3.8); z = clamp(z, -2.2, 3.4); for (let n = 0; n < 3; n++) for (const [a, b, R] of solid) { const d = hypot(x - a, z - b) || .01; if (d < R + .1) { x = a + (x - a) / d * (R + .15); z = b + (z - b) / d * (R + .15); } } K.to = {x: clamp(x, -2.5, 3.9), z: clamp(z, -2.3, 3.6)}; K.tired = 0; K.see = 0; }
   return {root, update, walk: go, look() { K.see = 2.2; if (!K.hop && !calm && K.mode === 'stand') K.hop = 1; if (K.mode === 'lie') K.mode = 'sit'; K.wait = max(K.wait, 4); }, K};
 }

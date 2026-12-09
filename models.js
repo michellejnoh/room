@@ -5,7 +5,7 @@ import {mergeVertices, mergeGeometries} from './vendor/BufferGeometryUtils.js';
 
 const ramp = new THREE.DataTexture(new Uint8Array([165, 215, 255]), 3, 1, THREE.RedFormat);
 ramp.minFilter = ramp.magFilter = THREE.NearestFilter; ramp.needsUpdate = true;
-export const toon = o => new THREE.MeshToonMaterial({gradientMap: ramp, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, ...o});
+export const toon = o => new THREE.MeshToonMaterial({gradientMap: ramp, polygonOffset: true, polygonOffsetFactor: .6, polygonOffsetUnits: 1, ...o});
 const paint = toon({vertexColors: true});
 // Outline: a fixed number of pixels everywhere, so it never flickers.
 export const ink = new THREE.ShaderMaterial({
@@ -18,7 +18,7 @@ export const ink = new THREE.ShaderMaterial({
   #include <skinnormal_vertex>
   #include <begin_vertex>
   #include <skinning_vertex>
-  vec4 p=projectionMatrix*modelViewMatrix*vec4(transformed,1.);vec3 n=normalize(normalMatrix*objectNormal);p.xy+=n.xy/max(length(n.xy),.3)*w*2.*p.w/res;gl_Position=p;}`,
+  vec4 mv=modelViewMatrix*vec4(transformed,1.);mv.xyz*=1.+.02/length(mv.xyz);vec4 p=projectionMatrix*mv;vec3 n=normalize(normalMatrix*objectNormal);p.xy+=n.xy/max(length(n.xy),.3)*w*2.*p.w/res;gl_Position=p;}`,
   fragmentShader: `uniform vec3 col;void main(){gl_FragColor=vec4(col,1.);
   #include <colorspace_fragment>
   }`});
