@@ -1,9 +1,11 @@
-# shopping
+# room
 
-Michelle's little shop: a shopping list that looks like a 2000s homepage. Plain HTML, CSS and JavaScript with no build step. Open `index.html`, or publish with GitHub Pages.
+A room that holds Michelle's shopping list. Each kind of shopping lives in a piece of furniture: makeup on the vanity, stationery on the desk, food in the fridge, clothes in the wardrobe and everything else in the trunk.
 
-- `sprites.js`: the pixel pictures and the words that match them
-- `app.js`: the list, basket, receipts and drawing window
-- Font: [Galmuri](https://github.com/quiple/galmuri) (SIL Open Font License)
+Plain HTML and JavaScript with no build step, made to be published with GitHub Pages. It needs a web server, so opening `index.html` by double-clicking will not work.
+
+- `room.js`: the room, camera, cat and list
+- `models.js`: the little 3D things and the words that call them
+- `vendor/`: [three.js](https://threejs.org) (MIT License)
 
 The list is saved only in the browser you use it in.

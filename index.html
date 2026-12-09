@@ -2,100 +2,38 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Michelle's little shop</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#d5d1cd">
+<title>Room</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
-<div class="page">
-  <div class="ticker"><span id="ticker"></span></div>
+<canvas id="room" aria-label="A room. Drag to look around, tap furniture to go to it."></canvas>
+<div id="tags"></div>
+<div id="names"></div>
 
-  <div class="frame">
-    <main>
-      <div class="sign"><h1>Michelle's little shop</h1></div>
-      <div class="awning" aria-hidden="true"></div>
+<header>
+  <button id="back" hidden>Back</button>
+  <h1 id="where"></h1>
+  <button id="bagBtn" hidden>Bag <span id="bagN">0</span></button>
+</header>
 
-      <form id="add" class="add" autocomplete="off">
-        <img id="preview" class="px" width="60" height="60" alt="">
-        <label class="grow">I need<input id="name" required maxlength="60" placeholder="milk, 양말, a new CD"></label>
-        <label class="qty">How many<input id="qty" type="number" inputmode="numeric" min="1" max="999" value="1"></label>
-        <label class="price">Price (₩)<input id="price" type="number" inputmode="numeric" min="0" placeholder="?"></label>
-        <button class="btn main">Add</button>
-      </form>
-
-      <nav id="tabs" class="tabs" aria-label="Shelves"></nav>
-      <div id="shelf" class="shelf"></div>
-
-      <div class="counter">
-        <img id="bunny" class="px" width="96" height="96" alt="The shopkeeper, a bunny in an apron">
-        <p id="says" class="bubble" aria-live="polite"></p>
-        <div class="basketbox">
-          <div id="inside" class="inside"></div>
-          <div class="basket"><span id="count"></span></div>
-          <button id="checkout" class="btn">Check out</button>
-        </div>
-      </div>
-    </main>
-
-    <aside>
-      <section class="box">
-        <h2>Today</h2>
-        <p id="today"></p>
-        <p>Visits <span id="visits" class="odometer"></span></p>
-      </section>
-      <section class="box">
-        <h2>The list</h2>
-        <ul id="list" class="list"></ul>
-        <dl id="sums" class="sums"></dl>
-        <p id="demo" hidden>These are example items. <button class="link" id="clear">Clear the shop</button></p>
-      </section>
-      <section class="box">
-        <h2><label for="memo">Memo</label></h2>
-        <textarea id="memo" rows="3" placeholder="Shop closes at 9, bring a bag"></textarea>
-      </section>
-      <section class="box">
-        <h2>Receipts</h2>
-        <ul id="receipts" class="list"></ul>
-      </section>
-      <section class="box">
-        <h2>Wallpaper</h2>
-        <div id="skins" class="skins"></div>
-      </section>
-    </aside>
-  </div>
-  <p class="foot">Best viewed while hungry</p>
-</div>
-
-<dialog id="edit" class="win">
-  <form method="dialog">
-    <div class="bar"><span>Edit item</span><button type="button" class="x" data-close aria-label="Close">x</button></div>
-    <div class="body">
-      <div class="row"><img id="ePrev" class="px" width="60" height="60" alt=""><label class="grow">Name<input id="eName" required maxlength="60"></label></div>
-      <div class="row">
-        <label>How many<input id="eQty" type="number" inputmode="numeric" min="1" max="999"></label>
-        <label>Price (₩)<input id="ePrice" type="number" inputmode="numeric" min="0"></label>
-        <label>Shelf<select id="eCat"></select></label>
-      </div>
-      <div class="pick"><button type="button" class="btn" id="pickTab">Choose a picture</button><button type="button" class="btn" id="drawTab">Draw my own</button></div>
-      <div id="picker" class="picker" hidden></div>
-      <div id="draw" class="draw" hidden>
-        <canvas id="pad" width="256" height="256" aria-label="Drawing grid"></canvas>
-        <div id="inks" class="inks"></div>
-        <button type="button" class="btn" id="wipe">Start over</button>
-      </div>
-      <div class="row end"><button type="button" class="link" id="remove">Remove item</button><button class="btn main" value="save">Save</button></div>
-    </div>
+<div id="dock">
+  <form id="add" hidden autocomplete="off">
+    <input id="addName" maxlength="40" enterkeyhint="done">
+    <button>Add</button>
+    <button type="button" id="next" hidden>More</button>
   </form>
-</dialog>
-
-<dialog id="receipt" class="win">
-  <div class="bar"><span>Receipt</span><button type="button" class="x" data-close aria-label="Close">x</button></div>
-  <div class="paper" id="paper"></div>
-  <div class="row end pad"><button id="finish" class="btn main">Finish shopping</button></div>
-</dialog>
-
-<script src="sprites.js"></script>
-<script src="app.js"></script>
+  <form id="card" hidden autocomplete="off">
+    <input id="cName" maxlength="40" aria-label="Name">
+    <input id="cPrice" inputmode="numeric" aria-label="Price" placeholder="Price">
+    <div><button class="dark" id="got">Bought it</button><button type="button" id="del">Remove</button></div>
+  </form>
+  <div id="bagPanel" hidden><ul id="bagList"></ul><div><span id="total"></span><button id="empty">Empty bag</button></div></div>
+  <button id="clear" hidden>Clear the example items</button>
+</div>
+<script type="module" src="room.js"></script>
 </body>
 </html>
