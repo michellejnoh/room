@@ -19,9 +19,10 @@
 <header>
   <button id="back" hidden>Back</button>
   <nav id="pager" hidden aria-label="Move around the room"><button id="prev" aria-label="Previous">&lsaquo;</button><h1 id="where"></h1><button id="fwd" aria-label="Next">&rsaquo;</button></nav>
-  <button id="bagBtn" hidden>Bag <span id="bagN">0</span></button>
+  <button id="bagBtn">List <span id="bagN">0</span></button>
 </header>
 
+<section id="listPanel" hidden aria-label="Shopping list"><div class="lh"><h2>Shopping list</h2><button id="listClose">Close</button></div><div id="listBody"></div><p id="listSum"></p></section>
 <div id="dock">
   <form id="add" hidden autocomplete="off">
     <input id="addName" maxlength="40" enterkeyhint="done">

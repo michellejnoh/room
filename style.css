@@ -44,3 +44,20 @@ canvas{animation:fade 1s ease-out}
 @media(max-width:600px){#names button{max-width:84px;font-size:12.5px;padding:2px 6px}}
 #tags button{font-size:15px;min-height:30px;padding:0 10px;border-radius:15px}
 @media(max-width:600px){#tags button{font-size:14px;min-height:26px;padding:0 8px}header{gap:6px;padding-left:10px;padding-right:10px}#back,#bagBtn{padding:0 13px}#pager h1{min-width:80px;font-size:17px}#pager button{width:36px}}
+#bagBtn{margin-left:auto}
+#listPanel{position:absolute;z-index:5;top:calc(66px + env(safe-area-inset-top));right:12px;width:min(340px,calc(100% - 24px));max-height:calc(100% - 150px);overflow:auto;touch-action:pan-y;background:#ece6df;border-radius:22px;padding:6px 18px 14px;box-shadow:0 10px 30px #2b252833;animation:rise .3s ease-out;user-select:none}
+#listPanel .lh{display:flex;align-items:center;justify-content:space-between;position:sticky;top:-6px;background:#ece6df;padding:8px 0 4px}
+#listPanel .lh h2{margin:0;font-size:22px;font-weight:400}
+#listPanel .lh button,#listPanel .clr{background:#ddd5cc;min-height:36px}
+#listBody h2{margin:12px 0 2px;font-size:17px;font-weight:400}
+#listBody h2 button{background:none;padding:0;min-height:32px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#352c2d55}
+#listBody ul{list-style:none;margin:0;padding:0}
+#listBody li{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:40px;border-bottom:1px solid #352c2d1a}
+#listBody label{display:flex;align-items:center;gap:10px;flex:1;cursor:pointer;overflow-wrap:anywhere}
+#listBody input{appearance:none;-webkit-appearance:none;width:20px;height:20px;min-height:0;padding:0;border:1.5px solid #352c2d;border-radius:50%;background:none;flex:none;display:grid;place-items:center}
+#listBody input:checked{background:#5c3c41;border-color:#5c3c41}
+#listBody input:checked::after{content:"";width:8px;height:4px;border:solid #ece6df;border-width:0 0 2px 2px;transform:translateY(-1px) rotate(-45deg)}
+#listBody .done span{text-decoration:line-through;opacity:.55}
+#listBody .pr{opacity:.7;font-size:14px}
+#listBody .clr{margin-top:10px}
+#listSum{margin:12px 0 0;opacity:.75}

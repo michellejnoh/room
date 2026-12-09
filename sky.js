@@ -24,7 +24,7 @@ export function makeSky(cvs) {
   const s = {top: C('#000'), hor: C('#000'), hemi: C('#fff'), sun: C('#fff'), dark: 0, cover: 0, wet: 0, snow: 0, fog: 0, storm: 0, flash: 0, day: 1, hour: 12};
   const W = {clear: [0, 0], cloud: [3, .85], rain: [63, .95], snow: [73, .95], storm: [95, 1], fog: [45, 1]};
   let flashT = 6, clouds = [], stars = [];
-  for (let i = 0; i < 26; i++) clouds.push({x: Math.random(), y: .06 + Math.random() * .42, k: .6 + Math.random() * .9, v: .004 + Math.random() * .006, n: Array.from({length: 5}, () => [Math.random() - .5, Math.random() * .4 - .2, .5 + Math.random() * .6])});
+  for (let i = 0; i < 26; i++) { const n = 9 + Math.floor(Math.random() * 8), P = []; for (let j = 0; j < n; j++) { const u = j / (n - 1) - .5, r = .28 + (1 - Math.abs(u) * 1.6) * .32 * (.7 + Math.random() * .6); P.push([u * 2.2 + (Math.random() - .5) * .2, -r * .55 - Math.random() * .15, Math.max(.14, r)]); } clouds.push({x: Math.random() * 1.3, y: .05 + Math.random() * .42, k: .5 + Math.random() * .9, v: .003 + Math.random() * .006, n: P, wisp: Math.random() < .3}); }
   for (let i = 0; i < 110; i++) stars.push([Math.random(), Math.random() * .6, Math.random()]);
   function update(dt) {
     const now = Date.now(), hour = st.off != null ? ((now / 1000 + st.off) % 86400 + 86400) % 86400 / 3600 : new Date().getHours() + new Date().getMinutes() / 60;
@@ -56,7 +56,12 @@ export function makeSky(cvs) {
     // clouds: more of them, greyer and lower, as the sky closes in
     const n = Math.round(4 + s.cover * 22), cc = s.hor.clone().lerp(C('#f4efe9'), .5 * s.day + .1).lerp(s.top, s.wet * .35);
     x.fillStyle = '#' + cc.getHexString();
-    for (let i = 0; i < n; i++) { const c = clouds[i]; c.x = (c.x + c.v * dt * 20 * (1 + s.storm)) % 1.3; const cx = (c.x - .15) * w, cy = (c.y + s.cover * .08) * ht, k = c.k * min(w, ht) * .12 * (1 + s.cover * .5); x.globalAlpha = (.45 + s.cover * .4) * (1 - s.fog * .5); x.beginPath(); for (const [a, b, r] of c.n) { x.moveTo(cx + a * k * 2 + r * k, cy + b * k); x.ellipse(cx + a * k * 2, cy + b * k, r * k, r * k * .55, 0, 0, 7); } x.fill(); }
+    const shade = '#' + cc.clone().lerp(s.top, .32).lerp(C('#6b6470'), s.wet * .3).getHexString(), lite = '#' + cc.clone().lerp(C('#fbf6ef'), .5 * s.day + .15).getHexString(), base = '#' + cc.getHexString();
+    for (let i = 0; i < n; i++) { const c = clouds[i]; c.x = (c.x + c.v * dt * 20 * (1 + s.storm)) % 1.3; const cx = (c.x - .15) * w, cy = (c.y + s.cover * .08) * ht, k = c.k * min(w, ht) * .1 * (1 + s.cover * .5); x.globalAlpha = (.55 + s.cover * .35) * (1 - s.fog * .5);
+      if (c.wisp && s.cover < .7) { x.strokeStyle = lite; x.lineCap = 'round'; for (let j = 0; j < 5; j++) { x.lineWidth = k * (.08 + j % 2 * .05); x.beginPath(); x.moveTo(cx - k * 2, cy + j * k * .12); x.quadraticCurveTo(cx, cy - k * .2 + j * k * .1, cx + k * (2.2 - j * .2), cy + j * k * .16); x.stroke(); } continue; }
+      for (const [col, dy, kr] of [[shade, .12, 1], [base, 0, .96], [lite, -.1, .62]]) { x.fillStyle = col; x.beginPath(); for (const [a, b, r] of c.n) { const R2 = r * k * kr; x.moveTo(cx + a * k + R2, cy + (b + dy) * k); x.arc(cx + a * k, cy + (b + dy) * k - (kr < 1 ? r * k * .2 : 0), R2, 0, 7); } x.fill(); }
+      x.fillStyle = shade; x.beginPath(); x.ellipse(cx, cy + k * .02, k * 1.25, k * .1, 0, 0, 7); x.fill(); }
+    x.fillStyle = base;
     x.globalAlpha = s.cover * .35 + s.fog * .4; x.fillStyle = '#' + s.hor.getHexString(); x.fillRect(0, 0, w, ht);
     if (s.flash > .02) { x.globalAlpha = s.flash * .5; x.fillStyle = '#f3f1f6'; x.fillRect(0, 0, w, ht); }
     x.globalAlpha = 1;

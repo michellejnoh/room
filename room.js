@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {put, box, rbox, cyl, ball, dot, pill, ring, cut, rod, lathe, plate, ink, toon, bake, build, kindOf, HANG} from './models.js';
+import {put, soft, box, rbox, cyl, ball, dot, pill, ring, cut, rod, lathe, plate, ink, toon, bake, build, kindOf, HANG} from './models.js';
 import {makeCat, chain} from './cat.js';
 import {makeSky, makeFall} from './sky.js';
 import {makeCity, facadeMats} from './city.js';
@@ -45,13 +45,14 @@ lace.wrapS = THREE.RepeatWrapping;
 
 const shell = group(scene), slab = group(shell); slab.userData.floor = true; put(slab, rbox(9.5, .3, 9.5, .12), '#5d514d', .12, -.16, .12);
 sheet(slab, picture(2048, 2048, (x, w) => { const cs = ['#8a7b70', '#83746a', '#917f73', '#7c6d64', '#877669', '#8e8076'], M = 118, n = 14, cw = (w - M * 2) / n, bh = 62, sl = cw * .62; x.fillStyle = '#5b4a43'; x.fillRect(0, 0, w, w); x.save(); x.beginPath(); x.rect(M, M, w - M * 2, w - M * 2); x.clip(); for (let i = 0; i < n; i++) { const a = M + i * cw, up = i % 2 ? sl : 0, dn = sl - up; for (let y = M - sl - bh; y < w; y += bh) { const p = () => { x.beginPath(); x.moveTo(a, y + up); x.lineTo(a + cw, y + dn); x.lineTo(a + cw, y + dn + bh); x.lineTo(a, y + up + bh); x.closePath(); }; x.fillStyle = cs[rnd() * 6 | 0]; p(); x.fill(); x.save(); p(); x.clip(); x.strokeStyle = '#4f403a2b'; x.lineWidth = 1.4; for (let k = 0; k < 3; k++) { const q = 10 + rnd() * 42; x.beginPath(); x.moveTo(a, y + up + q); x.lineTo(a + cw, y + dn + q + rnd() * 6 - 3); x.stroke(); } x.restore(); x.strokeStyle = '#4f403ab0'; x.lineWidth = 2; p(); x.stroke(); } } x.restore(); for (const [o, t, c] of [[M, 5, '#4a3b36'], [M - 22, 12, '#9c8b7d'], [M - 62, 5, '#4a3b36'], [M - 84, 10, '#9c8b7d']]) { x.strokeStyle = c; x.lineWidth = t; x.strokeRect(o, o, w - o * 2, w - o * 2); } for (let i = 0; i < 64; i++) for (const [u, v] of [[i * 32 + 16, M - 42], [i * 32 + 16, w - M + 42], [M - 42, i * 32 + 16], [w - M + 42, i * 32 + 16]]) { x.fillStyle = '#84756a'; x.beginPath(); x.moveTo(u, v - 9); x.lineTo(u + 9, v); x.lineTo(u, v + 9); x.lineTo(u - 9, v); x.fill(); } }), 9.24, 9.24, .12, .004, .12, [-PI / 2, 0, 0]);
-put(shell, box(9.5, 4.9, .2), '#a39995', .12, 2.3, -4.6, {cast: false}); put(shell, box(.2, 4.9, 9.5), '#978d8a', -4.6, 2.3, .12, {cast: false});
+const winHole = (q, W = .66, inset = 0) => { const x = 1.75, b = .37 + inset, side = 3.25, r = W; q.moveTo(x - W, b); q.lineTo(x + W, b); q.lineTo(x + W, side); q.absellipse(x, side, W, .64 * W / .66, 0, PI, false); q.lineTo(x - W, b); };
+{ const sh = new THREE.Shape(); sh.moveTo(-4.63, -.15); sh.lineTo(4.87, -.15); sh.lineTo(4.87, 4.75); sh.lineTo(-4.63, 4.75); sh.lineTo(-4.63, -.15); const h = new THREE.Path(); winHole(h); sh.holes.push(h); const g = new THREE.ExtrudeGeometry(sh, {depth: .2, bevelEnabled: false, curveSegments: 24}); put(shell, g, '#a39995', 0, 0, -4.7, {cast: false}); } put(shell, box(.2, 4.9, 9.5), '#978d8a', -4.6, 2.3, .12, {cast: false});
 // limewashed plaster: soft clouds, one hairline crack
 const plaster = (a, b, crack) => picture(1400, 720, (x, w, h) => { x.fillStyle = a; x.fillRect(0, 0, w, h); for (let i = 0; i < 260; i++) { const r = 40 + rnd() * 130, u = rnd() * w, v = rnd() * h, g = x.createRadialGradient(u, v, 0, u, v, r); g.addColorStop(0, (rnd() < .5 ? b : '#b3aaa5') + '2e'); g.addColorStop(1, b + '00'); x.fillStyle = g; x.beginPath(); x.ellipse(u, v, r, r * .6, rnd() * 3, 0, 7); x.fill(); } const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#4d424330'); g.addColorStop(.3, '#4d424300'); x.fillStyle = g; x.fillRect(0, 0, w, h); if (crack) { x.strokeStyle = '#6f6462'; x.lineWidth = 1.6; x.beginPath(); let u = w * crack, v = 0; x.moveTo(u, v); for (let i = 0; i < 9; i++) { u += rnd() * 34 - 14; v += 16 + rnd() * 18; x.lineTo(u, v); } x.stroke(); } });
-sheet(shell, plaster('#b3a9a2', '#a0958f', .53), 9.3, 4.8, .15, 2.3, -4.49); sheet(shell, plaster('#a89e98', '#968b86', 0), 9.3, 4.8, -4.49, 2.3, .15, [0, PI / 2, 0]);
+{ const sh = new THREE.Shape(); sh.moveTo(-4.5, -.1); sh.lineTo(4.8, -.1); sh.lineTo(4.8, 4.7); sh.lineTo(-4.5, 4.7); sh.lineTo(-4.5, -.1); const h = new THREE.Path(); winHole(h); sh.holes.push(h); const g = new THREE.ShapeGeometry(sh, 24), u = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < u.count; i++) u.setXY(i, (p.getX(i) + 4.5) / 9.3, (p.getY(i) + .1) / 4.8); sheet(shell, plaster('#b3a9a2', '#a0958f', .53), 0, 0, 0, 0, -4.49, null, {geo: g}); } sheet(shell, plaster('#a89e98', '#968b86', 0), 9.3, 4.8, -4.49, 2.3, .15, [0, PI / 2, 0]);
 
 // rug: one colour, one line, worn in the middle
-const rug = group(scene, .3, .012, .7, .06); put(rug, cyl(1, 1, .02, 64), '#5f464a', 0, 0, 0, {cast: false, s: [2.15, 1, 1.5]});
+const rug = group(scene, .3, .012, .7, .06); rug.userData.floor = true; put(rug, cyl(1, 1, .02, 64), '#5f464a', 0, 0, 0, {cast: false, s: [2.15, 1, 1.5]});
 { const geo = new THREE.CircleGeometry(1, 64); geo.scale(2.13, 1.48, 1); sheet(rug, picture(1000, 700, (x, w, h) => { x.fillStyle = '#6d5256'; x.fillRect(0, 0, w, h); const el = k => { x.beginPath(); x.ellipse(w / 2, h / 2, w / 2 * k, h / 2 * k, 0, 0, 7); }; x.strokeStyle = '#a08a84'; x.lineWidth = 5; el(.86); x.stroke(); x.lineWidth = 2; el(.82); x.stroke(); for (let i = 0; i < 40; i++) { const u = w * (.3 + rnd() * .4), v = h * (.3 + rnd() * .4), g = x.createRadialGradient(u, v, 0, u, v, 90); g.addColorStop(0, '#8a71701f'); g.addColorStop(1, '#8a717000'); x.fillStyle = g; x.fillRect(0, 0, w, h); } x.strokeStyle = '#0000000f'; x.lineWidth = 1; for (let y = 0; y < h; y += 5) { x.beginPath(); x.moveTo(0, y); x.lineTo(w, y); x.stroke(); } }), 0, 0, 0, .0135, 0, [-PI / 2, 0, 0], {geo}); }
 
 const F = {};
@@ -121,33 +122,31 @@ const loop = (key, d, out, inn) => plate(key, d, s => { out(s); const p = new TH
 }
 
 /* European panelled walls: dado, boiserie frames, cornice */
-const panel = (w, h, t) => loop('bo' + [w, h, t], .028, q => notch(q, w, h), q => notch(q, w - t * 2, h - t * 2));
 function notch(q, w, h, k = .14) { const r = Math.min(k, h * .16), X = w / 2, Y = h / 2; q.moveTo(-X + r, -Y); q.lineTo(X - r, -Y); q.quadraticCurveTo(X - r, -Y + r, X, -Y + r); q.lineTo(X, Y - r); q.quadraticCurveTo(X - r, Y - r, X - r, Y); q.lineTo(-X + r, Y); q.quadraticCurveTo(-X + r, Y - r, -X, Y - r); q.lineTo(-X, -Y + r); q.quadraticCurveTo(-X + r, -Y + r, -X + r, -Y); }
-for (const [face, cols, tone, lite] of [[0, [[-3.05, 2.3], [-.4, 2.3], [3.6, 1.9]], '#a59a94', '#bdb3ac'], [1, [[2.45, 1.75], [-.15, 2.75], [-2.55, 1.35], [-3.95, .95]], '#9b908b', '#b2a8a1']]) {
-  const g = group(shell, face ? -4.49 : 0, 0, face ? 0 : -4.49, face ? PI / 2 : 0), c = face ? -.15 : .15, flat = {cast: false};
-  put(g, box(9.3, .3, .06), tone, c, .15, .03, flat); put(g, cyl(.028, .028, 9.3, 10), lite, c, .315, .04, {...flat, r: SIDE}); put(g, box(9.3, .06, .05), tone, c, 1.28, .025, flat); put(g, cyl(.032, .032, 9.3, 10), lite, c, 1.32, .05, {...flat, r: SIDE});
-  put(g, box(9.3, .1, .05), tone, c, 4.28, .025, flat); put(g, cyl(.05, .05, 9.3, 12), lite, c, 4.38, .06, {...flat, r: SIDE}); put(g, box(9.3, .16, .16), tone, c, 4.5, .08, flat); put(g, cyl(.07, .07, 9.3, 12), lite, c, 4.64, .15, {...flat, r: SIDE}); for (let i = 0; i < 62; i++) put(g, box(.07, .08, .06), lite, c - 4.58 + i * .15, 4.45, .17, {bare: 1, cast: false});
-  for (const [x, w] of cols) { put(g, panel(w, 2.6, .05), lite, x, 2.8, .012, flat); put(g, panel(w - .26, 2.34, .022), tone, x, 2.8, .012, flat); put(g, panel(w, .72, .045), lite, x, .8, .012, flat); for (const s of [-1, 1]) { put(g, rod([[0, 0, 0], [s * .12, .05, .01], [s * .22, .02, .01], [s * .2, -.04, .01], [s * .15, -.02, .01]], .016, .009, 14), lite, x, 4.02, .03, flat); } put(g, dot(.045), lite, x, 4.04, .03, flat); }
+// a raised moulded frame with a rounded profile
+const panel = (w, h, t, k = .14) => soft('bo' + [w, h, t, k], .01, .016, s => { notch(s, w, h, k); const p = new THREE.Path(); notch(p, w - t * 2, h - t * 2, Math.max(.02, k - t)); s.holes.push(p); });
+const field = (w, h, k = .1) => soft('bf' + [w, h, k], .006, .028, s => notch(s, w, h, k));
+const PROF = {
+  base(s) { s.moveTo(0, 0); s.lineTo(.05, 0); s.lineTo(.05, .2); s.quadraticCurveTo(.05, .25, .03, .26); s.quadraticCurveTo(.045, .3, .012, .32); s.lineTo(0, .33); },
+  rail(s) { s.moveTo(0, 0); s.lineTo(.012, 0); s.quadraticCurveTo(.05, 0, .05, .035); s.quadraticCurveTo(.05, .065, .028, .075); s.quadraticCurveTo(.065, .085, .065, .115); s.quadraticCurveTo(.065, .15, .02, .155); s.lineTo(0, .155); },
+  cornice(s) { s.moveTo(0, 0); s.lineTo(.025, 0); s.lineTo(.025, .035); s.quadraticCurveTo(.025, .065, .055, .07); s.lineTo(.065, .1); s.quadraticCurveTo(.14, .11, .16, .22); s.quadraticCurveTo(.17, .28, .225, .3); s.lineTo(.245, .3); s.lineTo(.245, .36); s.quadraticCurveTo(.275, .36, .285, .4); s.lineTo(.285, .48); s.lineTo(0, .48); }
+};
+const mould = (k, x0, x1) => { const sh = new THREE.Shape(); PROF[k](sh); sh.lineTo(0, 0); const g = new THREE.ExtrudeGeometry(sh, {depth: x1 - x0, bevelEnabled: false, curveSegments: 6}); g.rotateY(-PI / 2); g.translate(x1, 0, 0); return g; };
+for (const [face, cols, tone, lite, gap] of [[0, [[-3.05, 2.3], [-.4, 2.3], [3.6, 1.9]], '#a59a94', '#bdb3ac', [1.02, 2.48]], [1, [[2.45, 1.75], [-.15, 2.75], [-2.55, 1.35], [-3.95, .95]], '#9b908b', '#b2a8a1']]) {
+  const g = group(shell, face ? -4.49 : 0, 0, face ? 0 : -4.49, face ? PI / 2 : 0), flat = {cast: false}, x0 = face ? -4.7 : -4.5, x1 = face ? 4.5 : 4.8;
+  put(g, mould('base', x0, x1), tone, 0, 0, 0, flat); put(g, mould('cornice', x0, x1), lite, 0, 4.17, 0, flat); for (let i = 0; i < 60; i++) put(g, box(.05, .055, .045), lite, x0 + .1 + i * .155, 4.235, .045, {bare: 1, cast: false});
+  for (const [a, b] of gap ? [[x0, gap[0]], [gap[1], x1]] : [[x0, x1]]) put(g, mould('rail', a, b), lite, 0, 1.2, 0, flat);
+  for (const [x, w] of cols) { put(g, panel(w, 2.6, .07), lite, x, 2.8, .012, flat); put(g, field(w - .3, 2.3), tone, x, 2.8, .014, flat); put(g, panel(w - .42, 2.18, .025, .06), lite, x, 2.8, .05, flat); put(g, panel(w, .72, .06, .08), lite, x, .72, .012, flat); put(g, field(w - .24, .5, .05), tone, x, .72, .014, flat);
+    for (const s of [-1, 1]) put(g, rod([[0, 0, 0], [s * .12, .05, .01], [s * .22, .02, .01], [s * .2, -.04, .01], [s * .15, -.02, .01]], .016, .009, 14), lite, x, 4.02, .03, flat); put(g, dot(.045), lite, x, 4.04, .03, flat); for (const s of [-1, 1]) put(g, soft('ros', .01, .02, q => { for (let i = 0; i < 8; i++) { const a = i * PI / 4, b = a + PI / 8; q[i ? 'lineTo' : 'moveTo'](cos(a) * .07, sin(a) * .07); q.lineTo(cos(b) * .035, sin(b) * .035); } }), lite, x + s * (w / 2 - .2), 3.92, .03, flat); }
 }
 /* French window over the city */
 const win = group(scene, 1.75, 2.75, -4.48), FR = '#c2b8ae', IR = '#38312f';
-const CW = 560, CH = 1440, panes = [];
-const city = picture(CW, CH, (x, w, h) => {
-  const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#8f93a3'); g.addColorStop(.45, '#c0b3b1'); g.addColorStop(.62, '#d6c3b2'); g.addColorStop(1, '#b7a79f'); x.fillStyle = g; x.fillRect(0, 0, w, h);
-  x.fillStyle = '#d9cfca66'; for (const [a, b, r] of [[120, 250, 150], [430, 380, 170], [220, 520, 130]]) { x.beginPath(); x.ellipse(a, b, r, 16, 0, 0, 7); x.ellipse(a + 40, b - 14, r * .6, 14, 0, 0, 7); x.fill(); }
-  // far: hazy dome, spires and roofs
-  x.fillStyle = '#aca2a6'; x.fillRect(0, 720, w, 300); for (let i = 0; i < 16; i++) x.fillRect(i * 36, 690 - rnd() * 34, 32, 90); x.beginPath(); x.arc(400, 660, 46, PI, 0); x.fill(); x.fillRect(354, 660, 92, 60); x.fillRect(394, 586, 12, 40); x.beginPath(); x.moveTo(400, 540); x.lineTo(407, 592); x.lineTo(393, 592); x.fill(); for (const a of [96, 150]) { x.fillRect(a, 600, 26, 130); x.beginPath(); x.moveTo(a - 2, 602); x.lineTo(a + 13, 530); x.lineTo(a + 28, 602); x.fill(); }
-  // rows of mansard houses, nearer and darker
-  const row = (top, bw, wall, roof, dark, fl) => { let a = -rnd() * bw; while (a < w) { const W = bw * (.8 + rnd() * .45), t = top + rnd() * 46 - 20, rh = bw * .42; x.fillStyle = roof; x.beginPath(); x.moveTo(a, t + rh); x.quadraticCurveTo(a + W * .04, t + 6, a + W * .14, t); x.lineTo(a + W * .86, t); x.quadraticCurveTo(a + W * .96, t + 6, a + W, t + rh); x.fill(); x.fillStyle = dark; for (const k of [.2, .7]) { x.fillRect(a + W * k, t - bw * .2, bw * .13, bw * .24); for (let q = 0; q < 3; q++) x.fillRect(a + W * k + q * bw * .05, t - bw * .27, bw * .03, bw * .09); } x.fillStyle = wall; x.fillRect(a, t + rh, W - 2, h - t); x.fillStyle = dark + '88'; x.fillRect(a - 2, t + rh - 3, W + 2, 6); const n = Math.max(2, Math.round(W / (bw * .27))), cw = W / n; for (let i = 0; i < n; i++) { const u = a + cw * (i + .5); x.fillStyle = wall; x.beginPath(); x.arc(u, t + rh * .5, cw * .26, PI, 0); x.fill(); x.fillRect(u - cw * .26, t + rh * .5, cw * .52, rh * .42); x.fillStyle = dark; x.fillRect(u - cw * .15, t + rh * .46, cw * .3, rh * .42); panes.push([u - cw * .15, t + rh * .46, cw * .3, rh * .42]); for (let f = 0; f < fl; f++) { const v = t + rh + bw * .14 + f * bw * .52, H = bw * .33; x.fillStyle = dark; x.beginPath(); x.roundRect(u - cw * .2, v, cw * .4, H, [cw * .1, cw * .1, 0, 0]); x.fill(); panes.push([u - cw * .2, v, cw * .4, H]); x.strokeStyle = wall; x.lineWidth = 1.5; x.beginPath(); x.moveTo(u, v); x.lineTo(u, v + H); x.stroke(); x.strokeStyle = '#4a4244'; x.lineWidth = 1.2; x.strokeRect(u - cw * .26, v + H * .68, cw * .52, H * .34); } } a += W; } };
-  row(800, 84, '#b3a7a2', '#8d8a95', '#857c83', 3); row(920, 130, '#bfb0a5', '#7b7a87', '#6b6269', 3); row(1090, 210, '#c9baac', '#6b6b78', '#594f55', 3);
-});
-const glow = picture(CW, CH, x => { for (const [a, b, w, h] of panes) if (rnd() < .5) { x.fillStyle = rnd() < .7 ? '#ffd592' : '#ffe7bf'; x.globalAlpha = .65 + rnd() * .35; x.fillRect(a, b, w, h); } x.globalAlpha = 1; });
-const viewGeo = (() => { const s = new THREE.Shape(); tall(.66, -2.38, .5, .64)(s); const g = new THREE.ShapeGeometry(s, 24), u = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < u.count; i++) u.setXY(i, (p.getX(i) + .7) / 1.4, (p.getY(i) + 2.42) / 3.6); return g; })();
-const skyMat = sheet(win, city, 0, 0, 0, 0, .012, null, {flat: 1, geo: viewGeo}).material, nightMat = new THREE.MeshBasicMaterial({map: glow, transparent: true, opacity: 0, depthWrite: false}); { const m = new THREE.Mesh(viewGeo, nightMat); m.position.z = .016; m.raycast = () => {}; win.add(m); }
-put(win, loop('fw1', .12, tall(.78, -2.46, .5, .76), tall(.66, -2.38, .5, .64)), FR, 0, 0, .06); put(win, loop('fw2', .05, tall(.655, -2.375, .5, .635), tall(.6, -2.3, .5, .58)), '#b0a59c', 0, 0, .07);
-put(win, box(.075, 2.94, .05), '#b0a59c', 0, -.94, .072); put(win, box(1.26, .06, .055), '#b0a59c', 0, .5, .074); for (const a of [PI / 3, PI * 2 / 3]) put(win, box(.58, .028, .04), '#b0a59c', cos(a) * .29, .5 + sin(a) * .29, .072, {r: [0, 0, a]}); for (const s of [-1, 1]) { for (const y of [-.26, -1.02]) put(win, box(.58, .028, .04), '#b0a59c', s * .32, y, .07); put(win, box(.57, .46, .035), '#b0a59c', s * .32, -2.07, .068); put(win, panel(.42, .32, .025), FR, s * .32, -2.07, .09, {cast: false}); put(win, rod([[s * .06, -.98, .1], [s * .06, -.94, .15], [s * .12, -.93, .16]], .012, .012, 8), C.brass); }
+const skyMat = new THREE.MeshBasicMaterial({color: '#d7dcdc', transparent: true, opacity: .1, depthWrite: false}), nightMat = {opacity: 0};
+{ const sh = new THREE.Shape(); winHole(sh, .62); const g = new THREE.ShapeGeometry(sh, 24); g.translate(-1.75, -2.75, 0); const m = new THREE.Mesh(g, skyMat); m.position.z = .02; m.raycast = () => {}; win.add(m); }
+put(win, soft('fw1', .06, .03, s => { tall(.78, -2.46, .5, .76)(s); const p = new THREE.Path(); tall(.66, -2.38, .5, .64)(p); s.holes.push(p); }), FR, 0, 0, .06); put(win, soft('fw2', .03, .016, s => { tall(.655, -2.375, .5, .635)(s); const p = new THREE.Path(); tall(.6, -2.3, .5, .58)(p); s.holes.push(p); }), '#b0a59c', 0, 0, .06);
+put(win, rbox(.075, 2.94, .05, .02), '#b0a59c', 0, -.94, .055); put(win, rbox(1.26, .06, .055, .02), '#b0a59c', 0, .5, .055); for (const a of [PI / 3, PI * 2 / 3]) put(win, rbox(.58, .03, .04, .012), '#b0a59c', cos(a) * .29, .5 + sin(a) * .29, .055, {r: [0, 0, a]}); for (const s of [-1, 1]) { for (const y of [-.26, -1.02]) put(win, rbox(.58, .03, .04, .012), '#b0a59c', s * .32, y, .055); put(win, rbox(.57, .46, .035, .012), '#b0a59c', s * .32, -2.07, .055); put(win, panel(.42, .32, .03, .06), FR, s * .32, -2.07, .075, {cast: false}); put(win, field(.32, .22, .04), '#b0a59c', s * .32, -2.07, .075, {cast: false}); put(win, rod([[s * .06, -.98, .1], [s * .06, -.94, .15], [s * .12, -.93, .16]], .012, .012, 8), C.brass); }
 // iron balcony beyond the glass
-for (const s of [-1, 1]) for (let i = 0; i < 4; i++) put(win, box(.012, .62, .008), IR, s * (.12 + i * .145), -1.5, .03, {bare: 1, cast: false}); put(win, box(1.24, .03, .01), IR, 0, -1.19, .032, {bare: 1, cast: false});
+put(win, rbox(1.7, .08, .5, .03), '#b9afa6', 0, -2.47, -.42, {cast: false}); for (let i = 0; i < 13; i++) { const x = -.72 + i * .12; put(win, cyl(.008, .008, .78, 6), IR, x, -2.04, -.62, {cast: false}); if (i % 3 === 1) put(win, ring(.05, .007), IR, x + .06, -1.85, -.62, {bare: 1, cast: false}); } put(win, rod([[-.8, -1.64, -.62], [.8, -1.64, -.62]], .018, .018, 2), IR, 0, 0, 0, {cast: false});
 put(win, rod([[-.98, 1.42, .24], [0, 1.43, .24], [.82, 1.42, .24]], .02, .02, 8), C.brass); for (const x of [-.98, .82]) { put(win, dot(.045), C.brass, x, 1.42, .24); put(win, box(.02, .02, .22), C.brass, x * .92, 1.42, .13); }
 // cloth made of rows; each row chases the one above it, so a breeze runs down to the hem
 const cloths = [];
@@ -223,7 +222,7 @@ function layout() {
     });
   }
   for (const [id, o] of objs) if (!live.has(id)) drop(o);
-  const n = S.items.filter(i => i.got).length; $('bagN').textContent = n;
+  const n = S.items.filter(i => i.got).length; $('bagN').textContent = S.items.length - n; if (!$('listPanel').hidden) listPanel();
   for (const id in tags) tags[id].lastChild.textContent = id === 'bag' ? n : listFor(id).length;
   $('clear').hidden = !S.demo || !!here;
 }
@@ -234,9 +233,9 @@ const tags = {};
 for (const id in F) { const b = document.createElement('button'), s = document.createElement('span'); b.append(CATS[id] || 'Bag', ' ', s); b.onclick = () => go(id); $('tags').append(b); tags[id] = b; }
 const V = {vel: {}, slide: 0, vx: 0, vy: 0, at: 0, hold: 0, calmT: 0, t: new THREE.Vector3(0, 1.2, 0), az: PI / 4 + .5, el: .5, d: 40, off: 0, up: 0, zoom: 1}, tmp = new THREE.Vector3();
 function go(id) {
-  here = id; page = 0; unpick(); V.up = 0; V.slide = 0; V.zoom = 1; V.hold = .7; V.calmT = 1.5; if (id) V.off = 0;
+  here = id; page = 0; unpick(); V.up = 0; V.slide = 0; V.zoom = 1; pan.set(0, 0, 0); V.hold = .7; V.calmT = 1.5; if (id) V.off = 0;
   const bag = id === 'bag';
-  $('back').hidden = $('pager').hidden = !id; $('prev').disabled = !ORDER[ORDER.indexOf(id) - 1]; $('fwd').disabled = !ORDER[ORDER.indexOf(id) + 1]; $('bagBtn').hidden = bag || !id; $('where').textContent = id ? CATS[id] || 'Bag' : '';
+  $('back').hidden = $('pager').hidden = !id; $('prev').disabled = !ORDER[ORDER.indexOf(id) - 1]; $('fwd').disabled = !ORDER[ORDER.indexOf(id) + 1]; $('listPanel').hidden = true; $('where').textContent = id ? CATS[id] || 'Bag' : '';
   $('bagPanel').hidden = !bag; if (bag) bagPanel(); $('addName').blur(); $('addName').value = ''; if (id && !bag) $('addName').placeholder = `Add ${CATS[id].toLowerCase()}`; $('add').hidden = !id || bag;
   if (id === 'etc') $('addName').placeholder = 'Add anything';
   if (id) { const f = F[id]; tmp.set(f.view.w * (id === 'food' ? -.95 : .8), 0, bag ? .9 : 1.5); f.g.localToWorld(tmp); walk(tmp.x, tmp.z); }
@@ -247,7 +246,18 @@ function pick(id) { if (picked) edited(); picked = S.items.find(i => i.id === id
 function edited() { if (!picked) return; const n = $('cName').value.trim(), p = $('cPrice').value.replace(/[^\d.]/g, ''); if (n !== picked.name && n || p !== String(picked.price ?? '')) { if (n) picked.name = n; picked.price = p ? Number(p) : null; S.demo = false; save(); layout(); } }
 function unpick() { edited(); picked = null; dock(); }
 $('cName').onchange = $('cPrice').onchange = edited;
-$('back').onclick = () => go(null); $('bagBtn').onclick = () => go('bag');
+$('back').onclick = () => go(null); $('bagBtn').onclick = () => { const p = $('listPanel'); p.hidden = !p.hidden; if (!p.hidden) { unpick(); listPanel(); } };
+$('listClose').onclick = () => $('listPanel').hidden = true;
+// the whole list at a glance, kind by kind; ticking a thing off puts it in the bag
+function listPanel() {
+  const body = $('listBody'), row = (it, done) => { const li = document.createElement('li'), l = document.createElement('label'), c = document.createElement('input'), t = document.createElement('span'); c.type = 'checkbox'; c.checked = done; c.onchange = () => { it.got = c.checked; S.demo = false; save(); layout(); if (c.checked) pet.look(); }; t.textContent = it.name; l.append(c, t); li.append(l); if (it.price) { const p = document.createElement('span'); p.className = 'pr'; p.textContent = '₩' + it.price.toLocaleString('ko-KR'); li.append(p); } if (done) li.className = 'done'; return li; };
+  body.replaceChildren();
+  for (const id of Object.keys(CATS)) { const list = S.items.filter(i => i.cat === id && !i.got); if (!list.length) continue; const h = document.createElement('h2'), b = document.createElement('button'); b.textContent = CATS[id]; b.onclick = () => { $('listPanel').hidden = true; go(id); }; h.append(b); const ul = document.createElement('ul'); ul.append(...list.map(i => row(i, false))); body.append(h, ul); }
+  const got = S.items.filter(i => i.got), left = S.items.filter(i => !i.got), sum = left.reduce((a, i) => a + (i.price || 0), 0);
+  if (!left.length) { const p = document.createElement('p'); p.textContent = S.items.length ? 'Everything is bought.' : 'The list is empty. Go to a piece of furniture to add things.'; body.append(p); }
+  if (got.length) { const h = document.createElement('h2'); h.textContent = 'Bought'; const ul = document.createElement('ul'); ul.append(...got.map(i => row(i, true))); const b = document.createElement('button'); b.className = 'clr'; b.textContent = 'Clear bought'; b.onclick = () => { for (const o of [...objs.values()]) if (o.f.id === 'bag') poof(o, false); S.items = S.items.filter(i => !i.got); save(); layout(); }; body.append(h, ul, b); }
+  $('listSum').textContent = sum ? 'Left to buy: ₩' + sum.toLocaleString('ko-KR') : left.length ? left.length + ' to buy' : '';
+}
 $('next').onclick = () => { page++; unpick(); layout(); };
 $('add').onsubmit = e => { e.preventDefault(); const n = $('addName').value.trim(); if (!n || !here) return; S.items.push(thing(here, n)); page = Math.floor((listFor(here).length - 1) / F[here].per); $('addName').value = ''; save(); layout(); pet.look(); };
 $('card').onsubmit = e => { e.preventDefault(); if (document.activeElement?.tagName === 'INPUT') { document.activeElement.blur(); edited(); return; } buy(); };
@@ -274,7 +284,8 @@ const ORDER = ['etc', 'stationery', 'clothes', 'makeup', 'food', 'bag'];
 const step = n => { const i = ORDER.indexOf(here) + n; if (here && ORDER[i]) go(ORDER[i]); };
 function nearest(x, y) { let best = null, bd = 1e9; for (const id in F) { tmp.set(0, F[id].view.y, 0).add(F[id].g.position).project(cam); const d = Math.hypot((tmp.x + 1) / 2 * innerWidth - x, (1 - tmp.y) / 2 * innerHeight - y); if (d < bd) { bd = d; best = id; } } return best; }
 // zooming in walks up to whatever is under your fingers; zooming out steps back
-function zoom(k, x, y) { if (V.hold > 0) return; V.zoom = clamp(V.zoom * k, .5, 1.5); if (!here && V.zoom < .62) go(nearest(x, y)); else if (here && V.zoom > 1.28) go(null); }
+const pan = new THREE.Vector3(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -1.2), at = new THREE.Vector3();
+function zoom(k, x, y) { const old = V.zoom; V.zoom = clamp(old * k, .28, 1.5); const q = V.zoom / old; if (q < 1) { ray.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), cam); if (ray.ray.intersectPlane(plane, at)) { at.sub(V.t); at.y = 0; pan.addScaledVector(at, 1 - q); pan.clampLength(0, here ? 1.2 : 4.5); } } else if (old < 1) pan.multiplyScalar(clamp((1 - V.zoom) / (1 - old), 0, 1)); }
 cvs.onpointerdown = e => { cvs.setPointerCapture(e.pointerId); if (!ptr.size) { moved = 0; V.vx = V.vy = 0; } ptr.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0; V.at = e.timeStamp; document.activeElement?.blur(); };
 cvs.onpointermove = e => {
   const p = ptr.get(e.pointerId);
@@ -292,7 +303,7 @@ cvs.onpointerup = e => {
   if (here) { const s = V.slide, far = abs(s) > innerWidth * .18 || abs(s) > 24 && abs(V.vx) > .35 && s * V.vx > 0; V.slide = 0; if (far && !picked) step(s < 0 ? 1 : -1); V.vx = V.vy = 0; }
 };
 cvs.onpointercancel = e => { ptr.delete(e.pointerId); V.slide = 0; };
-let wheelAt = 0; cvs.onwheel = e => { e.preventDefault(); if (abs(e.deltaX) > abs(e.deltaY)) { if (!here) turn(-e.deltaX, 0); else if (abs(e.deltaX) > 12 && e.timeStamp - wheelAt > 900 && !picked) { wheelAt = e.timeStamp; step(e.deltaX > 0 ? 1 : -1); } } else zoom(exp(clamp(e.deltaY, -60, 60) * .003), e.clientX, e.clientY); };
+let wheelAt = 0; addEventListener('wheel', e => { if (e.target.closest?.('#listPanel, #dock')) return; e.preventDefault(); if (abs(e.deltaX) > abs(e.deltaY)) { if (!here) turn(-e.deltaX, 0); else if (abs(e.deltaX) > 12 && e.timeStamp - wheelAt > 900 && !picked) { wheelAt = e.timeStamp; step(e.deltaX > 0 ? 1 : -1); } } else zoom(exp(clamp(e.deltaY, -60, 60) * .003), e.clientX, e.clientY); }, {passive: false});
 $('prev').onclick = () => step(-1); $('fwd').onclick = () => step(1);
 function tapAt(u) {
   if (u.cat) { pet.look(); return; }
@@ -344,8 +355,9 @@ function frame(now) {
   // camera
   const asp = W / H, tall = asp < .9, v = here && F[here].view; let gaz, gel, gd;
   if (v) { const f = F[here]; goal.set(0, v.y - v.h * .1, 0).applyMatrix4(tmpM.makeRotationY(f.face)).add(tmp.set(f.g.position.x, 0, f.g.position.z)); gaz = f.face + (f.turn || 0); gel = here === 'bag' ? .5 : .2; gd = max(v.h * 1.25 / 2 / tanF, v.w / 2 / (tanF * asp)) + .5; }
-  else { goal.set(-.35, 1.5, -.35); gaz = PI / 4; gel = tall ? .56 : .46; gd = max(9.6 / 2 / tanF, (tall ? 11.6 : 13) / 2 / (tanF * asp)); }
+  else { goal.set(-.35, 1.5, -.35); gaz = PI / 4; gel = tall ? .42 : .34; gd = max(9.6 / 2 / tanF, (tall ? 11.6 : 13) / 2 / (tanF * asp)); }
   V.hold -= dt; V.calmT -= dt; if (!here && !ptr.size) { turn(V.vx * dt * 1000, V.vy * dt * 1000); const f = exp(-dt * 4.5); V.vx *= f; V.vy *= f; if (abs(V.off) > .72) V.off += (Math.sign(V.off) * .72 - V.off) * (1 - exp(-dt * 8)); }
+  goal.add(pan); if (pan.lengthSq() && V.zoom >= .999) pan.multiplyScalar(exp(-dt * 4));
   if (here && V.slide) { const px = 2 * tanF * asp * V.d / W * .8 * -V.slide; goal.x += cos(gaz) * px; goal.z -= sin(gaz) * px; }
   const ST = calm ? .05 : V.calmT > 0 ? .48 : .13; for (const c of ['x', 'y', 'z']) glide(V.t, c, goal[c], ST, dt); glide(V, 'az', gaz + V.off, ST, dt); glide(V, 'el', clamp(gel + V.up, .1, 1.15), ST, dt); glide(V, 'd', gd * V.zoom, ST, dt);
   cam.position.set(V.t.x + sin(V.az) * cos(V.el) * V.d, V.t.y + sin(V.el) * V.d, V.t.z + cos(V.az) * cos(V.el) * V.d); cam.lookAt(V.t); cam.updateMatrixWorld();
