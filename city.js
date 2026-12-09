@@ -1,7 +1,8 @@
 // The room is the top floor of a Paris building; the neighbours stand around it.
 import * as THREE from 'three';
-import {put, box, rbox, cyl, dot, ring, rod, lathe, soft, toon, bake} from './models.js';
+import {put, box, rbox, cyl, dot, ring, rod, lathe, soft, plate, toon, bake} from './models.js';
 const {sin, cos, PI, floor, abs} = Math;
+const bxs = {}, bx = (w, h, d) => bxs[[w, h, d]] ||= new THREE.BoxGeometry(w, h, d);
 const GROUND = -26, BAY = 1.6, FLOOR = 3;
 
 function canvas(w, h, f) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; }
@@ -20,22 +21,25 @@ const lit = []; const stoneTex = canvas(BW * 4, BH * 4, (x, w, h) => {
 // lit windows differ from house to house: how many are on, and what colour the lamps are
 const TONES = ['#ffcd88', '#ffe6c2', '#f3d9b1', '#d9dfe8', '#f2bfa4', '#ffd9a3'];
 const glows = [.12, .3, .5, .7].map(p => canvas(BW * 4, BH * 4, x => { x.fillStyle = '#000'; x.fillRect(0, 0, BW * 4, BH * 4); for (const [a, b, w, h] of lit) if (Math.random() < p) { x.fillStyle = TONES[Math.floor(Math.random() * TONES.length)]; x.globalAlpha = .45 + Math.random() * .55; x.beginPath(); x.roundRect(a, b, w, h - 30, [8, 8, 0, 0]); x.fill(); if (Math.random() < .5) { x.globalAlpha = .55; x.fillStyle = '#3c3537'; x.fillRect(a + (Math.random() < .5 ? 0 : w * .6), b, w * .4, h - 30); } } x.globalAlpha = 1; }));
+const dormRoof = (() => { const g = new THREE.CylinderGeometry(.36, .36, .52, 3, 1); g.rotateX(PI / 2); g.rotateZ(PI / 6 + PI / 2); g.scale(1, .5, 1); return g; })();
 const STONE = ['#c8bdb1', '#bfb4aa', '#cdc1b3', '#b9afa8'], ZINC = '#7e7c88', POT = '#987766';
 export const facadeMats = STONE.flatMap(c => glows.map((gl, i) => { const m = toon({color: c, map: stoneTex, emissive: '#ffffff', emissiveMap: gl, emissiveIntensity: 0}); m.userData.k = .6 + i * .12; return m; }));
 
 // a box whose windows are the right size on every side
+// pull every part up into one group so the whole street draws in a few calls
+function flat(p) { p.updateMatrixWorld(true); const inv = p.matrixWorld.clone().invert(), parts = []; p.traverse(o => { if (o.isMesh && o.userData.part) parts.push(o); }); for (const m of parts) { const M = inv.clone().multiply(m.matrixWorld); m.removeFromParent(); m.matrix.copy(M); m.matrix.decompose(m.position, m.quaternion, m.scale); p.add(m); } for (const c of [...p.children]) if (c.isGroup) c.removeFromParent(); }
 function block(w, H, d) { const g = new THREE.BoxGeometry(w, H, d), uv = g.attributes.uv; for (let f = 0; f < 6; f++) { const across = f < 2 ? d : w, up = f === 2 || f === 3 ? .01 : H; for (let i = f * 4; i < f * 4 + 4; i++) uv.setXY(i, uv.getX(i) * across / (BAY * 4), uv.getY(i) * up / (FLOOR * 4)); } return g; }
 function building(root, x, z, w, d, top, k, o = {}) {
-  const g = new THREE.Group(); g.position.set(x, 0, z); root.add(g); const H = top - GROUND, m = o.plain ? toon({color: STONE[k % 4]}) : facadeMats[(k % 4) * 4 + Math.floor(Math.random() * 4)];
-  if (!o.plain) for (let j = floor((top - .6 - GROUND) / FLOOR); j > floor((top - .6 - GROUND) / FLOOR) - 4 && j > 0; j--) put(g, box(w + .2, .08, d + .2), '#d6ccc0', 0, GROUND + FLOOR * j + .05, 0, {cast: false});
+  const g = new THREE.Group(); g.position.set(x, 0, z); (o.into || root).add(g); const H = top - GROUND, m = o.plain ? toon({color: STONE[k % 4]}) : facadeMats[(k % 4) * 4 + Math.floor(Math.random() * 4)];
+  if (!o.plain) for (let j = floor((top - .6 - GROUND) / FLOOR); j > floor((top - .6 - GROUND) / FLOOR) - 4 && j > 0; j--) put(g, bx(w + .2, .08, d + .2), '#d6ccc0', 0, GROUND + FLOOR * j + .05, 0, {cast: false});
   put(g, block(w, H, d), m, 0, GROUND + H / 2, 0, {cast: false});
-  put(g, box(w + .3, .2, d + .3), STONE[k % 4], 0, top - .25, 0, {cast: false}); put(g, box(w + .44, .14, d + .44), STONE[(k + 1) % 4], 0, top - .08, 0, {cast: false}); if (o.flat) return g;
-  put(g, box(w + .1, .12, d + .1), '#3c3638', 0, top + .06, 0, {cast: false, bare: 1});
+  put(g, bx(w + .3, .2, d + .3), STONE[k % 4], 0, top - .25, 0, {cast: false}); put(g, bx(w + .44, .14, d + .44), STONE[(k + 1) % 4], 0, top - .08, 0, {cast: false}); if (o.flat) return g;
+  put(g, bx(w + .1, .12, d + .1), '#3c3638', 0, top + .06, 0, {cast: false, bare: 1}); if (o.simple) { const rf = new THREE.CylinderGeometry(.7071 * .62, .7071, 1, 4, 1); rf.rotateY(PI / 4); put(g, rf, ZINC, 0, top + .87, 0, {s: [w, 1.5, d], cast: false}); return g; }
   const rf = new THREE.CylinderGeometry(.7071 * .62, .7071, 1, 4, 1); rf.rotateY(PI / 4); const rh = 1.5;
-  put(g, rf, ZINC, 0, top + .12 + rh / 2, 0, {s: [w, rh, d], cast: false}); put(g, box(w * .62 - .04, .06, d * .62 - .04), '#6f6d78', 0, top + .14 + rh, 0, {cast: false});
+  put(g, rf, ZINC, 0, top + .12 + rh / 2, 0, {s: [w, rh, d], cast: false}); put(g, bx(w * .62 - .04, .06, d * .62 - .04), '#6f6d78', 0, top + .14 + rh, 0, {cast: false});
   // dormers on the slopes, chimneys on the ridge
-  for (const [ax, len, sx, sz] of [[0, w, 0, 1], [0, w, 0, -1], [1, d, 1, 0], [1, d, -1, 0]]) { if (o.skip?.includes(sx + ',' + sz)) continue; const n = floor(len / BAY) - 1; for (let i = 0; i < n; i++) { const u = (i - (n - 1) / 2) * BAY, half = (ax ? w : d) / 2 - .32, dm = new THREE.Group(); dm.position.set(ax ? sx * half : u, top + .65, ax ? u : sz * half); dm.rotation.y = ax ? sx * PI / 2 : sz < 0 ? PI : 0; g.add(dm); put(dm, box(.5, .6, .5), STONE[k % 4], 0, 0, 0, {cast: false}); put(dm, soft('dorm', .5, .02, s => { s.moveTo(-.3, 0); s.quadraticCurveTo(0, .34, .3, 0); s.lineTo(-.3, 0); }), ZINC, 0, .3, 0, {r: [0, 0, 0], cast: false}); put(dm, rbox(.26, .38, .02, .01), '#58545b', 0, -.03, .26, {bare: 1, cast: false}); } }
-  for (let i = 0; i < (o.chim ?? 2); i++) { const cx = (i ? .3 : -.3) * w, cz = (i % 2 ? -.18 : .2) * d; put(g, box(.9, 1.1, .38), STONE[(k + 2) % 4], cx, top + rh + .5, cz, {cast: false}); for (let j = 0; j < 4; j++) put(g, cyl(.06, .075, .3, 10), POT, cx - .3 + j * .2, top + rh + 1.2, cz, {cast: false}); }
+  for (const [ax, len, sx, sz] of [[0, w, 0, 1], [0, w, 0, -1], [1, d, 1, 0], [1, d, -1, 0]]) { if (o.skip?.includes(sx + ',' + sz)) continue; const n = floor(len / BAY) - 1; for (let i = 0; i < n; i++) { const u = (i - (n - 1) / 2) * BAY, half = (ax ? w : d) / 2 - .32, dm = new THREE.Group(); dm.position.set(ax ? sx * half : u, top + .65, ax ? u : sz * half); dm.rotation.y = ax ? sx * PI / 2 : sz < 0 ? PI : 0; g.add(dm); put(dm, bx(.5, .6, .5), STONE[k % 4], 0, 0, 0, {cast: false}); put(dm, dormRoof, ZINC, 0, .38, 0, {cast: false}); put(dm, rbox(.26, .38, .02, .01), '#58545b', 0, -.03, .26, {bare: 1, cast: false}); } }
+  for (let i = 0; i < (o.chim ?? 2); i++) { const cx = (i ? .3 : -.3) * w, cz = (i % 2 ? -.18 : .2) * d; put(g, bx(.9, 1.1, .38), STONE[(k + 2) % 4], cx, top + rh + .5, cz, {cast: false}); for (let j = 0; j < 4; j++) put(g, cyl(.06, .075, .3, 10), POT, cx - .3 + j * .2, top + rh + 1.2, cz, {cast: false}); }
   return g;
 }
 
@@ -43,9 +47,9 @@ function building(root, x, z, w, d, top, k, o = {}) {
 const litWins = TONES.map((t, i) => { const m = toon({color: '#4c474d', emissive: t, emissiveIntensity: 0}); m.userData.k = .55 + (i % 3) * .2; facadeMats.push(m); return m; });
 function facade(root, cx, cz, rot, span) {
   const g = new THREE.Group(); g.position.set(cx, 0, cz); g.rotation.y = rot; root.add(g); const n = 5, bw = span / n, IR = '#352f30', ST = '#d2c7ba', ST2 = '#c4b8ab';
-  const surround = (key, w, h, arch) => soft('sr' + key, .02, .02, s => { const shp = (q, W, H) => { q.moveTo(-W / 2, 0); q.lineTo(W / 2, 0); q.lineTo(W / 2, H - (arch ? W / 2 : 0)); if (arch) q.absarc(0, H - W / 2, W / 2, 0, PI, false); else q.lineTo(-W / 2, H); q.lineTo(-W / 2, 0); }; shp(s, w + .2, h + .1); const p = new THREE.Path(); shp(p, w, h); s.holes.push(p); });
+  const surround = (key, w, h, arch) => plate('sr' + key, .05, s => { const shp = (q, W, H) => { q.moveTo(-W / 2, 0); q.lineTo(W / 2, 0); q.lineTo(W / 2, H - (arch ? W / 2 : 0)); if (arch) q.absarc(0, H - W / 2, W / 2, 0, PI, false); else q.lineTo(-W / 2, H); q.lineTo(-W / 2, 0); }; shp(s, w + .2, h + .1); const p = new THREE.Path(); shp(p, w, h); s.holes.push(p); });
   for (let f = 0; f < 6; f++) { const top = -.31 - f * FLOOR, low = top - FLOOR, arch = f % 2 === 0;
-    put(g, box(span + .3, .16, .2), ST2, 0, top - .3, .08, {cast: false}); put(g, box(span + .36, .06, .26), ST, 0, top - .2, .1, {cast: false});
+    put(g, bx(span + .3, .16, .2), ST2, 0, top - .3, .08, {cast: false}); put(g, bx(span + .36, .06, .26), ST, 0, top - .2, .1, {cast: false});
     for (let i = 0; i < n; i++) { const u = -span / 2 + bw * (i + .5), wy = low + .55, ww = .78, wh = 1.95;
       put(g, rbox(ww, wh, .03, .01), Math.random() < .45 ? litWins[Math.floor(Math.random() * litWins.length)] : '#4c474d', u, wy + wh / 2, -.005, {cast: false, bare: 1});
       put(g, surround(arch + '', ww, wh, arch), ST, u, wy, .02, {cast: false});
@@ -64,7 +68,7 @@ function tower(root, x, z, H) {
   for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const P = []; for (let i = 0; i <= 12; i++) { const y = H * .93 * i / 12; P.push([sx * W(y), y, sz * W(y)]); } put(g, rod(P, .5, .12, 30), IR, 0, 0, 0, {cast: false}); }
   for (let i = 0; i < 26; i++) { const y0 = H * .93 * i / 26, y1 = H * .93 * (i + 1) / 26, a = W(y0), b = W(y1); for (const [p, q] of [[[a, -a], [b, b]], [[-a, -a], [b, -b]]]) for (const [s1, s2] of [[1, 1], [-1, 1]]) { lat.push(s1 * a, y0, s2 * a * (p[1] < 0 ? -1 : 1), -s1 * b, y1, s2 * b * (p[1] < 0 ? -1 : 1)); lat.push(s2 * a * (p[1] < 0 ? -1 : 1), y0, s1 * a, s2 * b * (p[1] < 0 ? -1 : 1), y1, -s1 * b); } }
   const l = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(lat, 3)), new THREE.LineBasicMaterial({color: IR})); g.add(l);
-  for (const [t, k] of [[.13, 1.25], [.38, 1.12], [.75, 1.3]]) { const y = H * t, w = W(y) * 2 * k; put(g, box(w, .55, w), IR, 0, y, 0, {cast: false}); put(g, box(w * 1.04, .12, w * 1.04), '#857c75', 0, y + .32, 0, {cast: false}); }
+  for (const [t, k] of [[.13, 1.25], [.38, 1.12], [.75, 1.3]]) { const y = H * t, w = W(y) * 2 * k; put(g, bx(w, .55, w), IR, 0, y, 0, {cast: false}); put(g, bx(w * 1.04, .12, w * 1.04), '#857c75', 0, y + .32, 0, {cast: false}); }
   for (const [sx, sz, r] of [[0, 1, 0], [0, -1, 0], [1, 0, PI / 2], [-1, 0, PI / 2]]) { const a = new THREE.Group(); a.position.set(sx * W(H * .06), 0, sz * W(H * .06)); a.rotation.y = r; g.add(a); put(a, ring(W(H * .06) * .8, .22, PI), IR, 0, 0, 0, {cast: false, s: [1, .75, 1]}); }
   put(g, cyl(.25, .5, H * .07, 8), IR, 0, H * .965, 0, {cast: false}); put(g, cyl(.05, .1, H * .06, 6), IR, 0, H * 1.03, 0, {cast: false, bare: 1});
 }
@@ -81,15 +85,32 @@ export function makeCity(scene) {
   // street lamps and plane trees far below
   const rnd = (() => { let s = 23; return () => (s = s * 16807 % 2147483647) / 2147483647; })();
   // neighbours sharing our walls, then the blocks across the streets, then the city beyond
-  const lots = [[-9.4, .12, 9.3, 9.5, -1.4, 1, {skip: ['1,0']}], [.12, -9.4, 9.5, 9.3, -1.1, 2, {skip: ['0,1']}], [-9.4, -9.4, 9.3, 9.3, -1.6, 3],
-    [-9.4, 9.9, 9.3, 6.5, -5.8, 2], [-3, 16.5, 9, 6.4, -4.4, 1], [6.8, 16.5, 8.4, 6.4, -6.6, 3], [15.4, 16.5, 7, 6.4, -3.7, 0],
-    [17.2, 6.4, 6.4, 8.6, -5.2, 2], [17.2, -3.2, 6.4, 9.2, -3.9, 1], [17.2, -12.5, 6.4, 8, -6.3, 3], [10.2, -9.4, 5.4, 9.3, -3.2, 0], [10.2, 1.3, 5.4, 7.6, -7, 1]];
-  for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) { if (abs(i) < 2 && abs(j) < 2) continue; const x = i * 12 + (rnd() - .5) * 2, z = j * 12 + (rnd() - .5) * 2; if (x > 10 && z > 10 && abs(i) < 3 && abs(j) < 3) continue; lots.push([x, z, 8 + rnd() * 3, 8 + rnd() * 3, (i + j < 0 ? -6.5 : -10) + rnd() * 5, floor(rnd() * 4)]); }
-  for (const [x, z, w, d, t, k, o] of lots) building(root, x, z, w, d, t, k, o);
+  // Haussmann blocks on a regular street grid: each block a ring of houses round a courtyard
+  const PER = 23, BLK = 18, DEP = 8, X0 = 4.87 - BLK, near = new THREE.Group(), far = new THREE.Group(); root.add(near, far);
+  const split = (a, b) => { const out = []; let x = a; while (b - x > 11) { const w = 6.5 + rnd() * 3; out.push([x, x + w]); x += w; } out.push([x, b]); return out; };
+  for (let i = -4; i <= 3; i++) for (let j = -4; j <= 3; j++) {
+    const x0 = X0 + i * PER, z0 = X0 + j * PER, x1 = x0 + BLK, z1 = z0 + BLK, close = abs(i + .3) < 1.5 && abs(j + .3) < 1.5, into = close ? near : far;
+    if (i === -1 && j === -2) { church(root, (x0 + x1) / 2, (z0 + z1) / 2); continue; }
+    const base = (i > 0 || j > 0 ? -6.5 : i < -1 || j < -1 ? -3.4 : -4.2) + (rnd() - .5) * 1.6, top = () => base + (rnd() - .5) * 2.2, opt = {into, simple: !close};
+    const rows = [];
+    if (i === 0 && j === 0) { // our block: we are its corner house
+      for (const [a, b] of split(x0, x1 - 9.5)) rows.push([(a + b) / 2, z1 - DEP / 2, b - a, DEP, -1.2 - rnd()]);
+      for (const [a, b] of split(z0, z1 - 9.5)) rows.push([x1 - DEP / 2, (a + b) / 2, DEP, b - a, -1.0 - rnd()]);
+      for (const [a, b] of split(x0, x1 - DEP)) rows.push([(a + b) / 2, z0 + DEP / 2, b - a, DEP, top()]);
+      rows.push([x0 + DEP / 2, (z0 + DEP + z1 - DEP) / 2, DEP, BLK - DEP * 2, top()]);
+    } else {
+      for (const [a, b] of close ? split(x0, x1) : [[x0, x1]]) { rows.push([(a + b) / 2, z0 + DEP / 2, b - a, DEP, top()]); rows.push([(a + b) / 2, z1 - DEP / 2, b - a, DEP, top()]); }
+      for (const [a, b] of close ? split(z0 + DEP, z1 - DEP) : [[z0 + DEP, z1 - DEP]]) { rows.push([x0 + DEP / 2, (a + b) / 2, DEP, b - a, top()]); rows.push([x1 - DEP / 2, (a + b) / 2, DEP, b - a, top()]); }
+    }
+    for (const [x, z, w, d, t] of rows) building(root, x, z, w - .02, d - .02, t, floor(rnd() * 4), opt);
+  }
+  flat(near); flat(far);
   church(root, -36, -24);
   // street below, dimly seen
-  { const g = new THREE.Mesh(new THREE.CircleGeometry(75, 48), toon({color: '#6f6866'})); g.rotation.x = -PI / 2; g.position.y = GROUND; root.add(g); }
-  for (const [x0, z0, dx, dz, n] of [[6.2, -20, 0, 2.6, 16], [-20, 6.2, 2.6, 0, 16], [13.45, -20, 0, 2.6, 16]]) for (let i = 0; i < n; i++) { const g = new THREE.Group(); g.position.set(x0 + dx * i, GROUND, z0 + dz * i); root.add(g); put(g, cyl(.15, .2, 5, 8), '#6f6359', 0, 2.5, 0, {cast: false, bare: 1}); for (let k = 0; k < 4; k++) put(g, dot(1.5 + rnd() * .5), k % 2 ? '#6f775f' : '#7a826a', (rnd() - .5) * 1.4, 5.6 + rnd(), (rnd() - .5) * 1.4, {cast: false}); }
+  { const g = new THREE.Mesh(new THREE.CircleGeometry(140, 48), toon({color: '#6f6866'})); g.rotation.x = -PI / 2; g.position.y = GROUND; root.add(g); }
+  const lump = [0, 1, 2].map(v => { const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position, q = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { q.fromBufferAttribute(p, i); const n = 1 + .18 * sin(q.x * 4 + v) * cos(q.y * 5 - v) + .12 * sin(q.z * 7 + v * 2); p.setXYZ(i, q.x * n, q.y * n * .8, q.z * n); } g.computeVertexNormals(); return g; });
+  const trees = [0, 1, 2].map(v => { const g = new THREE.Group(), P = (x, y, z) => [x, y, z]; put(g, rod([P(0, 0, 0), P(.15, 1.6, 0), P(-.1, 3.2, .1)], .32, .2, 8), '#6f6359', 0, 0, 0, {cast: false}); for (let k = 0; k < 4; k++) { const a = k * 1.6 + v, r = 1.2 + rnd() * .6; put(g, rod([P(-.1, 3.1, .1), P(cos(a) * r * .5, 4 + rnd(), sin(a) * r * .5), P(cos(a) * r, 5 + rnd() * .8, sin(a) * r)], .16, .07, 8), '#6f6359', 0, 0, 0, {cast: false}); } for (let k = 0; k < 5; k++) { const a = k * 2.4 + v, r = k ? 1.4 + rnd() * .5 : 0; put(g, lump[(k + v) % 3], ['#6f775f', '#7a826a', '#687058', '#838b72'][k % 4], cos(a) * r, 5.6 + (k ? rnd() * 1.2 : 1.1), sin(a) * r, {s: [1.5 + rnd() * .5, 1.3 + rnd() * .4, 1.5 + rnd() * .5], r: [rnd(), rnd() * 6, rnd()], cast: false}); } bake(g); return g; });
+  for (let i = -3; i <= 2; i++) for (const side of [.9, 4.1]) { const s0 = X0 + BLK + i * PER + side; for (let t = -46; t < 46; t += 6.5) for (const [x, z] of [[s0, t], [t, s0]]) { if (Math.hypot(x, z) > 44 || (x > -5 && x < 5.2 && z > -5 && z < 5.2)) continue; const tr = trees[floor(rnd() * 3)].clone(); tr.position.set(x, GROUND, z); tr.rotation.y = rnd() * 6; tr.scale.setScalar(.85 + rnd() * .3); root.add(tr); } }
   root.traverse(o => { if (o.isMesh) o.frustumCulled = true; });
   bake(root);
   return root;

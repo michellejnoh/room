@@ -12,4 +12,6 @@ Plain HTML and JavaScript with no build step, made to be published with GitHub P
 - `vendor/`: [three.js](https://threejs.org) (MIT License)
 - `fonts/`: Cormorant Garamond (English) and Gowun Batang (Korean), SIL Open Font License
 
+Open pages pick up a new version by themselves: change `version.txt` (any new text) with each update.
+
 The list is saved only in the browser you use it in.
