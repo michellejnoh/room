@@ -8,5 +8,6 @@ Plain HTML and JavaScript with no build step, made to be published with GitHub P
 - `cat.js`: the cat
 - `models.js`: the little 3D things and the words that call them
 - `vendor/`: [three.js](https://threejs.org) (MIT License)
+- `fonts/`: Cormorant Garamond (English) and Gowun Batang (Korean), SIL Open Font License
 
 The list is saved only in the browser you use it in.

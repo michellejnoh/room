@@ -18,7 +18,7 @@ export const ink = new THREE.ShaderMaterial({
   #include <skinnormal_vertex>
   #include <begin_vertex>
   #include <skinning_vertex>
-  vec4 mv=modelViewMatrix*vec4(transformed,1.);mv.xyz*=1.+.02/length(mv.xyz);vec4 p=projectionMatrix*mv;vec3 n=normalize(normalMatrix*objectNormal);p.xy+=n.xy/max(length(n.xy),.3)*w*2.*p.w/res;gl_Position=p;}`,
+  vec4 mv=modelViewMatrix*vec4(transformed,1.);mv.xyz*=1.+.02/length(mv.xyz);vec4 p=projectionMatrix*mv;vec3 n=normalMatrix*objectNormal;n/=max(length(n),1e-4);p.xy+=n.xy/max(length(n.xy),.3)*w*2.*p.w/res;gl_Position=p;}`,
   fragmentShader: `uniform vec3 col;void main(){gl_FragColor=vec4(col,1.);
   #include <colorspace_fragment>
   }`});
@@ -45,7 +45,7 @@ export function bake(root) {
     const other = new Map(), solid = [[], []], outs = [], lines = [];
     for (const p of parts) {
       const {color, o} = p.userData.part, M = inv.clone().multiply(p.matrixWorld);
-      if (!o.bare) { outs.push(hull(p.geometry).clone().applyMatrix4(M)); lines.push(rim(p.geometry).clone().applyMatrix4(M)); }
+      if (!o.bare) { outs.push(hull(p.geometry).clone().applyMatrix4(M)); const e = rim(p.geometry); if (e.attributes.position.count) lines.push(e.clone().applyMatrix4(M)); }
       if (typeof color !== 'string') { const q = (p.geometry.index ? p.geometry.toNonIndexed() : p.geometry.clone()).applyMatrix4(M); q.clearGroups(); if (!other.has(color)) other.set(color, []); other.get(color).push(q); continue; }
       const q = p.geometry.index ? p.geometry.toNonIndexed() : p.geometry.clone(); q.deleteAttribute('uv'); q.applyMatrix4(M); q.clearGroups();
       const c = new THREE.Color(color), n = q.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3);
