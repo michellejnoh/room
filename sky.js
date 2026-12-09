@@ -24,7 +24,10 @@ export function makeSky(cvs) {
   const s = {top: C('#000'), hor: C('#000'), hemi: C('#fff'), sun: C('#fff'), dark: 0, cover: 0, wet: 0, snow: 0, fog: 0, storm: 0, flash: 0, day: 1, hour: 12};
   const W = {clear: [0, 0], cloud: [3, .85], rain: [63, .95], snow: [73, .95], storm: [95, 1], fog: [45, 1]};
   let flashT = 6, clouds = [], stars = [];
-  for (let i = 0; i < 26; i++) { const n = 9 + Math.floor(Math.random() * 8), P = []; for (let j = 0; j < n; j++) { const u = j / (n - 1) - .5, r = .28 + (1 - Math.abs(u) * 1.6) * .32 * (.7 + Math.random() * .6); P.push([u * 2.2 + (Math.random() - .5) * .2, -r * .55 - Math.random() * .15, Math.max(.14, r)]); } clouds.push({x: Math.random() * 1.3, y: .05 + Math.random() * .42, k: .5 + Math.random() * .9, v: .003 + Math.random() * .006, n: P, wisp: Math.random() < .3}); }
+  const SW = 520, SH = 240;
+  for (let i = 0; i < 24; i++) { const P = [], flat = i >= 16, n = flat ? 60 : 110; for (let j = 0; j < n; j++) { const u = (Math.random() + Math.random() + Math.random()) / 3 - .5, H = flat ? 26 : 120 * Math.pow(Math.max(0, 1 - (u * 2.1) ** 2), .75), y = 175 - Math.random() ** .8 * H, r = (flat ? 22 : 16) + Math.random() * (flat ? 26 : 30) * (1 - Math.abs(u)); P.push([SW / 2 + u * (flat ? 470 : 360), y, r]); } P.sort((p, q) => q[1] - p[1]); clouds.push({x: Math.random() * 1.3, y: flat ? .3 + Math.random() * .25 : .04 + Math.random() * .4, k: .55 + Math.random() * .8, v: .003 + Math.random() * .005, n: P, flat, img: document.createElement('canvas')}); }
+  let paintKey = '', paintAt = 0;
+  function paint(lite, base, shade) { for (const c of clouds) { const cv = c.img; cv.width = SW; cv.height = SH; const x = cv.getContext('2d'); for (const [px, py, r] of c.n) { const t = Math.min(1, Math.max(0, (175 - py) / 120)), col = shade.clone().lerp(base, Math.min(1, t * 1.6)).lerp(lite, Math.max(0, t - .45) * 1.6), g = x.createRadialGradient(px - r * .3, py - r * .35, r * .1, px, py, r), h = '#' + col.getHexString(); g.addColorStop(0, h + 'f0'); g.addColorStop(.55, h + 'b0'); g.addColorStop(1, h + '00'); x.fillStyle = g; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill(); } x.globalCompositeOperation = 'destination-out'; const f = x.createLinearGradient(0, 168, 0, 200); f.addColorStop(0, '#0000'); f.addColorStop(1, '#000f'); x.fillStyle = f; x.fillRect(0, 168, SW, SH); x.globalCompositeOperation = 'source-over'; } }
   for (let i = 0; i < 110; i++) stars.push([Math.random(), Math.random() * .6, Math.random()]);
   function update(dt) {
     const now = Date.now(), hour = st.off != null ? ((now / 1000 + st.off) % 86400 + 86400) % 86400 / 3600 : new Date().getHours() + new Date().getMinutes() / 60;
@@ -54,14 +57,12 @@ export function makeSky(cvs) {
     if (s.day > .5) { const r = x.createRadialGradient(sx, sy, 0, sx, sy, R * 4); r.addColorStop(0, '#fff3dcaa'); r.addColorStop(1, '#fff3dc00'); x.fillStyle = r; x.fillRect(sx - R * 4, sy - R * 4, R * 8, R * 8); x.fillStyle = '#f6ead6'; x.beginPath(); x.arc(sx, sy, R, 0, 7); x.fill(); }
     else { x.fillStyle = '#e4ddd2'; x.beginPath(); x.arc(sx, sy, R * .8, 0, 7); x.fill(); x.fillStyle = '#' + s.top.getHexString(); x.beginPath(); x.arc(sx + R * .35, sy - R * .15, R * .7, 0, 7); x.fill(); }
     // clouds: more of them, greyer and lower, as the sky closes in
-    const n = Math.round(4 + s.cover * 22), cc = s.hor.clone().lerp(C('#f4efe9'), .5 * s.day + .1).lerp(s.top, s.wet * .35);
+    const n = Math.round(3 + s.cover * 21), cc = s.hor.clone().lerp(C('#f4efe9'), .5 * s.day + .1).lerp(s.top, s.wet * .35);
     x.fillStyle = '#' + cc.getHexString();
-    const shade = '#' + cc.clone().lerp(s.top, .32).lerp(C('#6b6470'), s.wet * .3).getHexString(), lite = '#' + cc.clone().lerp(C('#fbf6ef'), .5 * s.day + .15).getHexString(), base = '#' + cc.getHexString();
-    for (let i = 0; i < n; i++) { const c = clouds[i]; c.x = (c.x + c.v * dt * 20 * (1 + s.storm)) % 1.3; const cx = (c.x - .15) * w, cy = (c.y + s.cover * .08) * ht, k = c.k * min(w, ht) * .1 * (1 + s.cover * .5); x.globalAlpha = (.55 + s.cover * .35) * (1 - s.fog * .5);
-      if (c.wisp && s.cover < .7) { x.strokeStyle = lite; x.lineCap = 'round'; for (let j = 0; j < 5; j++) { x.lineWidth = k * (.08 + j % 2 * .05); x.beginPath(); x.moveTo(cx - k * 2, cy + j * k * .12); x.quadraticCurveTo(cx, cy - k * .2 + j * k * .1, cx + k * (2.2 - j * .2), cy + j * k * .16); x.stroke(); } continue; }
-      for (const [col, dy, kr] of [[shade, .12, 1], [base, 0, .96], [lite, -.1, .62]]) { x.fillStyle = col; x.beginPath(); for (const [a, b, r] of c.n) { const R2 = r * k * kr; x.moveTo(cx + a * k + R2, cy + (b + dy) * k); x.arc(cx + a * k, cy + (b + dy) * k - (kr < 1 ? r * k * .2 : 0), R2, 0, 7); } x.fill(); }
-      x.fillStyle = shade; x.beginPath(); x.ellipse(cx, cy + k * .02, k * 1.25, k * .1, 0, 0, 7); x.fill(); }
-    x.fillStyle = base;
+    const lite = cc.clone().lerp(C('#fbf6ef'), .55 * s.day + .1).lerp(C('#f2c9b4'), clamp(1 - abs(s.day - .5) * 2.2, 0, 1) * .5), shade = cc.clone().lerp(s.top, .4).lerp(C('#6b6470'), s.wet * .35), key = [lite, cc, shade].map(c => c.getHexString().replace(/(.)./g, '$1')).join('');
+    if (key !== paintKey && performance.now() - paintAt > 2500) { paintKey = key; paintAt = performance.now(); paint(lite, cc, shade); }
+    for (let i = 0; i < n; i++) { const c = clouds[i % clouds.length]; c.x = (c.x + c.v * dt * 20 * (1 + s.storm)) % 1.3; const k = c.k * min(w, ht) / SW * (1.4 + s.cover * .6), cx = (c.x - .15) * w, cy = (c.y + s.cover * .06) * ht; x.globalAlpha = (.75 + s.cover * .25) * (1 - s.fog * .5); x.drawImage(c.img, cx - SW * k / 2, cy - SH * k / 2, SW * k, SH * k); }
+    x.fillStyle = '#' + cc.getHexString();
     x.globalAlpha = s.cover * .35 + s.fog * .4; x.fillStyle = '#' + s.hor.getHexString(); x.fillRect(0, 0, w, ht);
     if (s.flash > .02) { x.globalAlpha = s.flash * .5; x.fillStyle = '#f3f1f6'; x.fillRect(0, 0, w, ht); }
     x.globalAlpha = 1;
