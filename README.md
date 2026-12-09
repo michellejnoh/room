@@ -4,7 +4,8 @@ A room that holds Michelle's shopping list. Each kind of shopping lives in a pie
 
 Plain HTML and JavaScript with no build step, made to be published with GitHub Pages. It needs a web server, so opening `index.html` by double-clicking will not work.
 
-- `room.js`: the room, camera, cat and list
+- `room.js`: the room, camera and list
+- `cat.js`: the cat
 - `models.js`: the little 3D things and the words that call them
 - `vendor/`: [three.js](https://threejs.org) (MIT License)
 
