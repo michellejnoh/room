@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import {put, box, rbox, cyl, ball, dot, pill, ring, cut, rod, lathe, plate, ink, toon, bake, build, kindOf, HANG} from './models.js';
 import {makeCat, chain} from './cat.js';
+import {makeSky, makeFall} from './sky.js';
+import {makeCity, facadeMats} from './city.js';
 const $ = id => document.getElementById(id), {sin, cos, PI, min, max, abs, exp} = Math;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const clamp = (v, a, b) => min(b, max(a, v)), ease = t => 1 - (1 - t) ** 3;
@@ -15,13 +17,13 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 /* ---------- stage ---------- */
 let R; try { R = new THREE.WebGLRenderer({canvas: $('room'), antialias: true, alpha: true}); } catch { $('where').textContent = 'This browser cannot show 3D.'; throw new Error('no WebGL'); }
 R.shadowMap.enabled = true; R.shadowMap.autoUpdate = false; R.shadowMap.type = THREE.PCFSoftShadowMap;
-const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 1, 60);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 1, 260);
 const hemi = new THREE.HemisphereLight('#ffffff', '#cfc4ba', 2.1), sun = new THREE.DirectionalLight('#fff4e6', 1.2), lampLight = new THREE.PointLight('#ffcf96', 0, 14, 1.4);
 sun.position.set(6, 10, 7); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, {left: -8, right: 8, top: 8, bottom: -8, far: 30}); sun.shadow.normalBias = .03; sun.shadow.radius = 5;
 scene.add(hemi, sun, lampLight);
 const group = (p, x = 0, y = 0, z = 0, ry = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; p.add(g); return g; };
 const C = {w1: '#66504c', w2: '#554340', w3: '#79625c', ivory: '#d0c7bc', rose: '#a08486', wine: '#6b4147', moss: '#747a66', plum: '#645a69', iron: '#38312f', brass: '#97866a', brass2: '#82745b'};
-let nk = 0;
+let nk = 0, lk = 0;
 
 /* ---------- the room: romantic grunge, kept simple ---------- */
 const FLAT = [PI / 2, 0, 0], SIDE = [0, 0, PI / 2];
@@ -101,7 +103,7 @@ const loop = (key, d, out, inn) => plate(key, d, s => { out(s); const p = new TH
   const st = group(g, -.2, 0, 1.1); put(st, cyl(.36, .34, .06, 32), C.w1, 0, .72); put(st, cyl(.3, .3, .07, 32), C.rose, 0, .725); for (let i = 0; i < 4; i++) { const a = i * PI / 2 + .78; put(st, rod([[cos(a) * .28, .7, sin(a) * .28], [cos(a) * .3, .35, sin(a) * .3], [cos(a) * .38, 0, sin(a) * .38]], .028, .02, 10), C.w2); } put(st, rod([[-.28, .72, .2], [-.34, 1.1, .31], [-.2, 1.42, .36], [0, 1.49, .37], [.2, 1.42, .36], [.34, 1.1, .31], [.28, .72, .2]], .027, .027, 32), C.w2);
   { const k = group(g, -.1, 2.72, -.555); put(k, rod([[-.9, .3, 0], [-.3, .17, .02], [.3, .17, .02], [.9, .3, 0]], .006, .006, 24), C.iron); [[-.55, .23, C.plum], [-.06, .16, '#7b5c5f'], [.44, .19, '#6f7267']].forEach(([x, y, c], i) => { const r = (i % 2 - .5) * .12; put(k, box(.28, .34, .008), C.ivory, x, y - .18, .025, {r: [0, 0, r]}); put(k, box(.23, .22, .004), c, x, y - .155, .032, {r: [0, 0, r], bare: 1}); put(k, box(.025, .06, .025), C.w3, x, y, .03); }); }
   const a = new THREE.Color('#b5a68f'), b = new THREE.Color('#ffe6bd');
-  f.anim = o => { bulb.color.lerpColors(a, b, max(o, nk)); st.position.x = -.2 - o * 1.35; st.position.z = 1.1 + o * .1; st.rotation.y = o * .5; dr[1].position.z = .245 + o * .16; };
+  f.anim = o => { bulb.color.lerpColors(a, b, max(o, lk)); st.position.x = -.2 - o * 1.35; st.position.z = 1.1 + o * .1; st.rotation.y = o * .5; dr[1].position.z = .245 + o * .16; };
   f.slots = list => list.map((_, i) => ({x: -.78 + i % 4 * .46, y: i < 4 ? 1.263 : 2.024, z: i < 4 ? .16 : -.34, s: .9}));
 }
 { // etc: domed trunk
@@ -188,6 +190,7 @@ const deck = group(scene, -.4, 0, 4.2, .3); deck.userData.deck = true; put(deck,
 const needle = group(deck, -.26, .87, -.26); put(needle, rod([[0, .1, 0], [.05, .1, .1], [.13, .04, .25], [.15, -.005, .29]], .016, .012, 12), C.iron); put(deck, rod([[-.26, .82, -.26], [-.26, 1, -.3], [-.26, 1.22, -.34], [-.18, 1.36, -.26], [-.1, 1.38, -.1]], .026, .045, 20), C.iron); { const h = group(deck, -.1, 1.38, -.1); h.rotation.set(1.1, .3, 0); put(h, lathe([.045, 0, .06, .12, .11, .26, .22, .4, .4, .48, .42, .47], 16), toon({color: '#6b494d', side: THREE.DoubleSide}), 0, 0, 0, {bare: 1}); put(h, ring(.42, .014), C.iron, 0, .475, 0, {r: FLAT}); }
 
 bake(scene);
+makeCity(scene); const fall = makeFall(scene), sky = makeSky($('sky')); scene.fog = new THREE.Fog('#c9c6c2', 40, 120); const nightTint = new THREE.Color('#59617f'), greyTint = new THREE.Color('#9a9aa0');
 // things on the floor the cat walks around: x, z, radius
 const pet = makeCat(scene, calm, [[3.1, 1.4, .95], [-.4, 4.2, 1.05], [-2.0, 2.05, .7], [3.9, -.95, 1.0], [3.9, 0, 1.0], [4.25, 1.2, .9], [4.2, 3.85, .8], [2.55, 4.15, .8], [1.1, 4.35, .75], [-.15, -2.83, .9], [1.2, -2.83, .9], [-2.8, .35, 1], [-2.7, 1.5, 1], [-3.2, 3.2, 1.5], [1.75, -3.95, .9]]), walk = pet.walk; let spin = 0, play = !calm;
 let gust = 0, nextGust = 2; const fc = [new THREE.Color('#c9b48c'), new THREE.Color('#ffd89a')];
@@ -195,7 +198,7 @@ function alive(dt, t) { // breeze, cloth, stems, candles
   if ((nextGust -= dt) < 0) { nextGust = 5 + Math.random() * 6; gust = calm ? 0 : 1; } gust *= exp(-dt * .9); const air = calm ? 0 : sin(t * .7) * .35 + gust * .9;
   for (const c of cloths) { const a = c.c.step(air + (calm ? 0 : sin(t * .9 + c.ph) * .2), dt), p = c.g.attributes.position; for (let j = 0; j <= c.ny; j++) for (let i = 0; i <= c.nx; i++) { const u = i / c.nx, v = j / c.ny, [x, z] = c.form(u, v), q = a[j] * c.sway * v * v; p.setXYZ(j * (c.nx + 1) + i, x + q * .06, -v * c.h, max(-.04, z + q * .16)); } p.needsUpdate = true; c.g.computeVertexNormals(); }
   for (const s of stems) { const a = s.c.step(air * .5 + (calm ? 0 : sin(t * .8 + s.ph) * .25), dt); s.j.forEach((g, i) => g.rotation.x = s.lean * (i ? 1 : 1.2) + a[i] * .022 * (i + 1)); }
-  flames.forEach((f, i) => { f.rotation.z = calm ? 0 : sin(t * 1.6 + i * 1.7) * .07 + gust * .1; }); flameMat.color.lerpColors(...fc, nk); bulbs.color.lerpColors(...fc, nk);
+  flames.forEach((f, i) => { f.rotation.z = calm ? 0 : sin(t * 1.6 + i * 1.7) * .07 + gust * .1; }); flameMat.color.lerpColors(...fc, lk); bulbs.color.lerpColors(...fc, lk);
 }
 
 /* ---------- things on the list ---------- */
@@ -294,7 +297,7 @@ $('prev').onclick = () => step(-1); $('fwd').onclick = () => step(1);
 function tapAt(u) {
   if (u.cat) { pet.look(); return; }
   if (u.deck) { play = !play; return; }
-  if (u.lamp) { setNight(!night); return; }
+  if (u.lamp) { lampOn = !(lampOn ?? sky.state.dark > .55); return; }
   if (here) { if (u.item && objs.get(u.item)?.f.id === here) pick(u.item); else if (picked) unpick(); else if (u.go && u.go !== here) go(u.go); else if (!u.go) go(null); return; }
   if (u.go) go(u.go); else if (u.floor && u.p) walk(u.p.x, u.p.z);
 }
@@ -302,9 +305,8 @@ addEventListener('keydown', e => { if (e.key === 'Escape') picked ? unpick() : g
 addEventListener('gesturestart', e => e.preventDefault());
 if (window.visualViewport) visualViewport.onresize = visualViewport.onscroll = () => { $('dock').style.bottom = max(0, innerHeight - visualViewport.height - visualViewport.offsetTop) + 'px'; scrollTo(0, 0); };
 
-/* day and night follow the clock; the lamp switches them */
-let night = false; const hr = new Date().getHours(); function setNight(n) { night = n; document.body.classList.toggle('night', n); } setNight(hr >= 19 || hr < 6);
-const col = (a, b) => [new THREE.Color(a), new THREE.Color(b)], hs = col('#fffaf7', '#8f87a3'), sc = col('#ffeede', '#8a84b0'), kc = col('#ffffff', '#59617f');
+/* the lamp comes on by itself after dark; tap it to switch */
+let lampOn = null; const setNight = n => { lampOn = n; };
 
 /* ---------- every frame ---------- */
 let W = 0, H = 0;
@@ -316,7 +318,7 @@ const proj = new THREE.Vector3(), goal = new THREE.Vector3(), tanF = Math.tan(PI
 function place(el, v, show) { proj.copy(v).project(cam); const on = show && proj.z < 1 && abs(proj.x) < 1.05; el.style.visibility = on ? '' : 'hidden'; if (on) { const w = el.offsetWidth / 2; el.style.transform = `translate(${clamp((proj.x + 1) / 2 * W, w + 6, W - w - 6)}px,${(1 - proj.y) / 2 * H}px) translate(-50%,-50%)`; } }
 let tick = false, prev = performance.now(), T = 0;
 function frame(now) {
-  const dt = min(.1, (now - prev) / 1000); prev = now; T += dt; const t = calm ? 0 : T, k = 1 - exp(-dt * (calm ? 30 : 4.2)); intro += dt;
+  const dt = clamp((now - prev) / 1000, 0, .1); prev = now; T += dt; const t = calm ? 0 : T, k = 1 - exp(-dt * (calm ? 30 : 4.2)); intro += dt;
   // furniture opens when you are there
   for (const id in F) { const f = F[id]; f.open += ((here === id ? 1 : 0) - f.open) * k; f.anim(f.open); tags[id].classList.toggle('on', hover === id); }
   // things
@@ -334,7 +336,10 @@ function frame(now) {
   alive(dt, t);
   spin += ((play ? 1 : 0) - spin) * (1 - exp(-dt * 1.5)); plat.rotation.y -= spin * dt * 3.49; needle.rotation.y = .18 * (1 - spin);
   const d = new Date(); hands[0].rotation.z = -(d.getHours() % 12 + d.getMinutes() / 60) / 12 * PI * 2; hands[1].rotation.z = -(d.getMinutes() + d.getSeconds() / 60) / 60 * PI * 2; hands[2].rotation.z = -d.getSeconds() / 60 * PI * 2;
-  nk += ((night ? 1 : 0) - nk) * (1 - exp(-dt * 3)); hemi.color.lerpColors(...hs, nk); hemi.intensity = 2.1 - nk * .9; sun.color.lerpColors(...sc, nk); sun.intensity = 1.2 - nk * .7; lampLight.intensity = nk * 14; shadeMat.emissiveIntensity = nk * .8; skyMat.color.lerpColors(...kc, nk); nightMat.opacity = nk;
+  const sk = sky.update(dt); nk = sk.dark; lk += (((lampOn ?? sk.dark > .55) ? 1 : 0) - lk) * (1 - exp(-dt * 3));
+  hemi.color.copy(sk.hemi); hemi.intensity = 2.1 - sk.dark * .95 - sk.cover * .25 + sk.flash * 1.4; sun.color.copy(sk.sun); sun.intensity = max(.15, 1.25 - sk.dark * .8 - sk.cover * .6); lampLight.intensity = lk * 14; shadeMat.emissiveIntensity = lk * .8;
+  skyMat.color.setRGB(1, 1, 1).lerp(nightTint, sk.dark).lerp(greyTint, sk.cover * .35); nightMat.opacity = sk.dark; for (const m of facadeMats) m.emissiveIntensity = sk.dark * .85;
+  scene.fog.color.copy(sk.hor); scene.fog.near = V.d + 9 - sk.fog * 6; scene.fog.far = V.d + 75 - sk.fog * 50; fall(dt, t, sk, calm);
   pet.update(dt, t, cam.position);
   // camera
   const asp = W / H, tall = asp < .9, v = here && F[here].view; let gaz, gel, gd;
@@ -349,4 +354,4 @@ function frame(now) {
 }
 const tmpM = new THREE.Matrix4();
 layout(); save(); requestAnimationFrame(frame);
-if (location.hostname === 'localhost') window.__room = {cam, scene, pet, R, go, pick, setNight, objs, get S() { return S; }, V};
+if (location.hostname === 'localhost') window.__room = {sky, cam, scene, pet, R, go, pick, setNight, objs, get S() { return S; }, V};

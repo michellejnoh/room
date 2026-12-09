@@ -6,6 +6,8 @@ Plain HTML and JavaScript with no build step, made to be published with GitHub P
 
 - `room.js`: the room, camera and list
 - `cat.js`: the cat
+- `city.js`: the building and the Paris rooftops around it
+- `sky.js`: sky, time of day and weather where you are ([Open-Meteo](https://open-meteo.com), asks for your location once)
 - `models.js`: the little 3D things and the words that call them
 - `vendor/`: [three.js](https://threejs.org) (MIT License)
 - `fonts/`: Cormorant Garamond (English) and Gowun Batang (Korean), SIL Open Font License
