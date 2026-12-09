@@ -1,29 +1,29 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{position:fixed;inset:0;margin:0;overflow:hidden;background:#c9c9c5;color:#34312f;font:15px/1.35 "Helvetica Neue",Helvetica,"Apple SD Gothic Neo","Malgun Gothic",Arial,sans-serif;user-select:none;-webkit-user-select:none;transition:background 1.2s}
-body.night{background:#34373c}
+html,body{position:fixed;inset:0;margin:0;overflow:hidden;background:#b3aaa7;color:#352c2d;font:15px/1.35 "Helvetica Neue",Helvetica,"Apple SD Gothic Neo","Malgun Gothic",Arial,sans-serif;user-select:none;-webkit-user-select:none;transition:background 1.2s}
+body.night{background:#2b2528}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 [hidden]{display:none!important}
-button,input{font:inherit;color:inherit;border:0;border-radius:6px;min-height:44px;padding:0 16px;background:#eeece7}
+button,input{font:inherit;color:inherit;border:0;border-radius:20px;min-height:44px;padding:0 16px;background:#e3dad0}
 button{cursor:pointer;white-space:nowrap;transition:background .2s,color .2s}
-button:active,#tags .on{background:#3c3e40;color:#eeece7}
-:focus-visible{outline:2px solid #34312f;outline-offset:2px}
+button:active,#tags .on{background:#5c3c41;color:#e3dad0}
+:focus-visible{outline:2px solid #352c2d;outline-offset:2px}
 input{user-select:text;-webkit-user-select:text;font-size:16px;min-width:0}
-.dark{background:#34312f;color:#eeece7}
+.dark{background:#352c2d;color:#e3dad0}
 header{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 16px 0;pointer-events:none}
 header>*{pointer-events:auto}
 #bagBtn{margin-left:auto}
-h1{margin:0 auto 0 0;font-size:18px;font-weight:500;line-height:44px;pointer-events:none;background:#eeece7;border-radius:6px;padding:0 14px}
+h1{margin:0 auto 0 0;font-size:18px;font-weight:500;line-height:44px;pointer-events:none;background:#e3dad0;border-radius:20px;padding:0 14px}
 h1:empty{display:none}
 #dock{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;padding:0 16px calc(18px + env(safe-area-inset-bottom));pointer-events:none}
 #dock>*{pointer-events:auto;animation:rise .3s ease-out}
 @keyframes rise{from{transform:translateY(14px);opacity:0}}
 form{display:flex;gap:8px;width:min(440px,100%)}
 #addName{flex:1}
-#card{flex-wrap:wrap;background:#d6d3cd;padding:10px;border-radius:8px}
+#card{flex-wrap:wrap;background:#cbbfb6;padding:10px;border-radius:28px}
 #cName{flex:1}#cPrice{width:104px}
 #card div,#bagPanel>div{display:flex;gap:8px;width:100%}
 #card .dark{flex:1}
-#bagPanel{width:min(440px,100%);background:#d6d3cd;border-radius:8px;padding:10px}
+#bagPanel{width:min(440px,100%);background:#cbbfb6;border-radius:28px;padding:10px}
 #bagPanel>div{align-items:center;justify-content:space-between;padding-left:10px}
 #bagList{list-style:none;margin:0;padding:0 0 6px 10px;max-height:30vh;overflow:auto;touch-action:pan-y}
 #bagList li{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px;overflow-wrap:anywhere}
@@ -31,8 +31,8 @@ form{display:flex;gap:8px;width:min(440px,100%)}
 #tags,#names{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #tags button{position:absolute;left:0;top:0;pointer-events:auto;min-height:34px;padding:0 12px;font-size:14px;transition:opacity .4s;will-change:transform}
 #tags span,#bagN{opacity:.6;margin-left:3px}
-#names button{position:absolute;left:0;top:0;pointer-events:auto;min-height:24px;max-width:104px;padding:2px 8px;font-size:12px;line-height:1.2;white-space:normal;overflow-wrap:anywhere;border-radius:4px;background:#eeece7e6;transition:none}
+#names button{position:absolute;left:0;top:0;pointer-events:auto;min-height:24px;max-width:104px;padding:2px 8px;font-size:12px;line-height:1.2;white-space:normal;overflow-wrap:anywhere;border-radius:11px;background:#e3dad0e6;transition:none}
 .pulse{animation:pulse .7s ease-out}
-@keyframes pulse{0%,40%{background:#3c3e40;color:#eeece7}}
+@keyframes pulse{0%,40%{background:#5c3c41;color:#e3dad0}}
 canvas{animation:fade 1s ease-out}
 @keyframes fade{from{opacity:0}}

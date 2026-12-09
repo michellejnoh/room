@@ -1,5 +1,6 @@
 // Shapes, materials and the little 3D models for things on the list.
 import * as THREE from 'three';
+import {RoundedBoxGeometry} from './vendor/RoundedBoxGeometry.js';
 import {mergeVertices, mergeGeometries} from './vendor/BufferGeometryUtils.js';
 
 const ramp = new THREE.DataTexture(new Uint8Array([165, 215, 255]), 3, 1, THREE.RedFormat);
@@ -8,7 +9,7 @@ export const toon = o => new THREE.MeshToonMaterial({gradientMap: ramp, polygonO
 const paint = toon({vertexColors: true});
 // Outline: a fixed number of pixels everywhere, so it never flickers.
 export const ink = new THREE.ShaderMaterial({
-  side: THREE.BackSide, uniforms: {res: {value: new THREE.Vector2(1, 1)}, w: {value: 1.5}, col: {value: new THREE.Color('#34312f')}},
+  side: THREE.BackSide, uniforms: {res: {value: new THREE.Vector2(1, 1)}, w: {value: 1.5}, col: {value: new THREE.Color('#2f2829')}},
   vertexShader: `#include <common>
   #include <skinning_pars_vertex>
   uniform vec2 res;uniform float w;void main(){
@@ -21,13 +22,13 @@ export const ink = new THREE.ShaderMaterial({
   fragmentShader: `uniform vec3 col;void main(){gl_FragColor=vec4(col,1.);
   #include <colorspace_fragment>
   }`});
-const pencil = new THREE.LineBasicMaterial({color: '#34312f', transparent: true, opacity: .5});
+const pencil = new THREE.LineBasicMaterial({color: '#2f2829', transparent: true, opacity: .5});
 const hulls = new WeakMap(), rims = new WeakMap();
 function hull(geo) {
   if (!hulls.has(geo)) { let g = geo.clone(); for (const k of Object.keys(g.attributes)) if (k !== 'position') g.deleteAttribute(k); g = mergeVertices(g, 1e-3); g.computeVertexNormals(); hulls.set(geo, g.toNonIndexed()); }
   return hulls.get(geo);
 }
-const rim = geo => { if (!rims.has(geo)) rims.set(geo, new THREE.EdgesGeometry(geo, 32)); return rims.get(geo); };
+const rim = geo => { if (!rims.has(geo)) rims.set(geo, new THREE.EdgesGeometry(geo, 50)); return rims.get(geo); };
 export function put(parent, geo, color, x = 0, y = 0, z = 0, o = {}) {
   const m = new THREE.Mesh(geo, typeof color === 'string' ? paint : color);
   m.position.set(x, y, z); if (o.r) m.rotation.set(...o.r); if (o.s) m.scale.set(...o.s);
@@ -41,16 +42,17 @@ export function bake(root) {
     const parts = [], inv = g.matrixWorld.clone().invert();
     (function walk(n) { for (const c of n.children) if (c.isMesh && c.userData.part) { parts.push(c); walk(c); } })(g);
     if (!parts.length) continue;
-    const solid = [[], []], outs = [], lines = [];
+    const other = new Map(), solid = [[], []], outs = [], lines = [];
     for (const p of parts) {
       const {color, o} = p.userData.part, M = inv.clone().multiply(p.matrixWorld);
       if (!o.bare) { outs.push(hull(p.geometry).clone().applyMatrix4(M)); lines.push(rim(p.geometry).clone().applyMatrix4(M)); }
-      if (typeof color !== 'string') { const k = new THREE.Mesh(p.geometry, p.material); k.applyMatrix4(M); k.castShadow = p.castShadow; k.receiveShadow = true; g.add(k); continue; }
+      if (typeof color !== 'string') { const q = (p.geometry.index ? p.geometry.toNonIndexed() : p.geometry.clone()).applyMatrix4(M); q.clearGroups(); if (!other.has(color)) other.set(color, []); other.get(color).push(q); continue; }
       const q = p.geometry.index ? p.geometry.toNonIndexed() : p.geometry.clone(); q.deleteAttribute('uv'); q.applyMatrix4(M); q.clearGroups();
       const c = new THREE.Color(color), n = q.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3);
       q.setAttribute('color', new THREE.BufferAttribute(a, 3)); solid[p.castShadow ? 1 : 0].push(q);
     }
     parts.forEach(p => p.removeFromParent());
+    for (const [m, list] of other) { const k = new THREE.Mesh(mergeGeometries(list), m); k.castShadow = !m.isMeshBasicMaterial; k.receiveShadow = true; g.add(k); }
     solid.forEach((s, i) => { if (s.length) { const k = new THREE.Mesh(mergeGeometries(s), paint); k.castShadow = !!i; k.receiveShadow = true; g.add(k); } });
     if (outs.length) { const k = new THREE.Mesh(mergeGeometries(outs), ink); k.raycast = () => {}; g.add(k); }
     if (lines.length) { const k = new THREE.LineSegments(mergeGeometries(lines), pencil); k.raycast = () => {}; g.add(k); }
@@ -58,18 +60,28 @@ export function bake(root) {
   return root;
 }
 const memo = {}, keep = (k, f) => memo[k] ||= f();
-export const box = (w, h, d) => keep('b' + [w, h, d], () => new THREE.BoxGeometry(w, h, d));
+export const rbox = (w, h, d, r) => keep('r' + [w, h, d, r], () => new RoundedBoxGeometry(w, h, d, 2, r));
+export const box = (w, h, d) => { const s = Math.min(w, h, d); return s >= .1 ? rbox(w, h, d, Math.min(s * .2, .05)) : keep('b' + [w, h, d], () => new THREE.BoxGeometry(w, h, d)); };
+export const dot = r => keep('d' + r, () => new THREE.SphereGeometry(r, 9, 6));
+// Turned on a lathe: radius,height pairs joined by a smooth curve
+export const lathe = (p, n = 22, k = 3) => keep('l' + p + n, () => { const v = []; for (let i = 0; i < p.length; i += 2) v.push(new THREE.Vector2(p[i], p[i + 1])); if (v[v.length - 1].y < v[0].y) v.reverse(); return new THREE.LatheGeometry(new THREE.SplineCurve(v).getPoints((v.length - 1) * k).map(q => new THREE.Vector2(Math.max(.0005, q.x), q.y)), n); });
+// A bent rod through points, thinning from r0 to r1
+export const rod = (p, r0, r1 = r0, n = 14, loop = false) => keep('o' + p + r0 + r1 + loop, () => { const c = new THREE.CatmullRomCurve3(p.map(a => new THREE.Vector3(...a)), loop), g = new THREE.TubeGeometry(c, n, 1, 5, loop), a = g.attributes.position, q = new THREE.Vector3(), o = new THREE.Vector3(); for (let i = 0; i < a.count; i++) { const u = Math.floor(i / 6) / n; c.getPointAt(Math.min(u, 1), o); q.fromBufferAttribute(a, i).sub(o).multiplyScalar(r0 + (r1 - r0) * u).add(o); a.setXYZ(i, q.x, q.y, q.z); } return g; });
+// A flat plate with a drawn outline
+export const plate = (key, d, draw) => keep('q' + key + d, () => { const s = new THREE.Shape(); draw(s); const g = new THREE.ExtrudeGeometry(s, {depth: d, bevelEnabled: false, curveSegments: 7}); g.translate(0, 0, -d / 2); return g; });
 export const cyl = (a, b, h, n = 28) => keep('c' + [a, b, h, n], () => new THREE.CylinderGeometry(a, b, h, n));
-export const ball = r => keep('s' + r, () => new THREE.SphereGeometry(r, 24, 16));
-export const pill = (r, l) => keep('p' + [r, l], () => new THREE.CapsuleGeometry(r, l, 6, 16));
-export const ring = (r, t, arc = Math.PI * 2) => keep('t' + [r, t, arc], () => new THREE.TorusGeometry(r, t, 10, 36, arc));
+export const ball = r => keep('s' + r, () => new THREE.SphereGeometry(r, 18, 12));
+export const pill = (r, l) => keep('p' + [r, l], () => new THREE.CapsuleGeometry(r, l, 4, 12));
+export const ring = (r, t, arc = Math.PI * 2) => keep('t' + [r, t, arc], () => new THREE.TorusGeometry(r, t, 6, 32, arc));
 // Cut-out from a list of x,y points
 export const cut = (pts, d = .07) => keep('x' + pts + d, () => {
-  const s = new THREE.Shape(); for (let i = 0; i < pts.length; i += 2) s[i ? 'lineTo' : 'moveTo'](pts[i], pts[i + 1]);
-  const g = new THREE.ExtrudeGeometry(s, {depth: d, bevelEnabled: false}); g.translate(0, 0, -d / 2); return g;
+  // corners are rounded off
+  const s = new THREE.Shape(), n = pts.length / 2, P = i => [pts[(i + n) % n * 2], pts[(i + n) % n * 2 + 1]], to = (p, q) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, k = Math.min(.4, .05 / l); return [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k]; };
+  for (let i = 0; i < n; i++) { const p = P(i), a = to(p, P(i - 1)), b = to(p, P(i + 1)); s[i ? 'lineTo' : 'moveTo'](...a); s.quadraticCurveTo(...p, ...b); }
+  const g = new THREE.ExtrudeGeometry(s, {depth: d, bevelEnabled: false, curveSegments: 5}); g.translate(0, 0, -d / 2); return g;
 });
 
-const W = '#e2ded5', TAN = '#c6a987', BRN = '#8a6f5e', GRN = '#6f7f5f', RED = '#a3574a', YEL = '#d3b980', INK = '#5c5552', GLD = '#c4aa76', PNK = '#b98d78', BLU = '#6f8291';
+const W = '#d6ccbf', TAN = '#a88f76', BRN = '#6a5049', GRN = '#6f755c', RED = '#85484c', YEL = '#b39c69', INK = '#413839', GLD = '#97825a', PNK = '#ab8482', BLU = '#737c88';
 // name: [category, words that call it, how to build it]. Each is about half a unit tall and stands on y = 0.
 export const KINDS = {
  lipstick: ['makeup', 'lipstick lip rouge 립스틱 립', (g, c) => { put(g, cyl(.085, .085, .2), INK, 0, .1); put(g, cyl(.07, .07, .09), GLD, 0, .24); put(g, cyl(.04, .058, .16), c, 0, .36); }],
@@ -127,8 +139,8 @@ const stripe = (g, w, y, z, c = INK, h = .012, x = 0) => put(g, box(w, h, .008),
 const band = (g, r, y, c, h = .015) => put(g, cyl(r, r, h), c, 0, y);
 const MORE = {
  lipstick: g => { band(g, .088, .19, GLD); band(g, .073, .21, INK, .008); }, tube: g => { put(g, box(.17, .02, .03), W, 0, .46); band(g, .077, .14, INK, .01); stripe(g, .07, .32, .079); stripe(g, .05, .28, .076); },
- bottle: g => { put(g, box(.16, .16, .004), W, 0, .16, .093); stripe(g, .1, .19, .097); stripe(g, .07, .15, .097); put(g, box(.12, .03, .05), INK, .04, .46, 0); }, compact: g => { put(g, box(.1, .03, .03), GLD, 0, .07, -.19); band(g, .202, .035, GLD, .008); },
- brush: g => { band(g, .046, .33, INK, .006); band(g, .042, .3, INK, .006); }, perfume: g => { put(g, box(.13, .1, .004), W, 0, .17, .169); stripe(g, .08, .18, .173); band(g, .056, .34, INK, .01); },
+ bottle: g => { put(g, box(.16, .16, .004), W, 0, .16, .093); stripe(g, .1, .19, .097); stripe(g, .07, .15, .097); put(g, box(.12, .03, .05), INK, .04, .46, 0); }, compact: g => { for (let i = 0; i < 12; i++) put(g, dot(.013), GLD, Math.sin(i * .524) * .2, .25 + Math.cos(i * .524) * .2, -.18 + Math.cos(i * .524) * .04); put(g, box(.1, .03, .03), GLD, 0, .07, -.19); band(g, .202, .035, GLD, .008); },
+ brush: g => { band(g, .046, .33, INK, .006); band(g, .042, .3, INK, .006); }, perfume: g => { put(g, rod([[.05, .38, 0], [.16, .4, 0], [.22, .3, 0]], .009, .009, 10), BRN); put(g, dot(.05), RED, .23, .25); for (let i = 0; i < 4; i++) put(g, dot(.014), RED, .23, .19 - i * .02, (i % 2 - .5) * .02); put(g, box(.13, .1, .004), W, 0, .17, .169); stripe(g, .08, .18, .173); band(g, .056, .34, INK, .01); },
  pen: g => { put(g, cyl(.02, .004, .05), GLD, 0, -.0); band(g, .052, .25, GLD, .012); band(g, .051, .43, GLD, .012); }, pencil: () => {},
  notebook: g => { for (let i = 0; i < 9; i++) put(g, ring(.022, .005), GLD, -.17, .05 + i * .043, 0, {r: [Math.PI / 2, 0, 0]}); put(g, box(.31, .42, .065), W, .022, .22, 0); stripe(g, .14, .325, .054, INK, .01, .02); stripe(g, .1, .295, .054, INK, .01, .0); },
  eraser: g => { stripe(g, .14, .09, .088, W, .03, -.06); put(g, box(.01, .162, .172), INK, .05, .08, 0, {bare: 1}); }, tape: g => { put(g, ring(.1, .01), TAN, 0, .21, .08); put(g, box(.1, .12, .01), W, .14, .06, 0, {r: [0, 0, .2]}); },
@@ -144,18 +156,18 @@ const MORE = {
  shirt: g => { stripe(g, .3, .025, .038); for (const s of [-1, 1]) { put(g, box(.1, .008, .008), INK, s * .255, .255, .038, {r: [0, 0, s * .8], bare: 1}); put(g, box(.1, .012, .02), INK, s * .035, .445, .036, {r: [0, 0, s * .7], bare: 1}); } put(g, box(.08, .09, .006), '#c9c4ba', .07, .31, .039); stripe(g, .08, .34, .044); },
  coat: g => { for (const s of [-1, 1]) { put(g, cut([0, 0, s * .1, .16, s * .03, .18, 0, .1], .02), '#4b4743', 0, .3, .058); put(g, box(.1, .012, .012), INK, s * .1, .02, .055, {bare: 1}); } stripe(g, .38, -.13, .055); },
  pants: g => { stripe(g, .32, .425, .038, INK, .01); for (const x of [-.11, -.05, .05, .11]) put(g, box(.014, .05, .012), INK, x, .44, .037, {bare: 1}); put(g, box(.008, .16, .008), INK, 0, .33, .038, {bare: 1}); put(g, ball(.014), GLD, 0, .445, .04); for (const s of [-1, 1]) { put(g, box(.07, .008, .008), INK, s * .12, .37, .038, {r: [0, 0, s * .6], bare: 1}); stripe(g, .13, -.09, .038, W, .008, s * .11); put(g, box(.006, .46, .008), INK, s * .155, .12, .037, {bare: 1, r: [0, 0, s * .04]}); } },
- dress: g => { for (const x of [-.12, -.06, 0, .06, .12]) put(g, box(.006, .3, .008), INK, x, .04, .038, {bare: 1, r: [0, 0, x * 1.6]}); stripe(g, .44, -.1, .038); },
+ dress: g => { for (const x of [-.12, -.06, 0, .06, .12]) put(g, box(.006, .3, .008), INK, x, .04, .038, {bare: 1, r: [0, 0, x * 1.6]}); stripe(g, .44, -.1, .038); for (let i = 0; i < 9; i++) put(g, dot(.03), W, -.22 + i * .055, -.125, 0, {s: [1, 1, 1.2]}); for (const s of [-1, 1]) { put(g, dot(.035), RED, s * .04, .25, .065, {s: [1.2, .8, .5]}); put(g, box(.012, .1, .008), RED, s * .025, .19, .066, {r: [0, 0, s * .25]}); } put(g, dot(.016), RED, 0, .25, .075); },
  hat: g => { put(g, ball(.018), INK, 0, .25, 0); put(g, box(.06, .06, .01), W, 0, .13, .17, {r: [-.4, 0, 0]}); }, socks: g => { for (const x of [-.08, .1]) for (const y of [.26, .29]) put(g, cyl(.073, .073, .01), INK, x, y, 0, {bare: 1}); },
  gift: g => { stripe(g, .38, .27, .192, INK, .006); put(g, box(.1, .06, .01), TAN, .12, .16, .2, {r: [0, 0, .2]}); }, book: g => { stripe(g, .22, .06, .062, W, .008); stripe(g, .22, .39, .062, W, .008); stripe(g, .1, .27, .062, W); for (let i = 0; i < 4; i++) put(g, box(.004, .4, .092), INK, .172, .22, -.03 + i * .02, {bare: 1, s: [1, 1, .03]}); },
- candle: g => { put(g, box(.16, .12, .02), W, 0, .14, .122); stripe(g, .1, .16, .134); stripe(g, .07, .12, .134); band(g, .135, .28, INK, .01); }, headphones: g => { for (const s of [-1, 1]) { put(g, cyl(.085, .085, .03), INK, s * .14, .16, 0, {r: [0, 0, 1.57]}); put(g, cyl(.05, .05, .01), GLD, s * .235, .16, 0, {r: [0, 0, 1.57]}); put(g, box(.02, .1, .03), GLD, s * .19, .27); } },
- phone: g => { for (let i = 0; i < 9; i++) put(g, box(.035, .035, .006), ['#a0634a', '#4d5a6b', '#b08d52', '#74785c'][i % 4], -.055 + i % 3 * .055, .36 - (i / 3 | 0) * .055, .03, {bare: 1}); put(g, box(.06, .015, .01), INK, 0, .435, .026, {bare: 1}); put(g, box(.015, .07, .03), INK, .13, .3); },
- record: g => { for (const r of [.13, .16, .19, .21]) put(g, ring(r, .002), '#8a8580', 0, .23, .016, {bare: 1}); put(g, cyl(.012, .012, .05), W, 0, .23, 0, {r: [1.57, 0, 0]}); put(g, box(.44, .44, .02), '#4d5a6b', -.07, .22, -.04); }, mug: g => { band(g, .152, .3, INK, .008); put(g, cyl(.135, .135, .01), BRN, 0, .318); stripe(g, .1, .18, .146, W, .02); },
+ candle: g => { for (let i = 0; i < 7; i++) put(g, rod([[0, .28, 0], [0, .22, .006], [0, .28 - .08 - i % 3 * .05, 0]], .02, .026, 6), W, Math.sin(i * .9) * .128, 0, Math.cos(i * .9) * .128); put(g, box(.16, .12, .02), W, 0, .14, .122); stripe(g, .1, .16, .134); stripe(g, .07, .12, .134); band(g, .135, .28, INK, .01); }, headphones: g => { for (const s of [-1, 1]) { put(g, cyl(.085, .085, .03), INK, s * .14, .16, 0, {r: [0, 0, 1.57]}); put(g, cyl(.05, .05, .01), GLD, s * .235, .16, 0, {r: [0, 0, 1.57]}); put(g, box(.02, .1, .03), GLD, s * .19, .27); } },
+ phone: g => { for (let i = 0; i < 9; i++) put(g, box(.035, .035, .006), ['#94696b', '#5b5160', '#9c865e', '#6d7159'][i % 4], -.055 + i % 3 * .055, .36 - (i / 3 | 0) * .055, .03, {bare: 1}); put(g, box(.06, .015, .01), INK, 0, .435, .026, {bare: 1}); put(g, box(.015, .07, .03), INK, .13, .3); },
+ record: g => { for (const r of [.13, .16, .19, .21]) put(g, ring(r, .002), '#8a8580', 0, .23, .016, {bare: 1}); put(g, cyl(.012, .012, .05), W, 0, .23, 0, {r: [1.57, 0, 0]}); put(g, box(.44, .44, .02), '#5b5160', -.07, .22, -.04); }, mug: g => { band(g, .152, .3, INK, .008); put(g, cyl(.135, .135, .01), BRN, 0, .318); stripe(g, .1, .18, .146, W, .02); },
  tissue: g => { put(g, box(.14, .12, .01), W, .13, .06, .13, {r: [0, .7, 0]}); for (const y of [.08, .15, .22]) put(g, cyl(.192, .192, .004), '#b9b4aa', 0, y, 0, {bare: 1}); }, plush: g => { put(g, box(.006, .12, .006), INK, 0, .14, .148, {bare: 1}); for (const y of [.1, .14, .18]) stripe(g, .03, y, .15, INK, .006); }
 };
 const PLAIN = {makeup: ['bottle', 'compact', 'tube'], stationery: ['notebook', 'pen', 'stickers'], food: ['snack', 'rice'], clothes: ['shirt', 'bag'], etc: ['gift']};
 export const HANG = new Set(['shirt', 'coat', 'pants', 'dress']);
-const TINTS = ['#a0634a', '#74785c', '#4d5a6b', '#b08d52', '#6d6a75', '#75868a', '#86694f'];
-const COLORS = [[/red|빨간|빨강|레드/i, '#b5706a'], [/pink|분홍|핑크/i, '#d3a8a8'], [/orange|주황|coral|코랄/i, '#cc9a72'], [/yellow|노란|노랑/i, '#d6bf83'], [/green|초록|그린|khaki|카키/i, '#8fa285'], [/navy|남색|네이비|denim|jeans|청/i, '#707f92'], [/blue|파란|파랑|블루|하늘/i, '#8fa5b8'], [/purple|violet|보라/i, '#a08fae'], [/white|흰|하얀|화이트|ivory|아이보리/i, '#efe9e1'], [/black|검은|검정|블랙/i, '#5c5654'], [/gr[ae]y|회색|그레이/i, '#a39e9a'], [/brown|갈색|브라운|beige|베이지/i, '#b0957d']];
+const TINTS = ['#94696b', '#6f454b', '#737862', '#837087', '#6f7883', '#9c865e', '#b59c96'];
+const COLORS = [[/burgundy|wine|버건디|와인/i, '#6f454b'], [/red|빨간|빨강|레드/i, '#85484c'], [/pink|분홍|핑크/i, '#b08b8b'], [/orange|주황|coral|코랄/i, '#ad7f64'], [/yellow|노란|노랑/i, '#b8a273'], [/green|초록|그린|khaki|카키/i, '#757b64'], [/navy|남색|네이비|denim|jeans|청/i, '#59616f'], [/blue|파란|파랑|블루|하늘/i, '#7d8894'], [/purple|violet|보라/i, '#837087'], [/white|흰|하얀|화이트|ivory|아이보리/i, '#efe9e1'], [/black|검은|검정|블랙/i, '#5c5654'], [/gr[ae]y|회색|그레이/i, '#a39e9a'], [/brown|갈색|브라운|beige|베이지/i, '#b0957d']];
 const hash = s => [...s].reduce((a, c) => (a * 31 + c.codePointAt(0)) >>> 0, 7);
 export function kindOf(name, cat) {
   const s = name.toLowerCase().normalize('NFC'); let best = null, at = 0, len = 0;

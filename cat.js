@@ -3,46 +3,46 @@ import * as THREE from 'three';
 import {ink, toon} from './models.js';
 const {sin, cos, PI, min, max, abs, sqrt, atan2, acos, hypot} = Math, clamp = (v, a, b) => min(b, max(a, v));
 
+// One spring per joint. Each joint chases the one before it, so a turn flows from the head down to the tail tip.
+export const chain = (n, k = 70, d = 11) => ({a: Array(n).fill(0), v: Array(n).fill(0), step(goal, dt) { for (let s = 0; s < 2; s++) { let p = goal; for (let i = 0; i < n; i++) { this.v[i] += ((p - this.a[i]) * k - this.v[i] * d) * dt / 2; this.a[i] += this.v[i] * dt / 2; p = this.a[i]; } } return this.a; }});
+
 // name: [parent, x, y, z]
-const J = {hips: [null, 0, .47, -.3], mid: ['hips', 0, .475, -.06], chest: ['mid', 0, .47, .2], neck: ['chest', 0, .53, .36], head: ['neck', 0, .64, .46]};
-const TAIL = [[.5, -.4], [.495, -.52], [.51, -.64], [.55, -.75], [.61, -.84], [.69, -.9], [.77, -.93]];
-TAIL.slice(0, 6).forEach(([y, z], i) => J['tail' + i] = [i ? 'tail' + (i - 1) : 'hips', 0, y, z]);
+const SPINE = ['hips', 's1', 's2', 's3', 'chest'], SZ = [-.22, -.11, 0, .11, .22], TN = 9;
+const J = {}; SPINE.forEach((n, i) => J[n] = [i ? SPINE[i - 1] : null, 0, .42, SZ[i]]); J.head = ['chest', 0, .6, .38]; J.earL = ['head', .17, .82, .42]; J.earR = ['head', -.17, .82, .42];
+const TAIL = Array.from({length: TN + 1}, (_, i) => { const u = i / TN; return [.46 + u * .12 + u * u * .34, -.4 - u * .42 + u * u * .06]; });
+TAIL.slice(0, TN).forEach(([y, z], i) => J['tail' + i] = [i ? 'tail' + (i - 1) : 'hips', 0, y, z]);
 const toes = {};
 for (const [k, s] of [['L', 1], ['R', -1]]) {
-  J['f0' + k] = ['chest', s * .085, .42, .27]; J['f1' + k] = ['f0' + k, s * .09, .25, .235]; J['f2' + k] = ['f1' + k, s * .09, .075, .275]; toes['f' + k] = [s * .09, .04, .315];
-  J['b0' + k] = ['hips', s * .085, .43, -.3]; J['b1' + k] = ['b0' + k, s * .11, .27, -.2]; J['b2' + k] = ['b1' + k, s * .1, .15, -.37]; toes['b' + k] = [s * .1, .04, -.28];
+  J['f0' + k] = ['chest', s * .13, .33, .24]; J['f1' + k] = ['f0' + k, s * .13, .2, .225]; J['f2' + k] = ['f1' + k, s * .13, .085, .24]; toes['f' + k] = [s * .13, .07, .255];
+  J['b0' + k] = ['hips', s * .13, .33, -.23]; J['b1' + k] = ['b0' + k, s * .13, .2, -.21]; J['b2' + k] = ['b1' + k, s * .13, .085, -.235]; toes['b' + k] = [s * .13, .07, -.22];
 }
 const at = n => J[n].slice(1);
 // Flesh around each bone: bone, from, to, thickness at each end
-const FLESH = [['hips', [0, .46, -.3], [0, .455, -.06], .138, .132], ['mid', [0, .455, -.06], [0, .45, .2], .132, .146], ['chest', [0, .45, .2], [0, .48, .3], .146, .125], ['neck', [0, .5, .32], [0, .62, .44], .108, .095],
-  ['head', [0, .66, .455], [0, .655, .5], .135, .122], ['head', [-.05, .625, .52], [.05, .625, .52], .085, .085], ['head', [0, .612, .585], [0, .612, .6], .05, .046],
-  ['head', [.075, .74, .455], [.112, .88, .45], .058, .006], ['head', [-.075, .74, .455], [-.112, .88, .45], .058, .006]];
-for (let i = 0; i < 6; i++) FLESH.push(['tail' + i, [0, ...TAIL[i]], [0, ...TAIL[i + 1]], .043 - i * .003, .04 - i * .003]);
-for (const k of ['L', 'R']) FLESH.push(['f0' + k, at('f0' + k), at('f1' + k), .072, .046], ['f1' + k, at('f1' + k), at('f2' + k), .044, .035], ['f2' + k, at('f2' + k), toes['f' + k], .036, .041],
-  ['b0' + k, at('b0' + k), at('b1' + k), .108, .062], ['b1' + k, at('b1' + k), at('b2' + k), .054, .035], ['b2' + k, at('b2' + k), toes['b' + k], .034, .041]);
+const FLESH = [['spine', [0, .42, -.2], [0, .42, .2], .238, .235], ['head', [-.045, .665, .42], [.045, .665, .42], .245, .245], ['earL', [.165, .83, .42], [.205, .975, .415], .08, .014], ['earR', [-.165, .83, .42], [-.205, .975, .415], .08, .014]];
+for (let i = 0; i < TN; i++) FLESH.push(['tail' + i, [0, ...TAIL[i]], [0, ...TAIL[i + 1]], .068 - i * .0018, .0662 - i * .0018]);
+for (const k of ['L', 'R']) for (const e of ['f', 'b']) FLESH.push([e + '0' + k, at(e + '0' + k), at(e + '1' + k), .08, .072], [e + '1' + k, at(e + '1' + k), at(e + '2' + k), .072, .069], [e + '2' + k, at(e + '2' + k), toes[e + k], .069, .07]);
 function dist(f, x, y, z) {
   const [, a, b, r, q] = f, bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], px = x - a[0], py = y - a[1], pz = z - a[2];
   const h = clamp((px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz), 0, 1); return hypot(px - bx * h, py - by * h, pz - bz * h) - r - (q - r) * h;
 }
-function body(x, y, z) { let d = 9, tail = 9; for (const f of FLESH) if (f[0][0] === 't') tail = min(tail, dist(f, x, y, z)); for (const f of FLESH) { if (f[0][0] === 't' && f[0] !== 'tail0') continue; const e = f[0] === 'tail0' ? tail : dist(f, x, y, z), k = f[0] === 'head' ? .03 : .05, h = max(k - abs(d - e), 0) / k; d = min(d, e) - h * h * k * .25; } return d; }
+function body(x, y, z) { let d = 9, tail = 9; for (const f of FLESH) if (f[0][0] === 't') tail = min(tail, dist(f, x, y, z)); for (const f of FLESH) { if (f[0][0] === 't' && f[0] !== 'tail0') continue; const e = f[0] === 'tail0' ? tail : dist(f, x, y, z), k = f[0] === 'head' ? .1 : f[0][0] === 'e' ? .035 : .07, h = max(k - abs(d - e), 0) / k; d = min(d, e) - h * h * k * .25; } return d; }
 const grad = (x, y, z, e = .004) => { const g = [body(x + e, y, z) - body(x - e, y, z), body(x, y + e, z) - body(x, y - e, z), body(x, y, z + e) - body(x, y, z - e)], l = hypot(...g) || 1; return g.map(v => v / l); };
 
 function skin(names) { // turn the flesh into a single mesh
-  const h = .017, o = [-.23, -.03, -1.01], N = [28, 57, 102], id = (x, y, z) => x + N[0] * (y + N[1] * z), val = new Float32Array(N[0] * N[1] * N[2]);
+  const h = .02, o = [-.38, -.04, -.92], N = [39, 54, 82], id = (x, y, z) => x + N[0] * (y + N[1] * z), val = new Float32Array(N[0] * N[1] * N[2]);
   for (let z = 0; z < N[2]; z++) for (let y = 0; y < N[1]; y++) for (let x = 0; x < N[0]; x++) val[id(x, y, z)] = body(o[0] + x * h, o[1] + y * h, o[2] + z * h);
   const vert = new Int32Array(val.length).fill(-1), pos = [], nor = [], col = [], si = [], sw = [], idx = [];
-  const fur = new THREE.Color('#837d75'), dark = new THREE.Color('#68625c'), pale = new THREE.Color('#d8d2c7');
+  const fur = new THREE.Color('#d6cdc3');
   for (let z = 0; z < N[2] - 1; z++) for (let y = 0; y < N[1] - 1; y++) for (let x = 0; x < N[0] - 1; x++) {
     let sx = 0, sy = 0, sz = 0, n = 0; const c = k => val[id(x + (k & 1), y + (k >> 1 & 1), z + (k >> 2))];
     for (let a = 0; a < 8; a++) for (const bit of [1, 2, 4]) { if (a & bit) continue; const b = a | bit, u = c(a), v = c(b); if ((u < 0) === (v < 0)) continue; const t = u / (u - v); sx += (a & 1) + (bit === 1 ? t : 0); sy += (a >> 1 & 1) + (bit === 2 ? t : 0); sz += (a >> 2) + (bit === 4 ? t : 0); n++; }
     if (!n) continue;
     let X = o[0] + (x + sx / n) * h, Y = o[1] + (y + sy / n) * h, Z = o[2] + (z + sz / n) * h, g = grad(X, Y, Z); const d = clamp(body(X, Y, Z), -h, h); X -= g[0] * d; Y -= g[1] * d; Z -= g[2] * d; g = grad(X, Y, Z);
     vert[id(x, y, z)] = pos.length / 3; pos.push(X, Y, Z); nor.push(...g);
-    const best = {}; for (const f of FLESH) best[f[0]] = min(best[f[0]] ?? 9, max(0, dist(f, X, Y, Z)));
-    let ws = Object.entries(best).map(([b, e]) => [names.indexOf(b), 1 / (e + .014) ** 3]).sort((a, b) => b[1] - a[1]).slice(0, 4); ws = ws.map(w => [w[0], w[1] < ws[0][1] * .02 ? 0 : w[1]]); const tot = ws.reduce((a, w) => a + w[1], 0);
+    const best = []; for (const f of FLESH) { const e = max(0, dist(f, X, Y, Z)), w = 1 / (e + .03) ** 3; if (f[0] === 'spine') SPINE.forEach((n, i) => best.push([names.indexOf(n), w * Math.exp(-(((clamp(Z, -.26, .26) - SZ[i]) / .085) ** 2))])); else { const j = best.find(q => q[0] === names.indexOf(f[0])); if (j) j[1] = max(j[1], w); else best.push([names.indexOf(f[0]), w]); } }
+    let ws = best.sort((a, b) => b[1] - a[1]).slice(0, 4); ws = ws.map(w => [w[0], w[1] < ws[0][1] * .03 ? 0 : w[1]]); const tot = ws.reduce((a, w) => a + w[1], 0);
     ws.forEach(w => { si.push(w[0]); sw.push(w[1] / tot); });
-    const paw = Y < .095 && Z > -.45, face = Z > .55 && Y < .645, bib = Z > .26 && Y < .5 && Y > .3 && abs(X) < .085 - abs(Y - .42) * .4, stripe = Y > .47 && Z < .3 && sin(Z * 42 + abs(X) * 22) > .5;
-    (paw || face || bib ? pale : stripe ? dark : fur).toArray(col, col.length);
+    fur.toArray(col, col.length);
   }
   const quad = (a, b, c, d) => { for (const t of [[a, b, c], [a, c, d]]) { const P = t.map(i => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]]), u = P[1].map((v, i) => v - P[0][i]), w = P[2].map((v, i) => v - P[0][i]), m = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], q = t[0] * 3; idx.push(...(m[0] * nor[q] + m[1] * nor[q + 1] + m[2] * nor[q + 2] < 0 ? [t[0], t[2], t[1]] : t)); } };
   for (let z = 1; z < N[2] - 1; z++) for (let y = 1; y < N[1] - 1; y++) for (let x = 1; x < N[0] - 1; x++) { const s = val[id(x, y, z)] < 0, v = (a, b, c) => vert[id(x - a, y - b, z - c)];
@@ -56,54 +56,54 @@ export function makeCat(scene, calm) {
   root.updateMatrixWorld(true); const bones = new THREE.Skeleton(names.map(n => B[n])), geo = skin(names);
   for (const m of [toon({vertexColors: true}), ink]) { const s = new THREE.SkinnedMesh(geo, m); s.bind(bones, new THREE.Matrix4()); s.frustumCulled = false; s.raycast = () => {}; s.castShadow = m !== ink; s.receiveShadow = m !== ink; root.add(s); }
   // face
-  const H = at('head'), front = (x, y) => { let z = .8; while (body(x, y, z) > 0 && z > .3) z -= .002; return z; }, dab = (x, y, r, c, sx = 1, sy = 1, dz = 0) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), new THREE.MeshBasicMaterial({color: c})); m.position.set(x, y - H[1], front(x, y) - H[2] + dz); m.scale.set(sx, sy, .4); m.raycast = () => {}; B.head.add(m); return m; };
-  const eyes = [-1, 1].flatMap(s => [dab(s * .058, .675, .025, '#34312f', 1.15, 1), dab(s * .058, .675, .02, '#a69455', 1.15, 1, .004), dab(s * .058, .675, .014, '#23201f', .6, 1.2, .01)]); const eyeY = eyes.map(e => e.scale.y);
-  dab(0, .634, .014, '#6b4c45', 1.3, .8, .002);
-  const hair = []; for (const s of [-1, 1]) { for (const k of [-1, 0, 1]) hair.push(s * .035, .605 - H[1] + k * .008, .15, s * .19, .6 - H[1] + k * .03, .1); hair.push(0, .625 - H[1], front(0, .62) - H[2] + .004, s * .022, .598 - H[1], front(s * .022, .598) - H[2] + .004); }
-  const wl = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(hair, 3)), new THREE.LineBasicMaterial({color: '#34312f'})); wl.raycast = () => {}; B.head.add(wl);
+  const H = at('head'), front = (x, y) => { let z = .9; while (body(x, y, z) > 0 && z > .3) z -= .002; return z; }, dab = (x, y, r, c, sx = 1, sy = 1, dz = 0) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), new THREE.MeshBasicMaterial({color: c})); m.position.set(x, y - H[1], front(x, y) - H[2] + dz); m.scale.set(sx, sy, .4); m.raycast = () => {}; B.head.add(m); return m; };
+  const eyes = [-1, 1].map(s => dab(s * .112, .675, .031, '#2f2829', 1, 1.1)); const eyeY = 1.1;
+  dab(0, .615, .022, '#94696b', 1.2, .8);
   const hit = new THREE.Mesh(new THREE.BoxGeometry(.5, .95, 1.3), new THREE.MeshBasicMaterial({visible: false})); hit.position.set(0, .45, 0); root.add(hit);
   root.userData.cat = true; root.scale.setScalar(.92); root.position.set(.6, .03, 1); root.rotation.y = .6; scene.add(root);
 
   const LEGS = [['b', 'L', 0], ['f', 'L', .25], ['b', 'R', .5], ['f', 'R', .75]].map(([e, k, ph]) => { const a = at(e + '0' + k), b = at(e + '1' + k), c = at(e + '2' + k), v = (p, q) => [q[1] - p[1], q[2] - p[2]], u = v(a, b), l = v(b, c), d = v(a, c); const A = w => atan2(w[1], w[0]);
     return {hind: e === 'b', ph, up: B[e + '0' + k], lo: B[e + '1' + k], paw: B[e + '2' + k], rest: c, lu: hypot(...u), ll: hypot(...l), au: A(u), al: A(l), bend: Math.sign(sin(A(u) - A(d)))}; });
-  const K = {to: null, wait: 3, speed: 0, turn: 0, cyc: 0, sit: 0, lie: 0, mode: 'stand', yaw: 0, pit: 0, gy: 0, gp: 0, look: 0, blink: 3, flick: 0}, T = new THREE.Vector3(), M = new THREE.Matrix4();
-  const soft = (v, g, r, dt) => v + (g - v) * (1 - Math.exp(-r * dt));
+  const K = {to: null, wait: 3, speed: 0, turn: 0, cyc: 0, mode: 'stand', yaw: 0, gy: 0, gp: 0, look: 0, blink: 3, see: 0, hop: 0, head: root.rotation.y}, T = new THREE.Vector3(), M = new THREE.Matrix4();
+  const bend = chain(5, 90, 13), wag = chain(TN, 110, 13), lift = chain(TN, 90, 11), nod = chain(1, 60, 10), ear = chain(1, 130, 9), pose = {sit: chain(1, 26, 8.5), lie: chain(1, 18, 7.5)};
   function update(dt, t, cam) {
-    // where to go
-    let want = 0, turn = 0;
+    let want = 0, turn = 0; const sit = pose.sit.step(K.mode === 'sit' ? 1 : 0, dt)[0], lie = pose.lie.step(K.mode === 'lie' ? 1 : 0, dt)[0];
     if (K.to) {
       const dx = K.to.x - root.position.x, dz = K.to.z - root.position.z, D = hypot(dx, dz); let a = atan2(dx, dz) - root.rotation.y; a = atan2(sin(a), cos(a)); K.mode = 'stand';
-      if (D < .1) { K.to = null; K.wait = 1.5; } else if (K.sit + K.lie < .25) { turn = clamp(a * 2.2, -1.7, 1.7); want = min(.95, .15 + D * 1.1) * clamp(1.25 - abs(a) * .7, .25, 1); }
+      if (D < .12) { K.to = null; K.wait = 1.5; } else if (sit + lie < .3) { turn = clamp(a * 2.4, -1.9, 1.9); want = min(.85, .2 + D) * clamp(1.25 - abs(a) * .7, .3, 1); }
     } else if (!calm && (K.wait -= dt) < 0) {
-      if (K.mode === 'stand') { K.mode = Math.random() < .65 ? 'sit' : 'lie'; K.wait = 7 + Math.random() * 8; } else if (K.mode === 'sit' && Math.random() < .3) { K.mode = 'lie'; K.wait = 14; } else go(Math.random() * 4.6 - 1.8, Math.random() * 4.6 - 1.2);
+      if (K.mode === 'stand') { K.mode = Math.random() < .6 ? 'sit' : 'lie'; K.wait = 7 + Math.random() * 8; } else if (K.mode === 'sit' && Math.random() < .3) { K.mode = 'lie'; K.wait = 14; } else go(Math.random() * 4.6 - 1.8, Math.random() * 4.6 - 1.2);
     }
-    K.speed += clamp(want - K.speed, -1.8 * dt, 1.1 * dt); K.turn = soft(K.turn, turn, 5, dt); root.rotation.y += K.turn * dt * (K.to ? 1 : .0);
-    root.position.x += sin(root.rotation.y) * K.speed * dt / 1; root.position.z += cos(root.rotation.y) * K.speed * dt;
-    K.sit = soft(K.sit, K.mode === 'sit' ? 1 : 0, 2.2, dt); K.lie = soft(K.lie, K.mode === 'lie' ? 1 : 0, 1.8, dt);
-    const sp = K.speed / .92, w = min(1, sp / .5), turning = min(1, abs(K.turn)) * (1 - w) * .5, freq = .55 + 1.1 * sp, L = .64 * sp / freq; if (sp > .02 || turning > .05) K.cyc += freq * dt; const P = K.cyc * 2 * PI;
-    // spine
-    const {sit, lie} = K; B.hips.position.y = .47 + sin(P * 2) * .007 * w - sit * .235 - lie * .3 + sin(t * 1.7) * .003; B.hips.position.x = sin(P) * .008 * w;
-    B.hips.rotation.set(-sit * .42, sin(P) * .05 * w - K.turn * .1, sin(P) * .025 * w); B.mid.rotation.set(0, K.turn * .13 - sin(P) * .04 * w, 0); B.chest.rotation.set(0, K.turn * .13 - sin(P) * .03 * w, -sin(P) * .03 * w);
-    // head looks about, blinks
-    if ((K.look -= dt) < 0) { K.look = 1.8 + Math.random() * 3.5; K.gy = w > .2 ? 0 : (Math.random() - .5) * 1.1; K.gp = (Math.random() - .5) * .25; }
-    if (K.see > 0) { K.see -= dt; let a = atan2(cam.x - root.position.x, cam.z - root.position.z) - root.rotation.y; a = atan2(sin(a), cos(a)); K.gy = clamp(a, -1, 1); K.gp = -.3; }
-    K.yaw = soft(K.yaw, calm ? 0 : K.gy * (1 - lie * .8), 4, dt); K.pit = soft(K.pit, K.gp, 4, dt);
-    B.neck.rotation.set(sit * .16 + lie * .3 - sin(P * 2) * .02 * w, K.yaw * .45 + K.turn * .12, 0); B.head.rotation.set(sit * .24 + lie * .12 + K.pit * (1 - lie) + sin(P * 2) * .02 * w, K.yaw * .55 + K.turn * .1, 0);
-    if ((K.blink -= dt) < -.16) K.blink = 2.5 + Math.random() * 4; const lid = max(lie > .7 && !(K.see > 0) ? .12 : 0, K.blink < 0 ? .12 : 1) * (lie > .7 && !(K.see > 0) ? .12 : 1); eyes.forEach((e, i) => e.scale.y = eyeY[i] * max(.12, lid));
-    // tail: one slow, quiet curve
-    if ((K.flick -= dt) < -1.2) K.flick = 5 + Math.random() * 6; const fl = K.flick < 0 ? sin(-K.flick / 1.2 * PI) : 0;
-    for (let i = 0; i < 6; i++) B['tail' + i].rotation.set(-(sit * (i ? .13 : -.12) + lie * (i ? .15 : .05)), sin(t * .75 - i * .22) * .045 + (sit * .3 + lie * .4) * (i ? 1 : .5) - K.turn * .06 + (i > 3 ? fl * .22 : 0), 0);
-    // legs reach for their footprints
-    root.updateMatrixWorld(true); M.copy(root.matrixWorld).invert();
-    for (const g of LEGS) {
-      const ph = ((K.cyc + g.ph) % 1 + 1) % 1; let z = 0, lift = 0;
-      if (ph < .64) z = L * (.5 - ph / .64); else { const u = (ph - .64) / .36; z = L * (u * u * (3 - 2 * u) - .5); lift = sin(u * PI) * max(w * .07, turning * .05); }
-      T.setFromMatrixPosition(g.up.matrixWorld).applyMatrix4(M); const flat = min(1, sit + lie);
-      const ty = g.rest[1] + lift - (g.hind ? flat * .085 : lie * .025), tz = g.rest[2] + z + (g.hind ? sit * .03 + lie * .06 : lie * .13 - sit * .07), dy = ty - T.y, dz = tz - T.z, d = clamp(hypot(dy, dz), abs(g.lu - g.ll) + .01, g.lu + g.ll - .003), a = atan2(dz, dy);
-      const up = a + g.bend * acos(clamp((g.lu * g.lu + d * d - g.ll * g.ll) / (2 * g.lu * d), -1, 1)), ky = cos(up) * g.lu, kz = sin(up) * g.lu, lo = atan2(sin(a) * d - kz, cos(a) * d - ky), pitch = g.hind ? B.hips.rotation.x : B.hips.rotation.x + B.mid.rotation.x + B.chest.rotation.x;
-      const U = up - g.au, W = lo - g.al; g.up.rotation.x = U - pitch; g.lo.rotation.x = W - U; g.paw.rotation.x = lift * 7 - (g.hind ? flat * .8 : 0) - W;
+    const before = K.speed; K.speed += clamp(want - K.speed, -1.7 * dt, 1.3 * dt); K.turn += (turn - K.turn) * (1 - Math.exp(-5 * dt)); root.rotation.y += K.turn * dt;
+    root.position.x += sin(root.rotation.y) * K.speed * dt; root.position.z += cos(root.rotation.y) * K.speed * dt;
+    const sp = K.speed / .92, w = min(1, sp / .5), stir = min(1, abs(K.turn)) * (1 - w) * .6, freq = .8 + 1.9 * sp, L = .64 * sp / freq; if (sp > .02 || stir > .05) K.cyc += freq * dt; const P = K.cyc * 2 * PI;
+    // where the head wants to look; the rest of the body follows joint by joint
+    if ((K.look -= dt) < 0) { K.look = 2 + Math.random() * 3.5; K.gy = w > .2 ? 0 : (Math.random() - .5) * 1.1; K.gp = (Math.random() - .5) * .2; }
+    if (K.see > 0) { K.see -= dt; let a = atan2(cam.x - root.position.x, cam.z - root.position.z) - root.rotation.y; a = atan2(sin(a), cos(a)); K.gy = clamp(a, -1.1, 1.1); K.gp = -.28; }
+    const gaze = calm ? 0 : K.gy * (1 - lie * .85) + K.turn * .45, b = bend.step(gaze, dt); // b[0] head ... b[4] hips
+    nod.step(K.gp * (1 - lie) + lie * .3, dt);
+    // a small, smooth hop when tapped
+    let up = 0, tip = 0; if (K.hop > 0) { K.hop = max(0, K.hop - dt / .75); const u = 1 - K.hop; up = u < .22 ? -sin(u / .22 * PI) * .045 : sin((u - .22) / .78 * PI) * .3; tip = u < .22 ? 0 : -cos((u - .22) / .78 * PI) * .22; }
+    const sway = sin(P) * .06 * w, breathe = sin(t * 1.8);
+    B.hips.position.set(0, .42 + sin(P * 2) * .012 * w - sit * .14 - lie * .175 + up + breathe * .004, SZ[0]);
+    B.hips.rotation.set(-sit * .5 + tip, -b[4] * .3 + sway - K.turn * .1, sway * .5); const part = (n, k, s) => B[n].rotation.set(sit * k - lie * .0 - tip * .12, (b[4 - s] - b[min(4, 5 - s)]) * .22 + K.turn * .075 - sway * .5, -sway * .12);
+    part('s1', -.05, 1); part('s2', .0, 2); part('s3', .04, 3); part('chest', .06, 4);
+    B.head.rotation.set(sit * .45 + lie * .18 + nod.a[0] - tip * .5 - sin(P * 2) * .03 * w, b[0] * .75 - sway, sway * .4 - b[0] * .08);
+    const e = ear.step(clamp(bend.v[0] * .05, -.3, .3), dt)[0]; B.earL.rotation.set(nod.v[0] * .04 + up * .5, 0, e); B.earR.rotation.set(nod.v[0] * .04 + up * .5, 0, e);
+    if ((K.blink -= dt) < -.18) K.blink = 2.5 + Math.random() * 4; const shut = lie > .75 && K.see <= 0 ? 1 : K.blink < 0 ? sin(-K.blink / .18 * PI) : 0; eyes.forEach(q => q.scale.y = eyeY * max(.12, 1 - shut));
+    // tail: each joint a beat later than the last; the tip swings past once and settles
+    const g = wag.step(sin(t * .9) * .2 - K.turn * .5 - b[4] * .25 + sway * 1.5, dt), h = lift.step(clamp((K.speed - before) / max(dt, .004) * -.12, -.3, .3) + w * .12 - sit * .3 - lie * .55 - up * .9, dt);
+    for (let i = 0; i < TN; i++) B['tail' + i].rotation.set((i ? h[i] - h[i - 1] * .55 : h[0]) * .35 + (i ? 0 : sit * .5), (i ? g[i] * .22 : g[0] * .5) + (sit * .1 + lie * .2), 0);
+    // feet reach for their footprints
+    root.updateMatrixWorld(true); M.copy(root.matrixWorld).invert(); const flat = min(1, sit + lie);
+    for (const q of LEGS) {
+      const ph = ((K.cyc + q.ph) % 1 + 1) % 1; let z = 0, hi = 0; if (ph < .64) z = L * (.5 - ph / .64); else { const u = (ph - .64) / .36; z = L * (u * u * (3 - 2 * u) - .5); hi = sin(u * PI) * max(w * .065, stir * .05); }
+      T.setFromMatrixPosition(q.up.matrixWorld).applyMatrix4(M);
+      const ty = q.rest[1] + hi + max(0, up) * .85, tz = q.rest[2] + z + (q.hind ? flat * .1 : lie * .16 - sit * .05), dy = ty - T.y, dz = tz - T.z, d = clamp(hypot(dy, dz), .06, q.lu + q.ll - .002), a = atan2(dz, dy);
+      const A = a + q.bend * acos(clamp((q.lu * q.lu + d * d - q.ll * q.ll) / (2 * q.lu * d), -1, 1)), ky = cos(A) * q.lu, kz = sin(A) * q.lu, l = atan2(sin(a) * d - kz, cos(a) * d - ky), pitch = q.hind ? B.hips.rotation.x : SPINE.reduce((s, n) => s + B[n].rotation.x, 0);
+      const U = A - q.au, W = l - q.al; q.up.rotation.x = U - pitch; q.lo.rotation.x = W - U; q.paw.rotation.x = hi * 4 - W;
     }
   }
-  function go(x, z) { K.to = {x: clamp(x, -2.4, 3.6), z: clamp(z, -2.2, 3.8)}; K.see = 0; }
-  return {root, update, walk: go, look() { K.see = 2.2; if (K.mode === 'lie') K.mode = 'sit'; K.wait = max(K.wait, 4); }, K};
+  function go(x, z) { K.to = {x: clamp(x, -2.4, 3.6), z: clamp(z, -2.2, 3)}; K.see = 0; }
+  return {root, update, walk: go, look() { K.see = 2.2; if (!K.hop && !calm && K.mode === 'stand') K.hop = 1; if (K.mode === 'lie') K.mode = 'sit'; K.wait = max(K.wait, 4); }, K};
 }
