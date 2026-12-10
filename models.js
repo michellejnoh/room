@@ -7,6 +7,22 @@ const ramp = new THREE.DataTexture(new Uint8Array([165, 215, 255]), 3, 1, THREE.
 ramp.minFilter = ramp.magFilter = THREE.NearestFilter; ramp.needsUpdate = true;
 export const toon = o => new THREE.MeshToonMaterial({gradientMap: ramp, polygonOffset: true, polygonOffsetFactor: .6, polygonOffsetUnits: 1, ...o});
 const paint = toon({vertexColors: true});
+export const WX = {uSnow: {value: 0}, uWet: {value: 0}};
+paint.onBeforeCompile = sh => {
+  Object.assign(sh.uniforms, WX);
+  sh.vertexShader = 'varying vec3 vWP; varying vec3 vWN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWP = (modelMatrix * vec4(transformed, 1.)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);');
+  sh.fragmentShader = `varying vec3 vWP; varying vec3 vWN; uniform float uSnow, uWet;
+  float h3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+  float vn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+  ` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+  float gr = vn(vWP * 26.) * .55 + vn(vWP * 83.) * .3 + vn(vWP * 5.) * .15;
+  diffuseColor.rgb *= .92 + .13 * gr;
+  if (abs(vWP.x - .12) > 4.86 || abs(vWP.z - .12) > 4.86 || vWP.y < -.36) {
+    float up = smoothstep(.45, .8, vWN.y);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.92, .92, .94), uSnow * up * (.7 + .3 * gr));
+    diffuseColor.rgb *= 1. - uWet * (.16 + .1 * up);
+  }`);
+};
 // Outline: a fixed number of pixels everywhere, so it never flickers.
 export const ink = new THREE.ShaderMaterial({
   side: THREE.BackSide, fog: true, uniforms: {...THREE.UniformsLib.fog, res: {value: new THREE.Vector2(1, 1)}, w: {value: 1.5}, col: {value: new THREE.Color('#2f2829')}},
@@ -226,6 +242,13 @@ export const KINDS = {
  socks: ['clothes', 'sock socks tights stockings 양말 스타킹', (g, c) => { for (const [x, r] of [[-.08, .15], [.1, -.15]]) { const p = new THREE.Group(); p.position.x = x; p.rotation.y = r; g.add(p); const P = [[0, .44, 0], [0, .24, 0], [0, .14, .01], [0, .085, .07], [0, .07, .19]]; put(p, rod(P, .056, .056, 20), c); put(p, dot(.056), c, 0, .07, .19, {s: [1, 1, 1.15]}); put(p, cyl(.06, .06, .07, 16), W, 0, .42); for (const y of [.33, .36]) put(p, cyl(.058, .058, .012, 16), dk(c), 0, y, 0, {bare: 1}); put(p, dot(.058), dk(c), 0, .11, .0, {s: [1, 1, .9], bare: 1}); } }],
 
 
+ parcel: ['any', '', (g, c) => { const K = '#b39a78', K2 = '#9f8665', TW = '#d6cab3';
+   put(g, rbox(.32, .22, .26, .022), K, 0, .11); put(g, rbox(.33, .035, .27, .012), K2, 0, .2);
+   for (const s of [-1, 1]) put(g, soft('fold', .004, .004, q => { q.moveTo(-.12, 0); q.lineTo(.12, 0); q.lineTo(.04, .07); q.lineTo(-.04, .07); q.lineTo(-.12, 0); }), K2, s * .162, .07, 0, {r: [0, s * Math.PI / 2, 0], bare: 1});
+   put(g, rod([[-.17, .02, 0], [-.168, .2, 0], [-.12, .226, 0], [.12, .226, 0], [.168, .2, 0], [.17, .02, 0]], .007, .007, 18), TW); put(g, rod([[0, .02, -.14], [0, .2, -.138], [0, .226, -.1], [0, .226, .1], [0, .2, .138], [0, .02, .14]], .007, .007, 18), TW);
+   for (const s of [-1, 1]) { put(g, rod([[0, .228, 0], [s * .05, .27, .01], [s * .09, .25, .01], [s * .05, .232, 0], [0, .228, 0]], .007, .007, 14), TW); put(g, rod([[0, .228, 0], [s * .04, .225, .05], [s * .06, .222, .09]], .006, .005, 8), TW); }
+   const tag = new THREE.Group(); tag.position.set(.1, .2, .14); tag.rotation.set(-.3, 0, .25); g.add(tag); put(tag, soft('tag', .004, .004, q => { q.moveTo(-.035, 0); q.lineTo(.035, 0); q.lineTo(.035, -.07); q.lineTo(0, -.09); q.lineTo(-.035, -.07); q.lineTo(-.035, 0); }), c, 0, -.03, 0); put(tag, ring(.007, .002), W, 0, -.037, .006, {bare: 1}); for (let i = 0; i < 2; i++) put(tag, rbox(.04 - i * .012, .004, .004, .001), W, 0, -.065 - i * .012, .006, {bare: 1});
+   for (let i = 0; i < 6; i++) put(g, rod([[-.15 + i * .06, .005, .132], [-.14 + i * .06, .1, .133], [-.15 + i * .06, .19, .132]], .0015, .0015, 4), K2, 0, 0, 0, {bare: 1, cast: false}); }],
  gift: ['etc', 'gift present 선물', (g, c) => { put(g, box(.38, .3, .38), c, 0, .15); put(g, box(.42, .09, .42), c, 0, .32); put(g, box(.07, .38, .43), W, 0, .19); for (const s of [-1, 1]) put(g, ball(.08), W, s * .08, .41, 0, {s: [1.2, .7, .6], r: [0, 0, s * .4]}); }],
  book: ['etc', 'book novel textbook manga 책 소설 만화 문제집', (g, c) => { put(g, box(.32, .44, .12), c, 0, .22); put(g, box(.31, .41, .09), W, .02, .22, 0, {bare: 1}); put(g, box(.16, .05, .01), W, 0, .32, .06, {bare: 1}); }],
  plant: ['etc', 'plant flower flowers cactus 화분 꽃 식물 선인장', g => { put(g, cyl(.15, .11, .2, 8), '#8f8c86', 0, .1); put(g, cyl(.135, .135, .01), '#4f4238', 0, .2); for (let i = 0; i < 6; i++) { const q = new THREE.Group(); q.position.y = .2; q.rotation.set(0, i * 1.05, 0); g.add(q); put(q, cut([-.02, 0, .02, 0, .045, .13, 0, .24 + i % 3 * .05, -.045, .13], .012), i % 2 ? GRN : '#84916f', 0, 0, .04, {r: [.3, 0, 0]}); } }],
@@ -246,10 +269,10 @@ const stripe = (g, w, y, z, c = INK, h = .012, x = 0) => put(g, box(w, h, .008),
 const band = (g, r, y, c, h = .015) => put(g, cyl(r, r, h), c, 0, y);
 const MORE = {
  lipstick: g => { band(g, .088, .19, GLD); band(g, .073, .21, INK, .008); }, tube: g => { put(g, box(.17, .02, .03), W, 0, .46); band(g, .077, .14, INK, .01); stripe(g, .07, .32, .079); stripe(g, .05, .28, .076); },
- bottle: g => { put(g, box(.16, .16, .004), W, 0, .16, .093); stripe(g, .1, .19, .097); stripe(g, .07, .15, .097); put(g, box(.12, .03, .05), INK, .04, .46, 0); }, compact: g => { for (let i = 0; i < 12; i++) put(g, dot(.013), GLD, Math.sin(i * .524) * .2, .25 + Math.cos(i * .524) * .2, -.18 + Math.cos(i * .524) * .04); put(g, box(.1, .03, .03), GLD, 0, .07, -.19); band(g, .202, .035, GLD, .008); },
+ bottle: g => { put(g, box(.16, .16, .004), W, 0, .16, .093); stripe(g, .1, .19, .097); stripe(g, .07, .15, .097); put(g, box(.12, .03, .05), INK, .04, .46, 0); }, compact: g => { put(g, dot(.11), '#ddd2c6', .0, .095, 0, {s: [1, .2, 1]}); for (let i = 0; i < 12; i++) put(g, dot(.013), GLD, Math.sin(i * .524) * .2, .25 + Math.cos(i * .524) * .2, -.18 + Math.cos(i * .524) * .04); put(g, box(.1, .03, .03), GLD, 0, .07, -.19); band(g, .202, .035, GLD, .008); },
  brush: g => { band(g, .046, .33, INK, .006); band(g, .042, .3, INK, .006); }, perfume: g => { put(g, rod([[.05, .38, 0], [.16, .4, 0], [.22, .3, 0]], .009, .009, 10), BRN); put(g, dot(.05), RED, .23, .25); for (let i = 0; i < 4; i++) put(g, dot(.014), RED, .23, .19 - i * .02, (i % 2 - .5) * .02); put(g, box(.13, .1, .004), W, 0, .17, .169); stripe(g, .08, .18, .173); band(g, .056, .34, INK, .01); },
  pen: g => { put(g, cyl(.02, .004, .05), GLD, 0, -.0); band(g, .052, .25, GLD, .012); band(g, .051, .43, GLD, .012); }, pencil: () => {},
- notebook: g => { for (let i = 0; i < 9; i++) put(g, ring(.022, .005), GLD, -.17, .05 + i * .043, 0, {r: [Math.PI / 2, 0, 0]}); put(g, box(.31, .42, .065), W, .022, .22, 0); stripe(g, .14, .325, .054, INK, .01, .02); stripe(g, .1, .295, .054, INK, .01, .0); },
+ notebook: g => { put(g, rod([[.12, .45, .045], [.12, .22, .048], [.12, -.0, .045]], .006, .006, 6), '#2f2829', 0, 0, 0, {bare: 1}); put(g, rod([[.02, .44, .02], [.03, .48, .03], [.05, .52, .025]], .008, .006, 6), RED); for (let i = 0; i < 9; i++) put(g, ring(.022, .005), GLD, -.17, .05 + i * .043, 0, {r: [Math.PI / 2, 0, 0]}); put(g, box(.31, .42, .065), W, .022, .22, 0); stripe(g, .14, .325, .054, INK, .01, .02); stripe(g, .1, .295, .054, INK, .01, .0); },
  eraser: g => { stripe(g, .14, .09, .088, W, .03, -.06); put(g, box(.01, .162, .172), INK, .05, .08, 0, {bare: 1}); }, tape: g => { put(g, ring(.1, .01), TAN, 0, .21, .08); put(g, box(.1, .12, .01), W, .14, .06, 0, {r: [0, 0, .2]}); },
  ruler: g => { for (let i = 0; i < 18; i++) stripe(g, i % 3 ? .02 : .035, .04 + i * .025, .017, INK, .004, .045); put(g, cyl(.02, .02, .035), W, 0, .46, 0, {r: [Math.PI / 2, 0, 0]}); },
  milk: g => { put(g, box(.2, .03, .02), W, 0, .46); put(g, cyl(.045, .045, .03), INK, .05, .4, .1, {r: [.8, 0, 0]}); stripe(g, .14, .16, .125, W, .02); stripe(g, .09, .12, .125, W); stripe(g, .18, .29, .122); },
@@ -265,10 +288,10 @@ const MORE = {
  pants: g => { stripe(g, .32, .425, .038, INK, .01); for (const x of [-.11, -.05, .05, .11]) put(g, box(.014, .05, .012), INK, x, .44, .037, {bare: 1}); put(g, box(.008, .16, .008), INK, 0, .33, .038, {bare: 1}); put(g, ball(.014), GLD, 0, .445, .04); for (const s of [-1, 1]) { put(g, box(.07, .008, .008), INK, s * .12, .37, .038, {r: [0, 0, s * .6], bare: 1}); stripe(g, .13, -.09, .038, W, .008, s * .11); put(g, box(.006, .46, .008), INK, s * .155, .12, .037, {bare: 1, r: [0, 0, s * .04]}); } },
  dress: g => { for (const x of [-.12, -.06, 0, .06, .12]) put(g, box(.006, .3, .008), INK, x, .04, .038, {bare: 1, r: [0, 0, x * 1.6]}); stripe(g, .44, -.1, .038); for (let i = 0; i < 9; i++) put(g, dot(.03), W, -.22 + i * .055, -.125, 0, {s: [1, 1, 1.2]}); for (const s of [-1, 1]) { put(g, dot(.035), RED, s * .04, .25, .065, {s: [1.2, .8, .5]}); put(g, box(.012, .1, .008), RED, s * .025, .19, .066, {r: [0, 0, s * .25]}); } put(g, dot(.016), RED, 0, .25, .075); },
  hat: g => { put(g, ball(.018), INK, 0, .25, 0); put(g, box(.06, .06, .01), W, 0, .13, .17, {r: [-.4, 0, 0]}); }, socks: g => { for (const x of [-.08, .1]) for (const y of [.26, .29]) put(g, cyl(.073, .073, .01), INK, x, y, 0, {bare: 1}); },
- gift: g => { stripe(g, .38, .27, .192, INK, .006); put(g, box(.1, .06, .01), TAN, .12, .16, .2, {r: [0, 0, .2]}); }, book: g => { stripe(g, .22, .06, .062, W, .008); stripe(g, .22, .39, .062, W, .008); stripe(g, .1, .27, .062, W); for (let i = 0; i < 4; i++) put(g, box(.004, .4, .092), INK, .172, .22, -.03 + i * .02, {bare: 1, s: [1, 1, .03]}); },
+ gift: g => { stripe(g, .38, .27, .192, INK, .006); put(g, box(.1, .06, .01), TAN, .12, .16, .2, {r: [0, 0, .2]}); }, book: g => { put(g, rod([[.05, .44, .02], [.06, .48, .03], [.08, .52, .02]], .01, .008, 6), RED); stripe(g, .22, .06, .062, W, .008); stripe(g, .22, .39, .062, W, .008); stripe(g, .1, .27, .062, W); for (let i = 0; i < 4; i++) put(g, box(.004, .4, .092), INK, .172, .22, -.03 + i * .02, {bare: 1, s: [1, 1, .03]}); },
  candle: g => { for (let i = 0; i < 7; i++) put(g, rod([[0, .28, 0], [0, .22, .006], [0, .28 - .08 - i % 3 * .05, 0]], .02, .026, 6), W, Math.sin(i * .9) * .128, 0, Math.cos(i * .9) * .128); put(g, box(.16, .12, .02), W, 0, .14, .122); stripe(g, .1, .16, .134); stripe(g, .07, .12, .134); band(g, .135, .28, INK, .01); }, headphones: g => { for (const s of [-1, 1]) { put(g, cyl(.085, .085, .03), INK, s * .14, .16, 0, {r: [0, 0, 1.57]}); put(g, cyl(.05, .05, .01), GLD, s * .235, .16, 0, {r: [0, 0, 1.57]}); put(g, box(.02, .1, .03), GLD, s * .19, .27); } },
  phone: g => { for (let i = 0; i < 9; i++) put(g, box(.035, .035, .006), ['#94696b', '#5b5160', '#9c865e', '#6d7159'][i % 4], -.055 + i % 3 * .055, .36 - (i / 3 | 0) * .055, .03, {bare: 1}); put(g, box(.06, .015, .01), INK, 0, .435, .026, {bare: 1}); put(g, box(.015, .07, .03), INK, .13, .3); },
- record: g => { for (const r of [.13, .16, .19, .21]) put(g, ring(r, .002), '#8a8580', 0, .23, .016, {bare: 1}); put(g, cyl(.012, .012, .05), W, 0, .23, 0, {r: [1.57, 0, 0]}); put(g, box(.44, .44, .02), '#5b5160', -.07, .22, -.04); }, mug: g => { band(g, .152, .3, INK, .008); put(g, cyl(.135, .135, .01), BRN, 0, .318); stripe(g, .1, .18, .146, W, .02); },
+ record: g => { for (const r of [.13, .16, .19, .21]) put(g, ring(r, .002), '#8a8580', 0, .23, .016, {bare: 1}); put(g, cyl(.012, .012, .05), W, 0, .23, 0, {r: [1.57, 0, 0]}); put(g, box(.44, .44, .02), '#5b5160', -.07, .22, -.04); }, mug: g => { put(g, cyl(.22, .2, .02, 28), W, 0, .0); put(g, cyl(.12, .12, .006, 24), BRN, 0, .3, 0, {bare: 1}); band(g, .152, .3, INK, .008); put(g, cyl(.135, .135, .01), BRN, 0, .318); stripe(g, .1, .18, .146, W, .02); },
  tissue: g => { put(g, box(.14, .12, .01), W, .13, .06, .13, {r: [0, .7, 0]}); for (const y of [.08, .15, .22]) put(g, cyl(.192, .192, .004), '#b9b4aa', 0, y, 0, {bare: 1}); }, plush: g => { put(g, box(.006, .12, .006), INK, 0, .14, .148, {bare: 1}); for (const y of [.1, .14, .18]) stripe(g, .03, y, .15, INK, .006); }
 };
 const PLAIN = {makeup: ['bottle', 'compact', 'tube'], stationery: ['notebook', 'pen', 'stickers'], food: ['snack', 'rice'], clothes: ['shirt', 'bag'], etc: ['gift']};
@@ -284,7 +307,7 @@ export function kindOf(name, cat) {
     else { const i = s.lastIndexOf(w); if (i >= 0 && (w.length > 1 || i === 0 || s[i - 1] === ' ')) end = i + w.length; }
     if (end > at || end && end === at && w.length > len) { best = k; at = end; len = w.length; }
   } }
-  return best || PLAIN[cat][hash(s) % PLAIN[cat].length];
+  return best || 'parcel';
 }
 export function build(name, cat) {
   const g = new THREE.Group(), c = (COLORS.find(x => x[0].test(name)) || [0, TINTS[hash(name) % TINTS.length]])[1];

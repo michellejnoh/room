@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 const {sin, cos, PI, min, max, abs, exp} = Math, clamp = (v, a, b) => min(b, max(a, v)), sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const C = h => new THREE.Color(h);
-const PAL = {night: [C('#222638'), C('#45465a')], day: [C('#92a6ba'), C('#dad4cd')], gold: [C('#69668a'), C('#d9a28f')], grey: [C('#a1a3aa'), C('#c8c5c1')], greyN: [C('#2b2b33'), C('#45444c')], fog: [C('#bdbab6'), C('#c9c6c2')]};
+const PAL = {night: [C('#222638'), C('#45465a')], day: [C('#8aa3bb'), C('#dad4cd')], gold: [C('#69668a'), C('#d9a28f')], grey: [C('#8f9198'), C('#b9b7b5')], greyN: [C('#26262d'), C('#3d3c44')], fog: [C('#bdbab6'), C('#c9c6c2')]};
 const LIGHT = {hemi: [C('#fffaf7'), C('#ffe5d6'), C('#8a83a2')], sun: [C('#ffeede'), C('#ffbf9c'), C('#857fae')]};
 const KEY = 'room.sky.v1', q = new URLSearchParams(location.search);
 
@@ -35,12 +35,12 @@ export function makeSky(cvs) {
     const rise = st.rise ?? 6.8, set = st.set ?? 18.2;
     let [code, cover] = [st.code ?? 1, st.cover ?? .2]; const f = W[q.get('wx')]; if (f) [code, cover] = f; else if (st.lat == null && !q.get('wx')) [code, cover] = [1, .25];
     const wet = (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95 ? (code <= 55 ? .5 : 1) : 0, snow = (code >= 71 && code <= 77) || code === 85 || code === 86 ? 1 : 0, fog = code === 45 || code === 48 ? 1 : 0, storm = code >= 95 ? 1 : 0;
-    const day = sm(rise - .6, rise + .7, h) * (1 - sm(set - .7, set + .6, h)), gold = clamp(exp(-(((h - rise) / .75) ** 2)) + exp(-(((h - set) / .75) ** 2)), 0, 1), grey = clamp(max(cover * .8, wet * .9, snow * .7), 0, 1);
+    const day = sm(rise - .6, rise + .7, h) * (1 - sm(set - .7, set + .6, h)), gold = clamp(exp(-(((h - rise) / .75) ** 2)) + exp(-(((h - set) / .75) ** 2)), 0, 1), grey = clamp(max(cover * .85, wet, snow * .85), 0, 1);
     const k = s.ready ? clamp(1 - exp(-dt * 1.5), 0, 1) : 1, mix = i => { const c = PAL.night[i].clone().lerp(PAL.day[i], day).lerp(PAL.gold[i], gold * (1 - grey * .8) * .85); c.lerp(PAL.greyN[i].clone().lerp(PAL.grey[i], day), grey * .8); return c.lerp(PAL.fog[i].clone().multiplyScalar(.35 + .65 * day), fog * .9); };
     s.top.lerp(mix(0), k); s.hor.lerp(mix(1), k); const lt = (L, x) => L[2].clone().lerp(L[0], day).lerp(L[1], gold * (1 - grey) * .7);
     s.hemi.lerp(lt(LIGHT.hemi), k); s.sun.lerp(lt(LIGHT.sun), k);
     for (const [key, v] of [['dark', 1 - day], ['cover', fog ? 1 : cover], ['wet', wet], ['snow', snow], ['fog', fog], ['storm', storm], ['day', day]]) s[key] += (v - s[key]) * k;
-    s.ready = 1; s.hour = h; s.flash *= exp(-dt * 7); if (storm && (flashT -= dt) < 0) { flashT = 5 + Math.random() * 9; s.flash = 1; }
+    s.ready = 1; s.hour = h; s.flash *= exp(-dt * 7); if (storm && (flashT -= dt) < 0) { flashT = 5 + Math.random() * 9; s.flash = 1; s.boltX = .15 + Math.random() * .7; }
     draw(dt, rise, set, h);
     return s;
   }
@@ -64,7 +64,9 @@ export function makeSky(cvs) {
     for (let i = 0; i < n; i++) { const c = clouds[i % clouds.length]; c.x = (c.x + c.v * dt * 20 * (1 + s.storm)) % 1.3; const k = c.k * min(w, ht) / SW * (1.4 + s.cover * .6), cx = (c.x - .15) * w, cy = (c.y + s.cover * .06) * ht; x.globalAlpha = (.75 + s.cover * .25) * (1 - s.fog * .5); x.drawImage(c.img, cx - SW * k / 2, cy - SH * k / 2, SW * k, SH * k); }
     x.fillStyle = '#' + cc.getHexString();
     x.globalAlpha = s.cover * .35 + s.fog * .4; x.fillStyle = '#' + s.hor.getHexString(); x.fillRect(0, 0, w, ht);
-    if (s.flash > .02) { x.globalAlpha = s.flash * .5; x.fillStyle = '#f3f1f6'; x.fillRect(0, 0, w, ht); }
+    if (s.wet > .05) { x.strokeStyle = '#e6e8ee'; x.lineWidth = 1.2; x.globalAlpha = s.wet * .45; x.beginPath(); const T = performance.now() / 1000; for (let i = 0; i < 160; i++) { const u = (i * 97.13 % 1 + i * .618) % 1, v = ((i * .37 + T * (1.6 + (i % 3) * .3)) % 1); x.moveTo(u * w + v * 14, v * ht); x.lineTo(u * w + v * 14 + 5, v * ht + 26 + (i % 4) * 8); } x.stroke(); }
+    if (s.snow > .05) { x.fillStyle = '#ffffff'; const T = performance.now() / 1000; for (let i = 0; i < 300; i++) { const u = (i * .618 + i * i * .0007) % 1, v = ((i * .29 + T * (.05 + (i % 4) * .015)) % 1), r = 1.2 + (i % 5) * .7; x.globalAlpha = s.snow * (.45 + (i % 3) * .2); x.beginPath(); x.arc(u * w + sin(T * .6 + i) * 12, v * ht, r, 0, 7); x.fill(); } }
+    if (s.flash > .02) { x.globalAlpha = s.flash * .55; x.fillStyle = '#f3f1f6'; x.fillRect(0, 0, w, ht); if (s.flash > .4) { x.globalAlpha = s.flash; x.strokeStyle = '#fbfaff'; x.lineWidth = 2.5; x.beginPath(); let bx = s.boltX * w, by = 0; x.moveTo(bx, by); while (by < ht * .55) { bx += (Math.random() - .5) * 46; by += 18 + Math.random() * 22; x.lineTo(bx, by); } x.stroke(); } }
     x.globalAlpha = 1;
   }
   return {update, state: s, info: () => ({...st})};
@@ -72,16 +74,17 @@ export function makeSky(cvs) {
 
 // Rain and snow fall everywhere except inside the room.
 export function makeFall(scene) {
-  const N = 1400, rp = new Float32Array(N * 6), sp = new Float32Array(N * 3), seed = Array.from({length: N}, () => [0, 0, 0, Math.random() * 9]);
-  const spot = i => { let x, z; do { x = (Math.random() - .5) * 60; z = (Math.random() - .5) * 60; } while (abs(x - .12) < 5.2 && abs(z - .12) < 5.2); seed[i][0] = x; seed[i][2] = z; seed[i][1] = -24 + Math.random() * 40; };
+  const fc = document.createElement('canvas'); fc.width = fc.height = 64; { const x = fc.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 30); g.addColorStop(0, '#fff'); g.addColorStop(.45, '#ffffffcc'); g.addColorStop(1, '#fff0'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); } const flake = new THREE.CanvasTexture(fc);
+  const N = 3600, rp = new Float32Array(N * 6), sp = new Float32Array(N * 3), seed = Array.from({length: N}, () => [0, 0, 0, Math.random() * 9]);
+  const spot = i => { let x, z; const R = i % 5 < 3 ? 15 : 42; do { x = .12 + (Math.random() - .5) * 2 * R; z = .12 + (Math.random() - .5) * 2 * R; } while (abs(x - .12) < 5.1 && abs(z - .12) < 5.1); seed[i][0] = x; seed[i][2] = z; seed[i][1] = (i % 5 < 3 ? -10 : -24) + Math.random() * (i % 5 < 3 ? 24 : 40); };
   for (let i = 0; i < N; i++) spot(i);
-  const rain = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(rp, 3)), new THREE.LineBasicMaterial({color: '#c4c6cf', transparent: true, opacity: 0, depthWrite: false}));
-  const snow = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(sp, 3)), new THREE.PointsMaterial({color: '#f2efea', size: .14, transparent: true, opacity: 0, depthWrite: false}));
+  const rain = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(rp, 3)), new THREE.LineBasicMaterial({color: '#e2e5ec', transparent: true, opacity: 0, depthWrite: false, fog: false}));
+  const snow = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(sp, 3)), new THREE.PointsMaterial({color: '#ffffff', size: .42, map: flake, transparent: true, opacity: 0, depthWrite: false, fog: false}));
   for (const o of [rain, snow]) { o.frustumCulled = false; o.raycast = () => {}; o.visible = false; scene.add(o); }
   return (dt, t, s, calm) => {
-    rain.material.opacity = s.wet * .5; snow.material.opacity = s.snow * .9; rain.visible = s.wet > .03; snow.visible = s.snow > .03; if (!rain.visible && !snow.visible) return;
-    for (let i = 0; i < N; i++) { const p = seed[i]; p[1] -= dt * (calm ? 0 : rain.visible ? 16 : 1.1); if (p[1] < -24) { spot(i); p[1] = 16; } const sw = snow.visible ? sin(t * .8 + p[3]) * .3 : 0;
-      rp[i * 6] = p[0] + .05; rp[i * 6 + 1] = p[1]; rp[i * 6 + 2] = p[2]; rp[i * 6 + 3] = p[0]; rp[i * 6 + 4] = p[1] + .55; rp[i * 6 + 5] = p[2]; sp[i * 3] = p[0] + sw; sp[i * 3 + 1] = p[1]; sp[i * 3 + 2] = p[2] + sw * .6; }
+    rain.material.opacity = s.wet * .62; snow.material.opacity = s.snow; rain.visible = s.wet > .03; snow.visible = s.snow > .03; if (!rain.visible && !snow.visible) return;
+    for (let i = 0; i < N; i++) { const p = seed[i]; p[1] -= dt * (calm ? 0 : rain.visible ? 17 : 1.3); if (p[1] < (i % 5 < 3 ? -10 : -24)) { spot(i); p[1] = 14; } const sw = snow.visible ? sin(t * .8 + p[3]) * .3 : 0;
+      rp[i * 6] = p[0] + .08; rp[i * 6 + 1] = p[1]; rp[i * 6 + 2] = p[2]; rp[i * 6 + 3] = p[0]; rp[i * 6 + 4] = p[1] + 1.0; rp[i * 6 + 5] = p[2]; sp[i * 3] = p[0] + sw; sp[i * 3 + 1] = p[1]; sp[i * 3 + 2] = p[2] + sw * .6; }
     rain.geometry.attributes.position.needsUpdate = snow.geometry.attributes.position.needsUpdate = true;
   };
 }
