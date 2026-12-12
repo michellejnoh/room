@@ -48,10 +48,11 @@ const litWins = TONES.map((t, i) => { const m = toon({color: '#4c474d', emissive
 function facade(root, cx, cz, rot, span) {
   const g = new THREE.Group(); g.position.set(cx, 0, cz); g.rotation.y = rot; root.add(g); const n = 5, bw = span / n, IR = '#352f30', ST = '#d2c7ba', ST2 = '#c4b8ab';
   const surround = (key, w, h, arch) => plate('sr' + key, .05, s => { const shp = (q, W, H) => { q.moveTo(-W / 2, 0); q.lineTo(W / 2, 0); q.lineTo(W / 2, H - (arch ? W / 2 : 0)); if (arch) q.absarc(0, H - W / 2, W / 2, 0, PI, false); else q.lineTo(-W / 2, H); q.lineTo(-W / 2, 0); }; shp(s, w + .2, h + .1); const p = new THREE.Path(); shp(p, w, h); s.holes.push(p); });
+  const glass = (arch, w, h) => plate('gl' + arch, .03, s => { s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(w / 2, h - (arch ? w / 2 : 0)); if (arch) s.absarc(0, h - w / 2, w / 2, 0, PI, false); else s.lineTo(-w / 2, h); s.lineTo(-w / 2, 0); });
   for (let f = 0; f < 6; f++) { const top = -.31 - f * FLOOR, low = top - FLOOR, arch = f % 2 === 0;
     put(g, bx(span + .3, .16, .2), ST2, 0, top - .3, .08, {cast: false}); put(g, bx(span + .36, .06, .26), ST, 0, top - .2, .1, {cast: false});
     for (let i = 0; i < n; i++) { const u = -span / 2 + bw * (i + .5), wy = low + .55, ww = .78, wh = 1.95;
-      put(g, rbox(ww, wh, .03, .01), Math.random() < .45 ? litWins[Math.floor(Math.random() * litWins.length)] : '#4c474d', u, wy + wh / 2, -.005, {cast: false, bare: 1});
+      put(g, glass(arch, ww, wh), Math.random() < .45 ? litWins[Math.floor(Math.random() * litWins.length)] : '#4c474d', u, wy, -.005, {cast: false, bare: 1});
       put(g, surround(arch + '', ww, wh, arch), ST, u, wy, .02, {cast: false});
       put(g, rbox(.035, wh - .05, .04, .01), ST, u, wy + wh / 2 - .03, .01, {cast: false, bare: 1}); put(g, rbox(ww, .03, .04, .01), ST, u, wy + wh * .7, .01, {cast: false, bare: 1});
       if (!arch) { put(g, soft('ped', .16, .02, s => { s.moveTo(-.55, 0); s.lineTo(.55, 0); s.quadraticCurveTo(0, .32, -.55, 0); }), ST, u, wy + wh + .12, .06, {cast: false}); }
@@ -73,7 +74,7 @@ function tower(root, x, z, H) {
   put(g, cyl(.25, .5, H * .07, 8), IR, 0, H * .965, 0, {cast: false}); put(g, cyl(.05, .1, H * .06, 6), IR, 0, H * 1.03, 0, {cast: false, bare: 1});
 }
 function church(root, x, z) {
-  const g = new THREE.Group(); g.position.set(x, 0, z); root.add(g); const S = '#c7bcb0', Z = '#8f8e98', base = -2.5; building(root, x, z, 14, 14, base, 2, {flat: true});
+  const g = new THREE.Group(); g.position.set(x, 0, z); root.add(g); const S = '#c7bcb0', Z = '#8f8e98', base = .5; building(root, x, z, 14, 14, base, 2, {flat: true});
   put(g, cyl(4.4, 4.4, 4.5, 32), S, 0, base + 2.4, 0, {cast: false}); put(g, cyl(4.9, 4.9, .4, 32), '#d6ccc0', 0, base + 4.8, 0, {cast: false}); for (let i = 0; i < 24; i++) { const a = i / 24 * PI * 2; put(g, cyl(.22, .26, 4.2, 10), '#d6ccc0', cos(a) * 4.7, base + 2.4, sin(a) * 4.7, {cast: false}); if (i % 2) put(g, rbox(.9, 2.2, .1, .05), '#5a565c', cos(a) * 4.42, base + 2.6, sin(a) * 4.42, {cast: false, bare: 1, r: [0, -a + PI / 2, 0]}); }
   put(g, lathe([4.4, 0, 4.25, 1.4, 3.6, 3, 2.4, 4.3, 1.1, 5, .6, 5.15], 32, 3), Z, 0, base + 5, 0, {cast: false}); for (let i = 0; i < 16; i++) { const a = i / 16 * PI * 2, P = [[4.42, 0], [4.28, 1.4], [3.63, 3], [2.43, 4.3], [1.12, 5]].map(([r, y]) => [cos(a) * r, y, sin(a) * r]); put(g, rod(P, .09, .07, 16), '#a9a6ae', 0, base + 5, 0, {cast: false}); }
   put(g, cyl(.7, .75, 1.6, 12), S, 0, base + 10.9, 0, {cast: false}); for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2; put(g, cyl(.08, .08, 1.5, 6), '#d6ccc0', cos(a) * .78, base + 10.9, sin(a) * .78, {cast: false, bare: 1}); } put(g, lathe([.8, 0, .6, .5, .2, .9, .08, 1.3, .03, 2], 16, 3), Z, 0, base + 11.7, 0, {cast: false}); put(g, dot(.15), '#b5a37c', 0, base + 13.8, 0, {cast: false});
@@ -91,11 +92,11 @@ export function makeCity(scene) {
   for (let i = -4; i <= 3; i++) for (let j = -4; j <= 3; j++) {
     const x0 = X0 + i * PER, z0 = X0 + j * PER, x1 = x0 + BLK, z1 = z0 + BLK, close = abs(i + .3) < 1.5 && abs(j + .3) < 1.5, into = close ? near : far;
     if (i === -1 && j === -2) { church(root, (x0 + x1) / 2, (z0 + z1) / 2); continue; }
-    const base = (i > 0 || j > 0 ? -6.5 : i < -1 || j < -1 ? -3.4 : -4.2) + (rnd() - .5) * 1.6, top = () => base + (rnd() - .5) * 2.2, opt = {into, simple: !close};
+    const base = (i > 0 || j > 0 ? -3.6 : i < -1 || j < -1 ? -.4 : -1.2) + (rnd() - .5) * 1.6, top = () => base + (rnd() - .5) * 2.2, opt = {into, simple: !close};
     const rows = [];
     if (i === 0 && j === 0) { // our block: we are its corner house
-      for (const [a, b] of split(x0, x1 - 9.5)) rows.push([(a + b) / 2, z1 - DEP / 2, b - a, DEP, -1.2 - rnd()]);
-      for (const [a, b] of split(z0, z1 - 9.5)) rows.push([x1 - DEP / 2, (a + b) / 2, DEP, b - a, -1.0 - rnd()]);
+      for (const [a, b] of split(x0, x1 - 9.5)) rows.push([(a + b) / 2, z1 - DEP / 2, b - a, DEP, 1.6 - rnd()]);
+      for (const [a, b] of split(z0, z1 - 9.5)) rows.push([x1 - DEP / 2, (a + b) / 2, DEP, b - a, 1.8 - rnd()]);
       for (const [a, b] of split(x0, x1 - DEP)) rows.push([(a + b) / 2, z0 + DEP / 2, b - a, DEP, top()]);
       rows.push([x0 + DEP / 2, (z0 + DEP + z1 - DEP) / 2, DEP, BLK - DEP * 2, top()]);
     } else {

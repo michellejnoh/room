@@ -6,14 +6,15 @@ button,input{font:inherit;color:inherit;border:0;border-radius:20px;min-height:4
 button{cursor:pointer;white-space:nowrap;transition:background .2s,color .2s}
 button:active,#tags .on{background:#5c3c41;color:#ece6df}
 :focus-visible{outline:2px solid #352c2d;outline-offset:2px}
-input{user-select:text;-webkit-user-select:text;font-size:16px;min-width:0}
+input{user-select:text;-webkit-user-select:text;font-size:16px;min-width:0;color:#352c2d;-webkit-text-fill-color:#352c2d;caret-color:#5c3c41;opacity:1;font-style:normal;font-family:Romance,"Times New Roman",AppleMyungjo,serif}
+input::placeholder{color:#8a7f7c;-webkit-text-fill-color:#8a7f7c}
 .dark{background:#352c2d;color:#ece6df}
 header{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 16px 0;pointer-events:none}
 header>*{pointer-events:auto}
 #bagBtn{margin-left:auto}
 h1{margin:0 auto 0 0;font-size:19px;font-weight:400;line-height:44px;pointer-events:none;background:#ece6df;border-radius:20px;padding:0 14px}
 h1:empty{display:none}
-#dock{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;padding:0 16px calc(18px + env(safe-area-inset-bottom));pointer-events:none}
+#dock{position:fixed;transition:bottom .15s;left:0;right:0;bottom:0;display:flex;justify-content:center;padding:0 16px calc(18px + env(safe-area-inset-bottom));pointer-events:none}
 #dock>*{pointer-events:auto;animation:rise .3s ease-out}
 @keyframes rise{from{transform:translateY(14px);opacity:0}}
 form{display:flex;gap:8px;width:min(440px,100%)}
@@ -61,3 +62,6 @@ canvas{animation:fade 1s ease-out}
 #listBody .pr{opacity:.7;font-size:14px}
 #listBody .clr{margin-top:10px}
 #listSum{margin:12px 0 0;opacity:.75}
+
+#dock.kb{padding-bottom:10px}
+#dock.kb>*{animation:none}

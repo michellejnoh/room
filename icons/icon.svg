@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+<linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fa2b6"/><stop offset=".75" stop-color="#d8c9c0"/><stop offset="1" stop-color="#e2cbbd"/></linearGradient>
+<clipPath id="w"><path d="M168 430V214a88 88 0 0 1 176 0v216z"/></clipPath>
+</defs>
+<rect width="512" height="512" fill="#7a6360"/>
+<rect width="512" height="512" fill="#8a716d" opacity=".35"/>
+<g clip-path="url(#w)">
+<rect x="160" y="110" width="192" height="330" fill="url(#sk)"/>
+<circle cx="296" cy="214" r="17" fill="#f4e7d8"/>
+<path d="M160 360h40v-26h18v-14h22v40h24v-58l14-18 14 18v58h26v-30h20v-20h12v50h12v80H160z" fill="#b9aaa3"/>
+<path d="M160 392h192v48H160z" fill="#a8968f"/>
+<g fill="#f0d9a6"><rect x="176" y="372" width="6" height="9"/><rect x="226" y="350" width="6" height="9"/><rect x="292" y="356" width="6" height="9"/><rect x="320" y="374" width="6" height="9"/></g>
+</g>
+<path d="M168 430V214a88 88 0 0 1 176 0v216z" fill="none" stroke="#d9cfc6" stroke-width="14"/>
+<path d="M256 128v302M168 300h176" stroke="#d9cfc6" stroke-width="8"/>
+<rect x="138" y="424" width="236" height="20" rx="8" fill="#d9cfc6"/>
+<path d="M300 424c-6-30 6-52 26-56l-2-18 12 10 12-10-2 18c16 6 22 28 16 56z" fill="#ede3d8"/>
+<path d="M352 420c26 2 40-10 34-30" fill="none" stroke="#ede3d8" stroke-width="9" stroke-linecap="round"/>
+<g fill="#3a3031"><circle cx="331" cy="384" r="2.6"/><circle cx="347" cy="384" r="2.6"/></g>
+</svg>

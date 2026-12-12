@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" fill="#e9e1d8"/>
+<path d="M136 440V236a120 120 0 0 1 240 0v204" fill="#6b4147"/>
+<path d="M164 440V240a92 92 0 0 1 184 0v200" fill="none" stroke="#e9e1d8" stroke-width="4" opacity=".55"/>
+<text x="256" y="388" text-anchor="middle" font-family="Romance" font-style="italic" font-weight="600" font-size="230" fill="#efe6dc">r</text>
+<path d="M112 440h288" stroke="#6b4147" stroke-width="10" stroke-linecap="round"/>
+</svg>

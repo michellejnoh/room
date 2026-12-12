@@ -51,7 +51,7 @@ function skin(names) { // turn the flesh into a single mesh
 }
 
 export function makeCat(scene, calm, solid = []) {
-  const root = new THREE.Group(), names = Object.keys(J), B = {};
+  const root = new THREE.Group(), names = Object.keys(J), B = {}; root.scale.setScalar(.8);
   for (const n of names) { const [p, x, y, z] = J[n], b = B[n] = new THREE.Bone(), q = p ? at(p) : [0, 0, 0]; b.position.set(x - q[0], y - q[1], z - q[2]); (p ? B[p] : root).add(b); }
   root.updateMatrixWorld(true); const bones = new THREE.Skeleton(names.map(n => B[n])), geo = skin(names);
   for (const m of [toon({vertexColors: true}), ink]) { const s = new THREE.SkinnedMesh(geo, m); s.bind(bones, new THREE.Matrix4()); s.frustumCulled = false; s.raycast = () => {}; s.castShadow = m !== ink; s.receiveShadow = m !== ink; root.add(s); }
@@ -87,10 +87,11 @@ export function makeCat(scene, calm, solid = []) {
     // a small, smooth hop when tapped
     let up = 0, tip = 0; if (K.hop > 0) { K.hop = max(0, K.hop - dt / .75); const u = 1 - K.hop; up = u < .22 ? -sin(u / .22 * PI) * .045 : sin((u - .22) / .78 * PI) * .3; tip = u < .22 ? 0 : -cos((u - .22) / .78 * PI) * .22; }
     const sway = sin(P) * .06 * w, breathe = sin(t * 1.8);
-    B.hips.position.set(0, .42 + sin(P * 2) * .012 * w - sit * .14 - lie * .175 + up + breathe * .004, SZ[0]);
+    B.hips.position.set(0, .42 + sin(P * 2) * .007 * w - sit * .14 - lie * .175 + up + breathe * .004, SZ[0]);
     B.hips.rotation.set(-sit * .5 + tip, -b[4] * .3 + sway - K.turn * .1, sway * .5); const part = (n, k, s) => B[n].rotation.set(sit * k - lie * .0 - tip * .12, (b[4 - s] - b[min(4, 5 - s)]) * .22 + K.turn * .075 - sway * .5, -sway * .12);
     part('s1', -.05, 1); part('s2', .0, 2); part('s3', .04, 3); part('chest', .06, 4);
-    B.head.rotation.set(sit * .45 + lie * .18 + nod.a[0] - tip * .5 - sin(P * 2) * .03 * w, b[0] * .75 - sway, sway * .4 - b[0] * .08);
+    // the head holds steady while the body sways under it, as cats do
+    B.head.rotation.set(sit * .45 + lie * .18 + nod.a[0] - tip * .5, b[0] * .75 + sway, -sway * .02 - b[0] * .08);
     const e = ear.step(clamp(bend.v[0] * .05, -.3, .3), dt)[0]; B.earL.rotation.set(nod.v[0] * .04 + up * .5, 0, e); B.earR.rotation.set(nod.v[0] * .04 + up * .5, 0, e);
     if ((K.blink -= dt) < -.18) K.blink = 2.5 + Math.random() * 4; const shut = lie > .75 && K.see <= 0 ? 1 : K.blink < 0 ? sin(-K.blink / .18 * PI) : 0; eyes.forEach(q => q.scale.y = eyeY * max(.12, 1 - shut));
     // tail: each joint a beat later than the last; the tip swings past once and settles

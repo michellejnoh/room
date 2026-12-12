@@ -17,8 +17,9 @@ export function makeSky(cvs) {
       Object.assign(st, {code: j.current.weather_code, cover: j.current.cloud_cover / 100, rise: hrs(j.daily.sunrise[0]), set: hrs(j.daily.sunset[0]), off: j.utc_offset_seconds, at: Date.now()}); save();
     } catch {}
   }
-  function locate() { if (!navigator.geolocation) return; navigator.geolocation.getCurrentPosition(p => { st.lat = p.coords.latitude; st.lon = p.coords.longitude; save(); weather(); }, () => {}, {maximumAge: 36e5, timeout: 15000}); }
-  locate(); if (st.lat != null) weather(); setInterval(weather, 15 * 6e4);
+  function locate() { if (!navigator.geolocation || st.asked) return; st.asked = 1; save(); navigator.geolocation.getCurrentPosition(p => { st.lat = p.coords.latitude; st.lon = p.coords.longitude; save(); weather(); }, () => {}, {maximumAge: 36e5, timeout: 15000}); }
+  // ask once: a stored place is reused on every visit
+  if (st.lat == null) locate(); else weather(); setInterval(weather, 15 * 6e4);
 
   // what is happening up there right now
   const s = {top: C('#000'), hor: C('#000'), hemi: C('#fff'), sun: C('#fff'), dark: 0, cover: 0, wet: 0, snow: 0, fog: 0, storm: 0, flash: 0, day: 1, hour: 12};
@@ -57,11 +58,11 @@ export function makeSky(cvs) {
     if (s.day > .5) { const r = x.createRadialGradient(sx, sy, 0, sx, sy, R * 4); r.addColorStop(0, '#fff3dcaa'); r.addColorStop(1, '#fff3dc00'); x.fillStyle = r; x.fillRect(sx - R * 4, sy - R * 4, R * 8, R * 8); x.fillStyle = '#f6ead6'; x.beginPath(); x.arc(sx, sy, R, 0, 7); x.fill(); }
     else { x.fillStyle = '#e4ddd2'; x.beginPath(); x.arc(sx, sy, R * .8, 0, 7); x.fill(); x.fillStyle = '#' + s.top.getHexString(); x.beginPath(); x.arc(sx + R * .35, sy - R * .15, R * .7, 0, 7); x.fill(); }
     // clouds: more of them, greyer and lower, as the sky closes in
-    const n = Math.round(3 + s.cover * 21), cc = s.hor.clone().lerp(C('#f4efe9'), .5 * s.day + .1).lerp(s.top, s.wet * .35);
+    const n = Math.round(2 + s.cover * s.cover * 14 + s.cover * 8), cc = s.hor.clone().lerp(C('#f4efe9'), .5 * s.day + .1).lerp(s.top, s.wet * .35);
     x.fillStyle = '#' + cc.getHexString();
     const lite = cc.clone().lerp(C('#fbf6ef'), .55 * s.day + .1).lerp(C('#f2c9b4'), clamp(1 - abs(s.day - .5) * 2.2, 0, 1) * .5), shade = cc.clone().lerp(s.top, .4).lerp(C('#6b6470'), s.wet * .35), key = [lite, cc, shade].map(c => c.getHexString().replace(/(.)./g, '$1')).join('');
     if (key !== paintKey && performance.now() - paintAt > 2500) { paintKey = key; paintAt = performance.now(); paint(lite, cc, shade); }
-    for (let i = 0; i < n; i++) { const c = clouds[i % clouds.length]; c.x = (c.x + c.v * dt * 20 * (1 + s.storm)) % 1.3; const k = c.k * min(w, ht) / SW * (1.4 + s.cover * .6), cx = (c.x - .15) * w, cy = (c.y + s.cover * .06) * ht; x.globalAlpha = (.75 + s.cover * .25) * (1 - s.fog * .5); x.drawImage(c.img, cx - SW * k / 2, cy - SH * k / 2, SW * k, SH * k); }
+    for (let i = 0; i < n; i++) { const c = clouds[i % clouds.length]; c.x = (c.x + c.v * dt * 20 * (1 + s.storm)) % 1.3; const k = c.k * min(w, ht) / SW * (.72 + s.cover * .5), cx = (c.x - .15) * w, cy = (c.y + s.cover * .06) * ht; x.globalAlpha = (.55 + s.cover * .45) * (1 - s.fog * .5); x.drawImage(c.img, cx - SW * k / 2, cy - SH * k / 2, SW * k, SH * k); }
     x.fillStyle = '#' + cc.getHexString();
     x.globalAlpha = s.cover * .35 + s.fog * .4; x.fillStyle = '#' + s.hor.getHexString(); x.fillRect(0, 0, w, ht);
     if (s.wet > .05) { x.strokeStyle = '#e6e8ee'; x.lineWidth = 1.2; x.globalAlpha = s.wet * .45; x.beginPath(); const T = performance.now() / 1000; for (let i = 0; i < 160; i++) { const u = (i * 97.13 % 1 + i * .618) % 1, v = ((i * .37 + T * (1.6 + (i % 3) * .3)) % 1); x.moveTo(u * w + v * 14, v * ht); x.lineTo(u * w + v * 14 + 5, v * ht + 26 + (i % 4) * 8); } x.stroke(); }
