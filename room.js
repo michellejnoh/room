@@ -26,7 +26,7 @@ const save = () => { const now = Date.now(), cur = new Set(); S.gone ||= {};
 /* ---------- stage ---------- */
 let R; try { R = new THREE.WebGLRenderer({canvas: $('room'), antialias: true, alpha: true}); } catch { $('where').textContent = 'This browser cannot show 3D.'; throw new Error('no WebGL'); }
 R.shadowMap.enabled = true; R.shadowMap.autoUpdate = false; R.shadowMap.type = THREE.PCFSoftShadowMap;
-const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 1, 260);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 1, 520);
 const hemi = new THREE.HemisphereLight('#ffffff', '#cfc4ba', 2.1), sun = new THREE.DirectionalLight('#fff4e6', 1.2), lampLight = new THREE.PointLight('#ffcf96', 0, 14, 1.4);
 sun.position.set(6, 10, 7); sun.target.position.set(.12, 0, .12); const sunDir = new THREE.Vector3(.5, .7, .5), sunGoal = new THREE.Vector3(); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, {left: -8, right: 8, top: 8, bottom: -8, far: 30}); sun.shadow.normalBias = .03; sun.shadow.radius = 5;
 scene.add(hemi, sun, sun.target, lampLight);
@@ -438,7 +438,7 @@ function frame(now) {
     sunGoal.set(cos(el) * sin(th), sin(el), cos(el) * cos(th)); sunDir.copy(sunGoal); sun.position.copy(sunDir).multiplyScalar(16).add(sun.target.position); }
   hemi.color.copy(sk.hemi); hemi.intensity = 1.45 - sk.dark * .7 + sk.cover * .5 + sk.flash * 1.4; sun.color.copy(sk.sun); sun.intensity = max(.12, (2.2 - sk.cover * 1.5) * (1 - sk.dark) + sk.dark * .25); sun.shadow.intensity = .9 * (1 - sk.cover * .65); lampLight.intensity = lk * 14; shadeMat.emissiveIntensity = lk * .8;
   skyMat.color.setRGB(1, 1, 1).lerp(nightTint, sk.dark).lerp(greyTint, sk.cover * .35); nightMat.opacity = sk.dark; for (const m of facadeMats) m.emissiveIntensity = sk.dark * .9 * (m.userData.k ?? 1);
-  scene.fog.color.copy(sk.hor); scene.fog.near = V.d + 9 - sk.fog * 8 - sk.wet * 4 - sk.snow * 4; scene.fog.far = V.d + 75 - sk.fog * 55 - sk.wet * 28 - sk.snow * 22; fall(dt, t, sk, calm);
+  scene.fog.color.copy(sk.hor); scene.fog.near = V.d + 30 - sk.fog * 24 - sk.wet * 10 - sk.snow * 10; scene.fog.far = V.d + 190 - sk.fog * 150 - sk.wet * 80 - sk.snow * 70; fall(dt, t, sk, calm);
   WX.uSnow.value = sk.snow; WX.uWet.value = sk.wet; dropMat.opacity = sk.wet * .9; if (!calm) dropTex.offset.y += dt * .015 * sk.wet; snowCap.visible = sk.snow > .05; snowCap.scale.y = sk.snow; skyMat.opacity = .1 + sk.snow * .12 + sk.wet * .06;
   pet.update(dt, t, cam.position);
   // camera

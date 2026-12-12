@@ -8,20 +8,27 @@ const GROUND = -24.31, BAY = 1.6, FLOOR = 3;
 
 function canvas(w, h, f) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; }
 // 4 bays by 4 floors of stone, tall windows with iron railings
-const BW = 128, BH = 240;
-const lit = []; const stoneTex = canvas(BW * 4, BH * 4, (x, w, h) => {
+// one tile is 8 bays by 8 floors, and every house starts it somewhere else, so no two fronts repeat
+const BW = 128, BH = 240, NB = 8, NF = 8;
+const lit = []; const stoneTex = canvas(BW * NB, BH * NF, (x, w, h) => {
   x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h);
-  for (let f = 0; f < 4; f++) { const y0 = f * BH; x.fillStyle = '#e4e0dc'; x.fillRect(0, y0 + BH - 14, w, 14); x.fillStyle = '#d6d1cc'; x.fillRect(0, y0 + BH - 16, w, 3);
-    for (let i = 0; i < 4; i++) { const a = i * BW + BW / 2, top = y0 + 46, ww = 50, wh = 128;
+  for (let f = 0; f < NF; f++) { const y0 = f * BH; x.fillStyle = '#e4e0dc'; x.fillRect(0, y0 + BH - 14, w, 14); x.fillStyle = '#d6d1cc'; x.fillRect(0, y0 + BH - 16, w, 3);
+    for (let i = 0; i < NB; i++) { const a = i * BW + BW / 2, top = y0 + 46, ww = 50, wh = 128;
       x.fillStyle = '#ece8e4'; x.fillRect(a - ww / 2 - 9, top - 9, ww + 18, wh + 14); if (f % 2) { x.beginPath(); x.moveTo(a - ww / 2 - 14, top - 10); x.quadraticCurveTo(a, top - 34, a + ww / 2 + 14, top - 10); x.fill(); }
-      x.fillStyle = '#58545b'; x.beginPath(); x.roundRect(a - ww / 2, top, ww, wh, [8, 8, 0, 0]); x.fill(); lit.push([a - ww / 2, top, ww, wh]);
+      x.fillStyle = '#58545b'; x.beginPath(); x.roundRect(a - ww / 2, top, ww, wh, [8, 8, 0, 0]); x.fill(); lit.push([a - ww / 2, top, ww, wh, i, f]);
       x.fillStyle = '#ece8e4'; x.fillRect(a - 2, top, 4, wh); x.fillRect(a - ww / 2, top + 44, ww, 3);
       x.strokeStyle = '#2f2a2b'; x.lineWidth = 3; const ry = top + wh - 34; x.strokeRect(a - ww / 2 - 8, ry, ww + 16, 38); x.lineWidth = 2; for (let k = -ww / 2; k < ww / 2 + 8; k += 9) { x.beginPath(); x.moveTo(a + k, ry); x.lineTo(a + k, ry + 38); x.stroke(); } x.beginPath(); x.ellipse(a, ry + 19, 9, 12, 0, 0, 7); x.stroke(); } }
-  x.fillStyle = '#00000010'; for (let i = 0; i < 40; i++) { const u = Math.random() * w; x.fillRect(u, Math.random() * h, 2 + Math.random() * 3, 60 + Math.random() * 160); }
+  x.fillStyle = '#00000010'; for (let i = 0; i < 160; i++) { const u = Math.random() * w; x.fillRect(u, Math.random() * h, 2 + Math.random() * 3, 60 + Math.random() * 160); }
 });
 // lit windows differ from house to house: how many are on, and what colour the lamps are
 const TONES = ['#ffcd88', '#ffe6c2', '#f3d9b1', '#d9dfe8', '#f2bfa4', '#ffd9a3'];
-const glows = [.12, .3, .5, .7].map(p => canvas(BW * 4, BH * 4, x => { x.fillStyle = '#000'; x.fillRect(0, 0, BW * 4, BH * 4); for (const [a, b, w, h] of lit) if (Math.random() < p) { x.fillStyle = TONES[Math.floor(Math.random() * TONES.length)]; x.globalAlpha = .45 + Math.random() * .55; x.beginPath(); x.roundRect(a, b, w, h - 30, [8, 8, 0, 0]); x.fill(); if (Math.random() < .5) { x.globalAlpha = .55; x.fillStyle = '#3c3537'; x.fillRect(a + (Math.random() < .5 ? 0 : w * .6), b, w * .4, h - 30); } } x.globalAlpha = 1; }));
+// lamps go on a flat at a time: two to four windows side by side on one floor share a lamp colour,
+// a few stray windows glow alone, and the rest of the house is dark
+const glows = [.1, .22, .36, .5].map(p => canvas(BW * NB, BH * NF, x => { x.fillStyle = '#000'; x.fillRect(0, 0, BW * NB, BH * NF); const on = new Map();
+  for (let f = 0; f < NF; f++) { let i = 0; while (i < NB) { const n = 2 + Math.floor(Math.random() * 3), home = Math.random() < p, tone = TONES[Math.floor(Math.random() * TONES.length)], a = .5 + Math.random() * .5;
+    for (let j = i; j < Math.min(NB, i + n); j++) if (home ? Math.random() < .8 : Math.random() < .04) on.set(j + ',' + f, [tone, home ? a : .5 + Math.random() * .4]); i += n; } }
+  for (const [a, b, w, h, i, f] of lit) { const v = on.get(i + ',' + f); if (!v) continue; x.fillStyle = v[0]; x.globalAlpha = v[1]; x.beginPath(); x.roundRect(a, b, w, h - 30, [8, 8, 0, 0]); x.fill();
+    if (Math.random() < .55) { x.globalAlpha = .6; x.fillStyle = '#3c3537'; x.fillRect(a + (Math.random() < .5 ? 0 : w * .55), b, w * .45, h - 30); } } x.globalAlpha = 1; }));
 const dormRoof = (() => { const g = new THREE.CylinderGeometry(.36, .36, .52, 3, 1); g.rotateX(PI / 2); g.rotateZ(PI / 6 + PI / 2); g.scale(1, .5, 1); return g; })();
 const STONE = ['#c8bdb1', '#bfb4aa', '#cdc1b3', '#b9afa8'], ZINC = '#7e7c88', POT = '#987766';
 export const facadeMats = STONE.flatMap(c => glows.map((gl, i) => { const m = toon({color: c, map: stoneTex, emissive: '#ffffff', emissiveMap: gl, emissiveIntensity: 0}); m.userData.k = .6 + i * .12; return m; }));
@@ -29,7 +36,7 @@ export const facadeMats = STONE.flatMap(c => glows.map((gl, i) => { const m = to
 // a box whose windows are the right size on every side
 // pull every part up into one group so the whole street draws in a few calls
 function flat(p) { p.updateMatrixWorld(true); const inv = p.matrixWorld.clone().invert(), parts = []; p.traverse(o => { if (o.isMesh && o.userData.part) parts.push(o); }); for (const m of parts) { const M = inv.clone().multiply(m.matrixWorld); m.removeFromParent(); m.matrix.copy(M); m.matrix.decompose(m.position, m.quaternion, m.scale); p.add(m); } for (const c of [...p.children]) if (c.isGroup) c.removeFromParent(); }
-function block(w, H, d) { const g = new THREE.BoxGeometry(w, H, d), uv = g.attributes.uv; for (let f = 0; f < 6; f++) { const across = f < 2 ? d : w, up = f === 2 || f === 3 ? .01 : H; for (let i = f * 4; i < f * 4 + 4; i++) uv.setXY(i, uv.getX(i) * across / (BAY * 4), uv.getY(i) * up / (FLOOR * 4)); } return g; }
+function block(w, H, d) { const g = new THREE.BoxGeometry(w, H, d), uv = g.attributes.uv; for (let f = 0; f < 6; f++) { const across = f < 2 ? d : w, up = f === 2 || f === 3 ? .01 : H, ou = Math.floor(Math.random() * NB) / NB, ov = Math.floor(Math.random() * NF) / NF; for (let i = f * 4; i < f * 4 + 4; i++) uv.setXY(i, uv.getX(i) * across / (BAY * NB) + ou, uv.getY(i) * up / (FLOOR * NF) + ov); } return g; }
 // a mansard roof: two slopes (street and courtyard), hipped only where the house turns a corner
 function mansard(L, D, rh, i0, i1) { const g = new THREE.BoxGeometry(1, 1, 1), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) { const sx = Math.sign(p.getX(i)), sy = Math.sign(p.getY(i)), sz = Math.sign(p.getZ(i));
@@ -43,6 +50,7 @@ function building(root, x, z, w, d, top, k, o = {}) {
   // overhangs only on fronts and corners: where a neighbour abuts, the cornice stops flush
   // and on the courtyard side too it stays flush, so the houses round a courtyard never cut into each other
   const fr = o.front || 0, lip = (e, y, h, c, bare) => { const a0 = hip[0] ? e : 0, a1 = hip[1] ? e : 0, l = L + a0 + a1, off = (a1 - a0) / 2, dd = D + e * (fr ? 1 : 2), doff = fr * e / 2; put(g, ax === 'x' ? bx(l, h, dd) : bx(dd, h, l), c, ax === 'x' ? off : doff, y, ax === 'x' ? doff : off, {cast: false, bare}); };
+  if (o.tiny) { put(g, block(w, H, d), m, 0, GROUND + H / 2, 0, {cast: false}); const rf = mansard(L, D, 1.4, hip[0] ? D * .19 : 0, hip[1] ? D * .19 : 0); if (ax === 'z') rf.rotateY(PI / 2); put(g, rf, ZINC, 0, top, 0, {cast: false}); return g; }
   if (!o.plain && !o.nolip) for (let j = Math.round((top - GROUND) / FLOOR) - 1; j > Math.round((top - GROUND) / FLOOR) - 5 && j > 0; j--) lip(.1, GROUND + FLOOR * j + .05, .08, '#d6ccc0');
   put(g, block(w, H, d), m, 0, GROUND + H / 2, 0, {cast: false});
   if (!o.nolip) { lip(.15, top - .25, .2, STONE[k % 4]); lip(.22, top - .08, .14, STONE[(k + 1) % 4]); } if (o.flat) return g;
@@ -66,7 +74,7 @@ function building(root, x, z, w, d, top, k, o = {}) {
 // our own facade, built for real: recessed windows, carved surrounds, balconies
 const litWins = TONES.map((t, i) => { const m = toon({color: '#4c474d', emissive: t, emissiveIntensity: 0}); m.userData.k = .55 + (i % 3) * .2; facadeMats.push(m); return m; });
 function facade(root, cx, cz, rot, span, o = {}) { const l = o.l ?? .15, r = o.r ?? .15, mid = (r - l) / 2, len = span + l + r;
-  const g = new THREE.Group(); g.position.set(cx, 0, cz); g.rotation.y = rot; root.add(g); const n = Math.max(1, Math.round(span / 1.9)), bw = span / n, IR = '#352f30', ST = '#d2c7ba', ST2 = '#c4b8ab';
+  const g = new THREE.Group(); g.position.set(cx, 0, cz); g.rotation.y = rot; g.translateZ(.05); root.add(g); const n = Math.max(1, Math.round(span / 1.9)), bw = span / n, IR = '#352f30', ST = '#d2c7ba', ST2 = '#c4b8ab';
   const surround = (key, w, h, arch) => plate('sr' + key, .05, s => { const shp = (q, W, H) => { q.moveTo(-W / 2, 0); q.lineTo(W / 2, 0); q.lineTo(W / 2, H - (arch ? W / 2 : 0)); if (arch) q.absarc(0, H - W / 2, W / 2, 0, PI, false); else q.lineTo(-W / 2, H); q.lineTo(-W / 2, 0); }; shp(s, w + .2, h + .1); const p = new THREE.Path(); shp(p, w, h); s.holes.push(p); });
   const glass = (arch, w, h) => plate('gl' + arch, .03, s => { s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(w / 2, h - (arch ? w / 2 : 0)); if (arch) s.absarc(0, h - w / 2, w / 2, 0, PI, false); else s.lineTo(-w / 2, h); s.lineTo(-w / 2, 0); });
   // street level: shop windows under a band, one tall carriage door (porte-cochère) into the courtyard
@@ -108,9 +116,9 @@ export function makeCity(scene) {
   const near = new THREE.Group(), far = new THREE.Group(); root.add(near, far);
   // Streets are not a ruler grid: blocks differ in size, most streets are narrow rues, a few are tree-lined boulevards.
   // Our block's two streets are fixed: a quiet rue to the east (x), a boulevard to the south (z).
-  const lanes = (first) => { const s = [[4.87 - 24, 4.87]], w = []; for (let i = 1; i <= 3; i++) { const g = i === 1 ? first : rnd() < .3 ? 10 : 5 + rnd() * 1.5, a = s[s.length - 1][1] + g; w.push(g); s.push([a, a + 15 + rnd() * 8]); }
-    for (let i = 1; i <= 4; i++) { const g = rnd() < .3 ? 10 : 5 + rnd() * 1.5, b = s[0][0] - g; w.unshift(g); s.unshift([b - 15 - rnd() * 8, b]); } return {s, w}; };
-  const X = lanes(5.4), Z = lanes(10.5), OX = 4, OZ = 4; // index of our block in each list
+  const lanes = (first) => { const s = [[4.87 - 24, 4.87]], w = []; for (let i = 1; i <= 7; i++) { const g = i === 1 ? first : rnd() < .3 ? 10 : 5 + rnd() * 1.5, a = s[s.length - 1][1] + g; w.push(g); s.push([a, a + 15 + rnd() * 8]); }
+    for (let i = 1; i <= 8; i++) { const g = rnd() < .3 ? 10 : 5 + rnd() * 1.5, b = s[0][0] - g; w.unshift(g); s.unshift([b - 15 - rnd() * 8, b]); } return {s, w}; };
+  const X = lanes(5.4), Z = lanes(10.5), OX = 8, OZ = 8; // index of our block in each list
   // tops sit on the storey grid: most houses share a cornice with their street, some are a storey up or down
   const storey = () => -.31 + FLOOR * (rnd() < .2 ? -1 : rnd() < .25 ? 1 : 0);
   const split = (a, b, min = 6.5) => { const out = []; let x = a; while (b - x > min + 4.5) { const w = min + rnd() * 3.5; out.push([x, x + w]); x += w; } out.push([x, b]); return out; };
@@ -137,7 +145,8 @@ export function makeCity(scene) {
     house(near, B[0], -4.72 - 8, CN, -4.63, storey() - FLOOR, 'z', [false, false], {front: -1}); }
 
   for (let i = 0; i < X.s.length; i++) for (let j = 0; j < Z.s.length; j++) { if (i === OX && j === OZ) continue;
-    const [x0, x1] = X.s[i], [z0, z1] = Z.s[j], close = abs(i - OX) <= 1 && abs(j - OZ) <= 1, into = close ? near : far, opt = {simple: !close};
+    const [x0, x1] = X.s[i], [z0, z1] = Z.s[j], ring = Math.max(abs(i - OX), abs(j - OZ)), close = ring <= 1, into = close ? near : far, opt = {simple: !close, tiny: ring > 3};
+    if (Math.hypot((x0 + x1) / 2, (z0 + z1) / 2) > 230) continue;
     if (i === OX - 1 && j === OZ - 2) { church(root, (x0 + x1) / 2, (z0 + z1) / 2); continue; }
     const half = (z1 - z0) / 2 - 1.5, D1 = Math.min(7 + rnd() * 3, half), D2 = Math.min(7 + rnd() * 3, half), t = storey();
     // a ring of houses round a courtyard; the corner houses turn the corner with a hipped roof
@@ -146,13 +155,27 @@ export function makeCity(scene) {
   }
   flat(near); flat(far);
   // street below, dimly seen
-  { const g = new THREE.Mesh(new THREE.CircleGeometry(140, 48), toon({color: '#6f6866'})); g.rotation.x = -PI / 2; g.position.y = GROUND; root.add(g); }
+  // the street: asphalt road, stone pavements with a granite kerb, wider ones along the boulevards
+  { const g = new THREE.Mesh(new THREE.CircleGeometry(340, 64), toon({color: '#5d5859'})); g.rotation.x = -PI / 2; g.position.y = GROUND; root.add(g); }
+  const walks = new THREE.Group(); root.add(walks);
+  for (let i = 0; i < X.s.length; i++) for (let j = 0; j < Z.s.length; j++) { const [x0, x1] = X.s[i], [z0, z1] = Z.s[j]; if (Math.hypot((x0 + x1) / 2, (z0 + z1) / 2) > 240) continue;
+    const m = (W, k) => W[k] === undefined ? 1.6 : W[k] >= 8 ? 2.6 : 1.4, l = m(X.w, i - 1), r = m(X.w, i), f = m(Z.w, j - 1), b = m(Z.w, j);
+    put(walks, bx(x1 - x0 + l + r, .16, z1 - z0 + f + b), '#a79f97', (x1 + r - x0 + l) / 2 + x0 - l, GROUND + .08, (z1 + b - z0 + f) / 2 + z0 - f, {cast: false});
+    put(walks, bx(x1 - x0 + l + r + .2, .14, z1 - z0 + f + b + .2), '#8d8781', (x1 + r - x0 + l) / 2 + x0 - l, GROUND + .07, (z1 + b - z0 + f) / 2 + z0 - f, {cast: false});
+    // lamp posts every few metres round the nearer blocks
+    if (Math.max(abs(i - OX), abs(j - OZ)) <= 1) { const lamp = (x, z) => { put(walks, cyl(.05, .09, 3.4, 8), '#2f2b2c', x, GROUND + 1.86, z, {cast: false}); put(walks, lathe([.0, 0, .16, .05, .2, .32, .12, .42, .0, .5], 6), '#3a3536', x, GROUND + 3.55, z, {cast: false}); put(walks, cyl(.13, .1, .26, 6), '#f0dcb0', x, GROUND + 3.72, z, {cast: false}); };
+      for (let t = x0 + 3; t < x1 - 2; t += 7.5) { lamp(t, z0 - f + .45); lamp(t, z1 + b - .45); } for (let t = z0 + 3; t < z1 - 2; t += 7.5) { lamp(x0 - l + .45, t); lamp(x1 + r - .45, t); } } }
+  // zebra crossings at our corner, and a Morris column on the pavement
+  { // stripes run with the traffic and step across the road
+    const zz = (x, z, along, road) => { const n = Math.floor(road / .8 / 2); for (let k = -n; k <= n; k++) put(walks, along === 'z' ? bx(.42, .02, 2.2) : bx(2.2, .02, .42), '#e6e1da', x + (along === 'z' ? k * .8 : 0), GROUND + .01, z + (along === 'z' ? 0 : k * .8), {cast: false}); };
+    const ex = X.s[OX][1], sz = Z.s[OZ][1]; zz(ex + X.w[OX] / 2, sz - 2.6, 'z', X.w[OX] - 2.8); zz(ex - 2.6, sz + Z.w[OZ] / 2, 'x', Z.w[OZ] - 5.2); zz(ex + X.w[OX] / 2, Z.s[OZ][0] + 2.6, 'z', X.w[OX] - 2.8);
+    const mc = new THREE.Group(); mc.position.set(ex + 1.2, GROUND, sz + 1.6); walks.add(mc); put(mc, cyl(.55, .6, .3, 20), '#3f5244', 0, .3, 0); put(mc, cyl(.5, .5, 2.6, 20), '#e4d8c4', 0, 1.75, 0); for (let k = 0; k < 6; k++) put(mc, rbox(.36, .9 + (k % 3) * .3, .02, .01), ['#9a5a52', '#5d6f7d', '#c7a45a'][k % 3], cos(k) * .5, 1.75, sin(k) * .5, {r: [0, -k + PI / 2, 0], bare: 1}); put(mc, cyl(.58, .5, .18, 20), '#3f5244', 0, 3.1, 0); put(mc, lathe([.56, 0, .45, .3, .12, .55, .04, .8], 20), '#3f5244', 0, 3.2, 0); }
   const lump = [0, 1, 2].map(v => { const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position, q = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { q.fromBufferAttribute(p, i); const n = 1 + .18 * sin(q.x * 4 + v) * cos(q.y * 5 - v) + .12 * sin(q.z * 7 + v * 2); p.setXYZ(i, q.x * n, q.y * n * .8, q.z * n); } g.computeVertexNormals(); return g; });
   const trees = [0, 1, 2].map(v => { const g = new THREE.Group(), P = (x, y, z) => [x, y, z]; put(g, rod([P(0, 0, 0), P(.15, 1.6, 0), P(-.1, 3.2, .1)], .32, .2, 8), '#6f6359', 0, 0, 0, {cast: false}); for (let k = 0; k < 4; k++) { const a = k * 1.6 + v, r = 1.2 + rnd() * .6; put(g, rod([P(-.1, 3.1, .1), P(cos(a) * r * .5, 4 + rnd(), sin(a) * r * .5), P(cos(a) * r, 5 + rnd() * .8, sin(a) * r)], .16, .07, 8), '#6f6359', 0, 0, 0, {cast: false}); } for (let k = 0; k < 5; k++) { const a = k * 2.4 + v, r = k ? 1.4 + rnd() * .5 : 0; put(g, lump[(k + v) % 3], ['#6f775f', '#7a826a', '#687058', '#838b72'][k % 4], cos(a) * r, 5.6 + (k ? rnd() * 1.2 : 1.1), sin(a) * r, {s: [1.5 + rnd() * .5, 1.3 + rnd() * .4, 1.5 + rnd() * .5], r: [rnd(), rnd() * 6, rnd()], cast: false}); } bake(g); return g; });
   // plane trees line the boulevards on both pavements; the rues stay bare
-  const avenue = (S, W, ax) => { for (let i = 0; i < W.length; i++) { if (W[i] < 8) continue; const a = S[i][1], b = S[i + 1][0]; for (const s0 of [a + 1.3, b - 1.3]) for (let t = -46; t < 46; t += 6 + rnd() * 1.5) { const [x, z] = ax ? [s0, t] : [t, s0]; if (Math.hypot(x, z) > 46) continue; const tr = trees[floor(rnd() * 3)].clone(); tr.position.set(x, GROUND, z); tr.rotation.y = rnd() * 6; tr.scale.setScalar(.85 + rnd() * .3); root.add(tr); } } };
+  const avenue = (S, W, ax) => { for (let i = 0; i < W.length; i++) { if (W[i] < 8) continue; const a = S[i][1], b = S[i + 1][0]; for (const s0 of [a + 1.3, b - 1.3]) for (let t = -80; t < 80; t += 6 + rnd() * 1.5) { const [x, z] = ax ? [s0, t] : [t, s0]; if (Math.hypot(x, z) > 80) continue; const tr = trees[floor(rnd() * 3)].clone(); tr.position.set(x, GROUND, z); tr.rotation.y = rnd() * 6; tr.scale.setScalar(.85 + rnd() * .3); root.add(tr); } } };
   avenue(X.s, X.w, 1); avenue(Z.s, Z.w, 0);
   root.traverse(o => { if (o.isMesh) o.frustumCulled = true; });
-  bake(root);
+  bake(root); root.traverse(o => { if (o.isMesh) o.receiveShadow = false; }); // no shadow-map acne on the stone
   return root;
 }
