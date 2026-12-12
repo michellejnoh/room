@@ -15,3 +15,15 @@ Plain HTML and JavaScript with no build step, made to be published with GitHub P
 Open pages pick up a new version by themselves: change `version.txt` (any new text) with each update.
 
 The list is saved only in the browser you use it in.
+
+## Google sign-in (same list on every device)
+
+The list can sync through your Google account using Firebase. Until `config.js` is filled in, the room saves only on the device you use.
+
+1. Go to console.firebase.google.com, create a project, then add a **Web app** (the `</>` icon).
+2. Copy the `firebaseConfig` values it shows into `config.js`.
+3. Authentication > Sign-in method: turn on **Google**.
+4. Authentication > Settings > Authorized domains: add `michellejnoh.github.io`.
+5. Firestore Database: create a database, then paste `firestore.rules` into its Rules tab and publish.
+
+Then open List and tap "Sign in with Google". The Firebase SDK is bundled in `vendor/firebase.js` (Apache 2.0, see `vendor/FIREBASE-LICENSE`).

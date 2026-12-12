@@ -3,16 +3,25 @@ import {WX, put, soft, box, rbox, cyl, ball, dot, pill, ring, cut, rod, lathe, p
 import {makeCat, chain} from './cat.js';
 import {makeSky, makeFall} from './sky.js';
 import {makeCity, facadeMats} from './city.js';
+import {makeSync, syncReady} from './sync.js';
 const $ = id => document.getElementById(id), {sin, cos, PI, min, max, abs, exp} = Math;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const clamp = (v, a, b) => min(b, max(a, v)), ease = t => 1 - (1 - t) ** 3;
 
 /* ---------- saved list ---------- */
 const KEY = 'shopping.room.v1', CATS = {makeup: 'Makeup', stationery: 'Stationery', food: 'Food', clothes: 'Clothes', etc: 'Etc.'};
-const thing = (cat, name) => ({id: Math.random().toString(36).slice(2) + Date.now().toString(36), cat, name, price: null, got: false});
+const thing = (cat, name) => ({id: Math.random().toString(36).slice(2) + Date.now().toString(36), cat, name, price: null, got: false, at: Date.now()});
 let S; try { S = JSON.parse(localStorage.getItem(KEY)); } catch {}
 if (!S || !Array.isArray(S.items)) S = {demo: true, items: [['makeup', 'Lipstick'], ['makeup', 'Cushion'], ['makeup', 'Perfume'], ['stationery', 'Notebook'], ['stationery', 'Blue pen'], ['stationery', 'Stickers'], ['food', 'Milk'], ['food', 'Strawberries'], ['food', 'Bread'], ['food', 'Ramen'], ['clothes', 'White blouse'], ['clothes', 'Jeans'], ['clothes', 'Burgundy dress'], ['clothes', 'Black boots'], ['etc', 'Candle'], ['etc', 'Headphones'], ['etc', 'Vinyl']].map(a => thing(...a))};
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+// each change is stamped so two devices can be merged item by item
+const stamp = it => { const {t, ...rest} = it; return JSON.stringify(rest); };
+let seen = new Map(S.items.map(i => [i.id, stamp(i)])), sync = null;
+const store = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+const save = () => { const now = Date.now(), cur = new Set(); S.gone ||= {};
+  for (const it of S.items) { cur.add(it.id); const j = stamp(it); if (seen.get(it.id) !== j) { it.t = now; seen.set(it.id, j); } }
+  for (const id of [...seen.keys()]) if (!cur.has(id)) { S.gone[id] = now; seen.delete(id); }
+  for (const [id, t] of Object.entries(S.gone)) if (now - t > 90 * 864e5) delete S.gone[id];
+  store(); sync?.push(); };
 
 /* ---------- stage ---------- */
 let R; try { R = new THREE.WebGLRenderer({canvas: $('room'), antialias: true, alpha: true}); } catch { $('where').textContent = 'This browser cannot show 3D.'; throw new Error('no WebGL'); }
@@ -279,6 +288,18 @@ function layout() {
 }
 function drop(o) { o.g.removeFromParent(); o.b.remove(); if (objs.get(o.it.id) === o) objs.delete(o.it.id); }
 
+/* ---------- Google sign-in: the same list on every device ---------- */
+if (syncReady) {
+  $('acct').hidden = false; $('acctMsg').textContent = 'Connecting…'; $('acctBtn').hidden = true;
+  makeSync({
+    get: () => S,
+    put: m => { S.items = m.items; S.gone = m.gone; S.demo = false; seen = new Map(S.items.map(i => [i.id, stamp(i)])); store(); if (picked && !S.items.some(i => i.id === picked.id)) { picked = null; dock(); } layout(); },
+    status: (u, err) => { const b = $('acctBtn'); b.hidden = false;
+      $('acctMsg').textContent = err || (u ? `Synced with Google as ${u.email}` : 'Sign in with Google to keep this list on all your devices.');
+      b.textContent = u ? 'Sign out' : 'Sign in with Google'; b.onclick = () => u ? sync.signOut() : sync.signIn(); },
+  }).then(s => sync = s).catch(e => { $('acctMsg').textContent = 'Google sync could not load.'; console.error(e); });
+}
+
 /* ---------- getting around ---------- */
 const tags = {};
 for (const id in F) { const b = document.createElement('button'), s = document.createElement('span'); b.append(CATS[id] || 'Bag', ' ', s); b.onclick = () => go(id); $('tags').append(b); tags[id] = b; }
@@ -310,7 +331,7 @@ function listPanel() {
   $('listSum').textContent = sum ? 'Left to buy: ₩' + sum.toLocaleString('ko-KR') : left.length ? left.length + ' to buy' : '';
 }
 $('next').onclick = () => { page++; unpick(); layout(); };
-$('add').onsubmit = e => { e.preventDefault(); const n = $('addName').value.trim(); if (!n || !here) return; S.items.push(thing(here, n)); page = Math.floor((listFor(here).length - 1) / F[here].per); $('addName').value = ''; save(); layout(); pet.look(); };
+$('add').onsubmit = e => { e.preventDefault(); const n = $('addName').value.trim(); if (!n || !here) return; { const q = F[here].g.position; pet.walk(q.x * .7, q.z * .7); } S.items.push(thing(here, n)); page = Math.floor((listFor(here).length - 1) / F[here].per); $('addName').value = ''; save(); layout(); pet.look(); };
 $('card').onsubmit = e => { e.preventDefault(); if (document.activeElement?.tagName === 'INPUT') { document.activeElement.blur(); edited(); return; } buy(); };
 $('got').onclick = e => { e.preventDefault(); buy(); };
 $('del').onclick = () => { const o = objs.get(picked.id), id = picked.id; if (o) poof(o, false); S.items = S.items.filter(i => i.id !== id); picked = null; S.demo = false; save(); dock(); layout(); };
@@ -337,11 +358,13 @@ function nearest(x, y) { let best = null, bd = 1e9; for (const id in F) { tmp.se
 // zooming in walks up to whatever is under your fingers; zooming out steps back
 const pan = new THREE.Vector3(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -1.2), at = new THREE.Vector3();
 function zoom(k, x, y) { const old = V.zoom; V.zoom = clamp(old * k, .28, 1.5); const q = V.zoom / old; if (q < 1) { ray.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), cam); if (ray.ray.intersectPlane(plane, at)) { at.sub(V.t); at.y = 0; pan.addScaledVector(at, 1 - q); pan.clampLength(0, here ? 1.2 : 4.5); } } else if (old < 1) pan.multiplyScalar(clamp((1 - V.zoom) / (1 - old), 0, 1)); }
-cvs.onpointerdown = e => { cvs.setPointerCapture(e.pointerId); if (!ptr.size) { moved = 0; V.vx = V.vy = 0; } ptr.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0; V.at = e.timeStamp; document.activeElement?.blur(); };
+let onCat = false, held = false, holdT = 0;
+cvs.onpointerdown = e => { cvs.setPointerCapture(e.pointerId); if (!ptr.size) { moved = 0; V.vx = V.vy = 0; onCat = !!hitAt(e.clientX, e.clientY).cat; held = false; clearTimeout(holdT); if (onCat) holdT = setTimeout(() => { if (moved < 9 && ptr.size === 1) { held = true; pet.pet(); } }, 520); } ptr.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0; V.at = e.timeStamp; document.activeElement?.blur(); };
 cvs.onpointermove = e => {
   const p = ptr.get(e.pointerId);
   if (!p) { if (e.pointerType === 'mouse') { const u = hitAt(e.clientX, e.clientY); hover = here ? null : u.go || null; cvs.style.cursor = u.item && here || hover || u.cat || u.lamp || u.deck ? 'pointer' : 'grab'; } return; }
   const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; moved += abs(dx) + abs(dy);
+  if (onCat && ptr.size === 1) { if (moved > 9 && !held) { held = true; pet.pet(); } return; } // stroking the cat
   if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom(pinch / d, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); pinch = d; V.slide = 0; return; }
   const ms = max(4, e.timeStamp - V.at); V.at = e.timeStamp; V.vx = V.vx * .6 + dx / ms * .4; V.vy = V.vy * .6 + dy / ms * .4; cvs.style.cursor = 'grabbing';
   if (here) V.slide += dx; else turn(dx, dy);
@@ -350,6 +373,7 @@ function turn(dx, dy) { const k = 2.6 / max(innerWidth, 700), lim = .72, over = 
 cvs.onpointerup = e => {
   const had = ptr.delete(e.pointerId); if (!had || ptr.size) return; cvs.style.cursor = 'grab';
   if (e.timeStamp - V.at > 80) V.vx = V.vy = 0;
+  clearTimeout(holdT); if (onCat && held) { onCat = false; V.slide = V.vx = V.vy = 0; return; } onCat = false;
   if (moved < 9) { V.slide = V.vx = V.vy = 0; tapAt(hitAt(e.clientX, e.clientY)); return; }
   if (here) { const s = V.slide, far = abs(s) > innerWidth * .18 || abs(s) > 24 && abs(V.vx) > .35 && s * V.vx > 0; V.slide = 0; if (far && !picked) step(s < 0 ? 1 : -1); V.vx = V.vy = 0; }
 };
@@ -357,8 +381,8 @@ cvs.onpointercancel = e => { ptr.delete(e.pointerId); V.slide = 0; };
 let wheelAt = 0; addEventListener('wheel', e => { if (e.target.closest?.('#listPanel, #dock')) return; e.preventDefault(); if (abs(e.deltaX) > abs(e.deltaY)) { if (!here) turn(-e.deltaX, 0); else if (abs(e.deltaX) > 12 && e.timeStamp - wheelAt > 900 && !picked) { wheelAt = e.timeStamp; step(e.deltaX > 0 ? 1 : -1); } } else zoom(exp(clamp(e.deltaY, -60, 60) * .003), e.clientX, e.clientY); }, {passive: false});
 $('prev').onclick = () => step(-1); $('fwd').onclick = () => step(1);
 function tapAt(u) {
-  if (u.cat) { pet.look(); return; }
-  if (u.deck) { play = !play; return; }
+  if (u.cat) { pet.tap(performance.now() / 1000); return; }
+  if (u.deck) { play = !play; pet.music(play); return; }
   if (u.lamp) { lampOn = !(lampOn ?? sky.state.dark > .55); return; }
   if (here) { if (u.item && objs.get(u.item)?.f.id === here) pick(u.item); else if (picked) unpick(); else if (u.go && u.go !== here) go(u.go); else if (!u.go) go(null); return; }
   if (u.go) go(u.go); else if (u.floor && u.p) walk(u.p.x, u.p.z);
