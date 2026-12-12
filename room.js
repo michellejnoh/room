@@ -28,8 +28,8 @@ let R; try { R = new THREE.WebGLRenderer({canvas: $('room'), antialias: true, al
 R.shadowMap.enabled = true; R.shadowMap.autoUpdate = false; R.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 1, 260);
 const hemi = new THREE.HemisphereLight('#ffffff', '#cfc4ba', 2.1), sun = new THREE.DirectionalLight('#fff4e6', 1.2), lampLight = new THREE.PointLight('#ffcf96', 0, 14, 1.4);
-sun.position.set(6, 10, 7); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, {left: -8, right: 8, top: 8, bottom: -8, far: 30}); sun.shadow.normalBias = .03; sun.shadow.radius = 5;
-scene.add(hemi, sun, lampLight);
+sun.position.set(6, 10, 7); sun.target.position.set(.12, 0, .12); const sunDir = new THREE.Vector3(.5, .7, .5), sunGoal = new THREE.Vector3(); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, {left: -8, right: 8, top: 8, bottom: -8, far: 30}); sun.shadow.normalBias = .03; sun.shadow.radius = 5;
+scene.add(hemi, sun, sun.target, lampLight);
 const group = (p, x = 0, y = 0, z = 0, ry = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; p.add(g); return g; };
 const C = {w1: '#66504c', w2: '#554340', w3: '#79625c', ivory: '#d0c7bc', rose: '#a08486', wine: '#6b4147', moss: '#747a66', plum: '#645a69', iron: '#38312f', brass: '#97866a', brass2: '#82745b'};
 let nk = 0, lk = 0;
@@ -249,7 +249,7 @@ for (const [x, z, r] of [[2.35, 3.55, PI * .3], [3.95, 1.95, PI * .2]]) { const 
 }
 
 bake(scene);
-makeCity(scene); const fall = makeFall(scene), sky = makeSky($('sky')); scene.fog = new THREE.Fog('#c9c6c2', 40, 120); const nightTint = new THREE.Color('#59617f'), greyTint = new THREE.Color('#9a9aa0');
+const cityRoot = makeCity(scene); const fall = makeFall(scene), sky = makeSky($('sky')); scene.fog = new THREE.Fog('#c9c6c2', 40, 120); const nightTint = new THREE.Color('#59617f'), greyTint = new THREE.Color('#9a9aa0');
 // things on the floor the cat walks around: x, z, radius
 const pet = makeCat(scene, calm, [[-3.35, 3.85, .6], [2.35, 3.55, .36], [3.95, 1.95, .36], [-.35, -3.0, .85], [1.2, -3.0, .8], [1.75, -3.45, .8], [3.7, -3.9, 1.1], [4.48, -2.88, .35], [-2.8, -.82, 1.05], [-3.3, -.27, .9], [-1.35, -.85, .3], [-3.9, 1.55, .55], [-2.3, .45, .62], [-2.3, 2.65, .62], [-2.65, 1.55, .5], [-3.0, -3.9, 1.3], [-4.0, 2.9, .35], [2.55, -1.55, .55], [2.55, -.82, .3], [3.3, -1.7, .3]]), walk = pet.walk; let spin = 0, play = !calm;
 let gust = 0, nextGust = 2; const fc = [new THREE.Color('#c9b48c'), new THREE.Color('#ffd89a')];
@@ -349,9 +349,10 @@ function poof(o, toBag) { const m = o.m; scene.attach(m); flying.push({m, from: 
 function buy() { edited(); const it = picked; if (!it) return; const o = objs.get(it.id); if (o) poof(o, true); it.got = true; picked = null; save(); dock(); layout(); pet.look(); setTimeout(() => { $('bagBtn').classList.remove('pulse'); void $('bagBtn').offsetWidth; $('bagBtn').classList.add('pulse'); }, calm ? 0 : 750); }
 
 /* touch and mouse */
-const ray = new THREE.Raycaster(), ptr = new Map(), cvs = $('room'); let moved = 0, pinch = 0, hover = null;
+// pencil lines and points would catch the ray a whole unit away, so only solid surfaces count
+const ray = new THREE.Raycaster(), ptr = new Map(), cvs = $('room'); let moved = 0, pinch = 0, hover = null, mouse = null, hoverTick = 0; ray.params.Line.threshold = 0; ray.params.Points.threshold = 0;
 function hitAt(x, y) { ray.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), cam); let first = null;
-  for (const h of ray.intersectObjects(scene.children, true)) { let o = h.object, u = {}; while (o) { u = {...o.userData, ...u}; o = o.parent; } u.p = h.point; first ||= u; if (u.item || h.object.material !== hitMat) return u; } return first || {}; }
+  for (const h of ray.intersectObjects(scene.children.filter(o => o !== cityRoot), true)) { if (!h.object.isMesh) continue; let o = h.object, u = {}, seen = true; while (o) { seen &&= o.visible; u = {...o.userData, ...u}; o = o.parent; } if (!seen) continue; u.p = h.point; first ||= u; if (u.item || h.object.material !== hitMat) return u; } return first || {}; }
 const ORDER = ['bag', 'stationery', 'clothes', 'makeup', 'etc', 'food'];
 const step = n => { const i = ORDER.indexOf(here) + n; if (here && ORDER[i]) go(ORDER[i]); };
 function nearest(x, y) { let best = null, bd = 1e9; for (const id in F) { tmp.set(0, F[id].view.y, 0).add(F[id].g.position).project(cam); const d = Math.hypot((tmp.x + 1) / 2 * innerWidth - x, (1 - tmp.y) / 2 * innerHeight - y); if (d < bd) { bd = d; best = id; } } return best; }
@@ -362,7 +363,7 @@ let onCat = false, held = false, holdT = 0;
 cvs.onpointerdown = e => { cvs.setPointerCapture(e.pointerId); if (!ptr.size) { moved = 0; V.vx = V.vy = 0; onCat = !!hitAt(e.clientX, e.clientY).cat; held = false; clearTimeout(holdT); if (onCat) holdT = setTimeout(() => { if (moved < 9 && ptr.size === 1) { held = true; pet.pet(); } }, 520); } ptr.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0; V.at = e.timeStamp; document.activeElement?.blur(); };
 cvs.onpointermove = e => {
   const p = ptr.get(e.pointerId);
-  if (!p) { if (e.pointerType === 'mouse') { const u = hitAt(e.clientX, e.clientY); hover = here ? null : u.go || null; cvs.style.cursor = u.item && here || hover || u.cat || u.lamp || u.deck ? 'pointer' : 'grab'; } return; }
+  if (!p) { if (e.pointerType === 'mouse') { mouse = [e.clientX, e.clientY]; const u = hitAt(e.clientX, e.clientY); hover = here ? null : u.go || null; cvs.style.cursor = u.item && here || hover || u.cat || u.lamp || u.deck ? 'pointer' : 'grab'; } return; }
   const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; moved += abs(dx) + abs(dy);
   if (onCat && ptr.size === 1) { if (moved > 9 && !held) { held = true; pet.pet(); } return; } // stroking the cat
   if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom(pinch / d, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); pinch = d; V.slide = 0; return; }
@@ -377,6 +378,7 @@ cvs.onpointerup = e => {
   if (moved < 9) { V.slide = V.vx = V.vy = 0; tapAt(hitAt(e.clientX, e.clientY)); return; }
   if (here) { const s = V.slide, far = abs(s) > innerWidth * .18 || abs(s) > 24 && abs(V.vx) > .35 && s * V.vx > 0; V.slide = 0; if (far && !picked) step(s < 0 ? 1 : -1); V.vx = V.vy = 0; }
 };
+cvs.onpointerleave = e => { if (e.pointerType === 'mouse') { mouse = null; hover = null; } };
 cvs.onpointercancel = e => { ptr.delete(e.pointerId); V.slide = 0; };
 let wheelAt = 0; addEventListener('wheel', e => { if (e.target.closest?.('#listPanel, #dock')) return; e.preventDefault(); if (abs(e.deltaX) > abs(e.deltaY)) { if (!here) turn(-e.deltaX, 0); else if (abs(e.deltaX) > 12 && e.timeStamp - wheelAt > 900 && !picked) { wheelAt = e.timeStamp; step(e.deltaX > 0 ? 1 : -1); } } else zoom(exp(clamp(e.deltaY, -60, 60) * .003), e.clientX, e.clientY); }, {passive: false});
 $('prev').onclick = () => step(-1); $('fwd').onclick = () => step(1);
@@ -410,6 +412,8 @@ let tick = false, prev = performance.now(), T = 0;
 function frame(now) {
   const dt = clamp((now - prev) / 1000, 0, .1); prev = now; T += dt; const t = calm ? 0 : T, k = 1 - exp(-dt * (calm ? 30 : 4.2)); intro += dt;
   // furniture opens when you are there
+  // the camera keeps gliding after the mouse stops: keep the highlight under the cursor
+  if (mouse && !ptr.size && (hoverTick = (hoverTick + 1) % 4) === 0) { const u = hitAt(...mouse); hover = here ? null : u.go || null; }
   for (const id in F) { const f = F[id]; f.open += ((here === id ? 1 : 0) - f.open) * k; f.anim(f.open); tags[id].classList.toggle('on', hover === id); }
   // things
   for (const o of objs.values()) {
@@ -427,7 +431,12 @@ function frame(now) {
   spin += ((play ? 1 : 0) - spin) * (1 - exp(-dt * 1.5)); { const beat = calm ? 0 : spin * (.5 + .5 * sin(t * 13.6)) * (.6 + .4 * sin(t * 1.7)); cones.forEach((c, i) => c.position.z = beat * (i % 2 ? .006 : .01)); }
   const d = new Date(); hands[0].rotation.z = -(d.getHours() % 12 + d.getMinutes() / 60) / 12 * PI * 2; hands[1].rotation.z = -(d.getMinutes() + d.getSeconds() / 60) / 60 * PI * 2; hands[2].rotation.z = -d.getSeconds() / 60 * PI * 2;
   const sk = sky.update(dt); nk = sk.dark; lk += (((lampOn ?? sk.dark > .55) ? 1 : 0) - lk) * (1 - exp(-dt * 3));
-  hemi.color.copy(sk.hemi); hemi.intensity = 2.1 - sk.dark * .95 - sk.cover * .25 + sk.flash * 1.4; sun.color.copy(sk.sun); sun.intensity = max(.15, 1.25 - sk.dark * .8 - sk.cover * .6); lampLight.intensity = lk * 14; shadeMat.emissiveIntensity = lk * .8;
+  // the sun (or the moon) crosses the sky with the real clock: morning light from the front left,
+  // noon high over the open corner, evening low from the right; shadows and shading follow it
+  { const up = sk.hour >= sk.rise && sk.hour <= sk.set, len = up ? sk.set - sk.rise : 24 - (sk.set - sk.rise), p = clamp(((up ? sk.hour - sk.rise : (sk.hour - sk.set + 24) % 24)) / len, 0, 1),
+      th = PI * (-.15 + .75 * p), el = .14 + sin(p * PI) * .86;
+    sunGoal.set(cos(el) * sin(th), sin(el), cos(el) * cos(th)); sunDir.copy(sunGoal); sun.position.copy(sunDir).multiplyScalar(16).add(sun.target.position); }
+  hemi.color.copy(sk.hemi); hemi.intensity = 1.45 - sk.dark * .7 + sk.cover * .5 + sk.flash * 1.4; sun.color.copy(sk.sun); sun.intensity = max(.12, (2.2 - sk.cover * 1.5) * (1 - sk.dark) + sk.dark * .25); sun.shadow.intensity = .9 * (1 - sk.cover * .65); lampLight.intensity = lk * 14; shadeMat.emissiveIntensity = lk * .8;
   skyMat.color.setRGB(1, 1, 1).lerp(nightTint, sk.dark).lerp(greyTint, sk.cover * .35); nightMat.opacity = sk.dark; for (const m of facadeMats) m.emissiveIntensity = sk.dark * .9 * (m.userData.k ?? 1);
   scene.fog.color.copy(sk.hor); scene.fog.near = V.d + 9 - sk.fog * 8 - sk.wet * 4 - sk.snow * 4; scene.fog.far = V.d + 75 - sk.fog * 55 - sk.wet * 28 - sk.snow * 22; fall(dt, t, sk, calm);
   WX.uSnow.value = sk.snow; WX.uWet.value = sk.wet; dropMat.opacity = sk.wet * .9; if (!calm) dropTex.offset.y += dt * .015 * sk.wet; snowCap.visible = sk.snow > .05; snowCap.scale.y = sk.snow; skyMat.opacity = .1 + sk.snow * .12 + sk.wet * .06;

@@ -32,7 +32,7 @@ export function makeSky(cvs) {
   for (let i = 0; i < 110; i++) stars.push([Math.random(), Math.random() * .6, Math.random()]);
   function update(dt) {
     const now = Date.now(), hour = st.off != null ? ((now / 1000 + st.off) % 86400 + 86400) % 86400 / 3600 : new Date().getHours() + new Date().getMinutes() / 60;
-    let h = hour; const force = {night: 0, dawn: st.rise ?? 6.8, day: 13, dusk: st.set ?? 18.2}[q.get('sky')]; if (force != null) h = force;
+    let h = hour; const force = {night: 0, dawn: st.rise ?? 6.8, day: 13, dusk: st.set ?? 18.2}[q.get('sky')]; if (force != null) h = force; if (q.get('hour')) h = +q.get('hour');
     const rise = st.rise ?? 6.8, set = st.set ?? 18.2;
     let [code, cover] = [st.code ?? 1, st.cover ?? .2]; const f = W[q.get('wx')]; if (f) [code, cover] = f; else if (st.lat == null && !q.get('wx')) [code, cover] = [1, .25];
     const wet = (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95 ? (code <= 55 ? .5 : 1) : 0, snow = (code >= 71 && code <= 77) || code === 85 || code === 86 ? 1 : 0, fog = code === 45 || code === 48 ? 1 : 0, storm = code >= 95 ? 1 : 0;
@@ -41,7 +41,7 @@ export function makeSky(cvs) {
     s.top.lerp(mix(0), k); s.hor.lerp(mix(1), k); const lt = (L, x) => L[2].clone().lerp(L[0], day).lerp(L[1], gold * (1 - grey) * .7);
     s.hemi.lerp(lt(LIGHT.hemi), k); s.sun.lerp(lt(LIGHT.sun), k);
     for (const [key, v] of [['dark', 1 - day], ['cover', fog ? 1 : cover], ['wet', wet], ['snow', snow], ['fog', fog], ['storm', storm], ['day', day]]) s[key] += (v - s[key]) * k;
-    s.ready = 1; s.hour = h; s.flash *= exp(-dt * 7); if (storm && (flashT -= dt) < 0) { flashT = 5 + Math.random() * 9; s.flash = 1; s.boltX = .15 + Math.random() * .7; }
+    s.ready = 1; s.hour = h; s.rise = rise; s.set = set; s.flash *= exp(-dt * 7); if (storm && (flashT -= dt) < 0) { flashT = 5 + Math.random() * 9; s.flash = 1; s.boltX = .15 + Math.random() * .7; }
     draw(dt, rise, set, h);
     return s;
   }
