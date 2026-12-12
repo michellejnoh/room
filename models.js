@@ -45,6 +45,8 @@ export const ink = new THREE.ShaderMaterial({
   #include <fog_fragment>
   }`});
 const pencil = new THREE.LineBasicMaterial({color: '#2f2829', transparent: true, opacity: .5});
+// lines lie exactly on the faces they trace: nudge them a hair toward the eye so they never shimmer in and out
+pencil.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  gl_Position.z -= 4e-5 * gl_Position.w;'); };
 const hulls = new WeakMap(), rims = new WeakMap();
 function hull(geo) {
   if (!hulls.has(geo)) { let g = geo.clone(); for (const k of Object.keys(g.attributes)) if (k !== 'position') g.deleteAttribute(k); g = mergeVertices(g, 1e-3); g.computeVertexNormals(); hulls.set(geo, g.toNonIndexed()); }

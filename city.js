@@ -15,22 +15,45 @@ const lit = []; const stoneTex = canvas(BW * NB, BH * NF, (x, w, h) => {
   for (let f = 0; f < NF; f++) { const y0 = f * BH; x.fillStyle = '#e4e0dc'; x.fillRect(0, y0 + BH - 14, w, 14); x.fillStyle = '#d6d1cc'; x.fillRect(0, y0 + BH - 16, w, 3);
     for (let i = 0; i < NB; i++) { const a = i * BW + BW / 2, top = y0 + 46, ww = 50, wh = 128;
       x.fillStyle = '#ece8e4'; x.fillRect(a - ww / 2 - 9, top - 9, ww + 18, wh + 14); if (f % 2) { x.beginPath(); x.moveTo(a - ww / 2 - 14, top - 10); x.quadraticCurveTo(a, top - 34, a + ww / 2 + 14, top - 10); x.fill(); }
-      x.fillStyle = '#58545b'; x.beginPath(); x.roundRect(a - ww / 2, top, ww, wh, [8, 8, 0, 0]); x.fill(); lit.push([a - ww / 2, top, ww, wh, i, f]);
+      // the glass: sky caught at the top, a room behind it, and whatever curtains these people chose
+      { const gr = x.createLinearGradient(0, top, 0, top + wh); gr.addColorStop(0, '#8f909b'); gr.addColorStop(.35, '#5d5962'); gr.addColorStop(1, '#46424a'); x.fillStyle = gr; x.beginPath(); x.roundRect(a - ww / 2, top, ww, wh, [8, 8, 0, 0]); x.fill();
+        const r = Math.random(), L = a - ww / 2; x.save(); x.beginPath(); x.roundRect(L, top, ww, wh, [8, 8, 0, 0]); x.clip();
+        if (r < .4) { x.globalAlpha = .35; x.fillStyle = '#efe9e2'; x.fillRect(L, top, ww, wh); x.globalAlpha = .5; x.strokeStyle = '#ffffff'; x.lineWidth = 1; for (let k = 4; k < ww; k += 6) { x.beginPath(); x.moveTo(L + k, top); x.lineTo(L + k + Math.sin(k) * 2, top + wh); x.stroke(); } }
+        else if (r < .75) { x.globalAlpha = .85; x.fillStyle = ['#8a5a55', '#6d7a6a', '#c9b79a', '#6a6f86', '#b98f86'][Math.floor(Math.random() * 5)]; x.beginPath(); x.moveTo(L, top); x.lineTo(L + ww * .28, top); x.quadraticCurveTo(L + ww * .12, top + wh * .6, L + ww * .2, top + wh); x.lineTo(L, top + wh); x.fill(); x.beginPath(); x.moveTo(L + ww, top); x.lineTo(L + ww * .72, top); x.quadraticCurveTo(L + ww * .88, top + wh * .6, L + ww * .8, top + wh); x.lineTo(L + ww, top + wh); x.fill(); }
+        x.restore(); x.globalAlpha = 1; }
+      lit.push([a - ww / 2, top, ww, wh, i, f]);
       x.fillStyle = '#ece8e4'; x.fillRect(a - 2, top, 4, wh); x.fillRect(a - ww / 2, top + 44, ww, 3);
-      x.strokeStyle = '#2f2a2b'; x.lineWidth = 3; const ry = top + wh - 34; x.strokeRect(a - ww / 2 - 8, ry, ww + 16, 38); x.lineWidth = 2; for (let k = -ww / 2; k < ww / 2 + 8; k += 9) { x.beginPath(); x.moveTo(a + k, ry); x.lineTo(a + k, ry + 38); x.stroke(); } x.beginPath(); x.ellipse(a, ry + 19, 9, 12, 0, 0, 7); x.stroke(); } }
+      x.strokeStyle = '#2f2a2b'; x.lineWidth = 3; const ry = top + wh - 34; x.strokeRect(a - ww / 2 - 8, ry, ww + 16, 38); x.lineWidth = 2; for (let k = -ww / 2; k < ww / 2 + 8; k += 9) { x.beginPath(); x.moveTo(a + k, ry); x.lineTo(a + k, ry + 38); x.stroke(); } x.beginPath(); x.ellipse(a, ry + 19, 9, 12, 0, 0, 7); x.stroke();
+      // geraniums on some sills
+      if (Math.random() < .22) { x.fillStyle = '#5f6b4f'; x.fillRect(a - ww / 2 - 6, ry - 6, ww + 12, 8); for (let k = 0; k < 9; k++) { x.fillStyle = ['#b2473f', '#c9656b', '#e8ded4', '#5f6b4f', '#71805c'][Math.floor(Math.random() * 5)]; x.beginPath(); x.arc(a - ww / 2 - 2 + k * (ww + 4) / 8, ry - 8 + Math.random() * 4, 4 + Math.random() * 3, 0, 7); x.fill(); } } } }
   x.fillStyle = '#00000010'; for (let i = 0; i < 160; i++) { const u = Math.random() * w; x.fillRect(u, Math.random() * h, 2 + Math.random() * 3, 60 + Math.random() * 160); }
 });
 // lit windows differ from house to house: how many are on, and what colour the lamps are
 const TONES = ['#ffcd88', '#ffe6c2', '#f3d9b1', '#d9dfe8', '#f2bfa4', '#ffd9a3'];
 // lamps go on a flat at a time: two to four windows side by side on one floor share a lamp colour,
 // a few stray windows glow alone, and the rest of the house is dark
+// A lit window glows from inside: the lamp makes a warm pool, a sheer curtain spreads it, the frame and the
+// balcony railing stand dark against it, someone's furniture or someone sits low in the room,
+// and a little of it spills onto the stone round the opening.
 const glows = [.1, .22, .36, .5].map(p => canvas(BW * NB, BH * NF, x => { x.fillStyle = '#000'; x.fillRect(0, 0, BW * NB, BH * NF); const on = new Map();
-  for (let f = 0; f < NF; f++) { let i = 0; while (i < NB) { const n = 2 + Math.floor(Math.random() * 3), home = Math.random() < p, tone = TONES[Math.floor(Math.random() * TONES.length)], a = .5 + Math.random() * .5;
+  for (let f = 0; f < NF; f++) { let i = 0; while (i < NB) { const n = 2 + Math.floor(Math.random() * 3), home = Math.random() < p, tone = TONES[Math.floor(Math.random() * TONES.length)], a = .55 + Math.random() * .45;
     for (let j = i; j < Math.min(NB, i + n); j++) if (home ? Math.random() < .8 : Math.random() < .04) on.set(j + ',' + f, [tone, home ? a : .5 + Math.random() * .4]); i += n; } }
-  for (const [a, b, w, h, i, f] of lit) { const v = on.get(i + ',' + f); if (!v) continue; x.fillStyle = v[0]; x.globalAlpha = v[1]; x.beginPath(); x.roundRect(a, b, w, h - 30, [8, 8, 0, 0]); x.fill();
-    if (Math.random() < .55) { x.globalAlpha = .6; x.fillStyle = '#3c3537'; x.fillRect(a + (Math.random() < .5 ? 0 : w * .55), b, w * .45, h - 30); } } x.globalAlpha = 1; }));
+  for (const [L, top, ww, wh, i, f] of lit) { const v = on.get(i + ',' + f); if (!v) continue; const [tone, A] = v, cx = L + ww * (.3 + Math.random() * .4), cy = top + wh * (.25 + Math.random() * .2);
+    // spill on the stone
+    x.globalAlpha = A * .22; let g = x.createRadialGradient(L + ww / 2, top + wh * .5, ww * .3, L + ww / 2, top + wh * .5, ww * 1.25); g.addColorStop(0, tone); g.addColorStop(1, '#000'); x.fillStyle = g; x.fillRect(L - ww, top - ww * .6, ww * 3, wh + ww * 1.2);
+    x.save(); x.beginPath(); x.roundRect(L, top, ww, wh, [8, 8, 0, 0]); x.clip();
+    x.globalAlpha = A; g = x.createRadialGradient(cx, cy, 2, cx, cy, wh * .9); g.addColorStop(0, '#fff6e6'); g.addColorStop(.18, tone); g.addColorStop(1, '#2a1d14'); x.fillStyle = g; x.fillRect(L, top, ww, wh);
+    if (Math.random() < .5) { x.globalAlpha = A * .35; x.fillStyle = '#fff3e0'; x.fillRect(L, top, ww, wh); } // sheer curtain
+    x.globalAlpha = .75; x.fillStyle = '#000'; const fl = top + wh * (.68 + Math.random() * .08); x.beginPath(); x.moveTo(L, top + wh); for (let k = 0; k <= 6; k++) x.lineTo(L + ww * k / 6, fl + Math.sin(k * 2.3 + i) * 6); x.lineTo(L + ww, top + wh); x.fill();
+    if (Math.random() < .2) { const px = L + ww * (.25 + Math.random() * .5); x.beginPath(); x.arc(px, fl - 22, 6, 0, 7); x.fill(); x.beginPath(); x.roundRect(px - 9, fl - 15, 18, 30, 7); x.fill(); }
+    if (Math.random() < .45) { x.globalAlpha = .55; x.fillStyle = '#000'; x.fillRect(Math.random() < .5 ? L : L + ww * .62, top, ww * .38, wh); } // drawn curtain
+    x.restore();
+    x.globalAlpha = 1; x.fillStyle = '#000'; x.fillRect(L + ww / 2 - 2, top, 4, wh); x.fillRect(L, top + 44, ww, 3);
+    x.strokeStyle = '#000'; x.lineWidth = 3; const ry = top + wh - 34; x.strokeRect(L - 8, ry, ww + 16, 38); x.lineWidth = 2; for (let k = 0; k < ww + 8; k += 9) { x.beginPath(); x.moveTo(L + k, ry); x.lineTo(L + k, ry + 38); x.stroke(); } x.beginPath(); x.ellipse(L + ww / 2, ry + 19, 9, 12, 0, 0, 7); x.stroke(); }
+  x.globalAlpha = 1; }));
 const dormRoof = (() => { const g = new THREE.CylinderGeometry(.36, .36, .52, 3, 1); g.rotateX(PI / 2); g.rotateZ(PI / 6 + PI / 2); g.scale(1, .5, 1); return g; })();
-const STONE = ['#c8bdb1', '#bfb4aa', '#cdc1b3', '#b9afa8'], ZINC = '#7e7c88', POT = '#987766';
+// mostly Lutetian limestone, here and there a whiter newer front, a greyer one, an old brick house
+const STONE = ['#c8bdb1', '#bfb4aa', '#cdc1b3', '#b9afa8', '#d6d0c8', '#aaa6a2', '#a88f84'], NS = 7, ZINC = '#7e7c88', POT = '#987766';
 export const facadeMats = STONE.flatMap(c => glows.map((gl, i) => { const m = toon({color: c, map: stoneTex, emissive: '#ffffff', emissiveMap: gl, emissiveIntensity: 0}); m.userData.k = .6 + i * .12; return m; }));
 
 // a box whose windows are the right size on every side
@@ -45,7 +68,7 @@ function mansard(L, D, rh, i0, i1) { const g = new THREE.BoxGeometry(1, 1, 1), p
 // a house: stone body with storey bands, cornice, zinc mansard with dormers, chimney stacks on the party walls.
 // o.ax: 'x' if it runs along a street in x (slopes face ±z), 'z' otherwise; o.hip: [low end, high end] turn a corner
 function building(root, x, z, w, d, top, k, o = {}) {
-  const g = new THREE.Group(); g.position.set(x, 0, z); (o.into || root).add(g); const H = top - GROUND, m = o.plain ? toon({color: STONE[k % 4]}) : facadeMats[(k % 4) * 4 + Math.floor(Math.random() * 4)];
+  const g = new THREE.Group(); g.position.set(x, 0, z); (o.into || root).add(g); const H = top - GROUND, m = o.plain ? toon({color: STONE[k % NS]}) : facadeMats[(k % NS) * 4 + Math.floor(Math.random() * 4)];
   const ax = o.ax || (w >= d ? 'x' : 'z'), hip = o.hip || [true, true], L = ax === 'x' ? w : d, D = ax === 'x' ? d : w;
   // overhangs only on fronts and corners: where a neighbour abuts, the cornice stops flush
   // and on the courtyard side too it stays flush, so the houses round a courtyard never cut into each other
@@ -53,7 +76,7 @@ function building(root, x, z, w, d, top, k, o = {}) {
   if (o.tiny) { put(g, block(w, H, d), m, 0, GROUND + H / 2, 0, {cast: false}); const rf = mansard(L, D, 1.4, hip[0] ? D * .19 : 0, hip[1] ? D * .19 : 0); if (ax === 'z') rf.rotateY(PI / 2); put(g, rf, ZINC, 0, top, 0, {cast: false}); return g; }
   if (!o.plain && !o.nolip) for (let j = Math.round((top - GROUND) / FLOOR) - 1; j > Math.round((top - GROUND) / FLOOR) - 5 && j > 0; j--) lip(.1, GROUND + FLOOR * j + .05, .08, '#d6ccc0');
   put(g, block(w, H, d), m, 0, GROUND + H / 2, 0, {cast: false});
-  if (!o.nolip) { lip(.15, top - .25, .2, STONE[k % 4]); lip(.22, top - .08, .14, STONE[(k + 1) % 4]); } if (o.flat) return g;
+  if (!o.nolip) { lip(.15, top - .25, .2, STONE[k % NS]); lip(.22, top - .08, .14, STONE[(k + 1) % NS]); } if (o.flat) return g;
   lip(.05, top + .06, .12, '#3c3638', 1);
   const rh = o.rh ?? 1.5, run = D * .19, i0 = hip[0] ? Math.min(run, L / 2 - .05) : 0, i1 = hip[1] ? Math.min(run, L / 2 - .05) : 0;
   const rf = mansard(L, D, rh, i0, i1); if (ax === 'z') rf.rotateY(PI / 2); put(g, rf, ZINC, 0, top + .12, 0, {cast: false});
@@ -63,23 +86,29 @@ function building(root, x, z, w, d, top, k, o = {}) {
   for (const sz of [1, -1]) for (const hh of rh > 3.2 ? [.45, rh * .55] : [.45]) { const n = floor((L - i0 - i1) / BAY) - (hh > 1 ? 2 : 1); for (let i = 0; i < n; i++) {
     const u = (i - (n - 1) / 2) * BAY + (i0 - i1) / 2, half = D / 2 - run * (hh + .45) / rh - .02, dm = new THREE.Group(), s = hh > 1 ? .8 : 1;
     if (ax === 'x') { dm.position.set(u, top + .12 + hh + .2, sz * half); dm.rotation.y = sz < 0 ? PI : 0; } else { dm.position.set(sz * half, top + .12 + hh + .2, u); dm.rotation.y = sz * PI / 2; }
-    dm.scale.setScalar(s); g.add(dm); put(dm, bx(.5, .6, .5), STONE[k % 4], 0, 0, 0, {cast: false}); put(dm, dormRoof, ZINC, 0, .38, 0, {cast: false}); put(dm, rbox(.26, .38, .02, .01), '#58545b', 0, -.03, .26, {bare: 1, cast: false}); } }
+    dm.scale.setScalar(s); g.add(dm); put(dm, bx(.5, .6, .5), STONE[k % NS], 0, 0, 0, {cast: false}); put(dm, dormRoof, ZINC, 0, .38, 0, {cast: false}); put(dm, rbox(.26, .38, .02, .01), '#58545b', 0, -.03, .26, {bare: 1, cast: false}); } }
   // chimney stacks ride the party walls; a corner house keeps one on its ridge
-  const stack = (along, len) => { const sw = Math.min(D * .42, 2.4), sh = rh * .55 + .9, c0 = STONE[(k + 2) % 4], y = top + .12 + rh - sh / 2 + .9; if (ax === 'x') put(g, bx(.5, sh, sw), c0, along, y, 0, {cast: false}); else put(g, bx(sw, sh, .5), c0, 0, y, along, {cast: false});
+  const stack = (along, len) => { POTS.push([x + (ax === 'x' ? along : 0), top + rh + 1.3, z + (ax === 'x' ? 0 : along)]); const sw = Math.min(D * .42, 2.4), sh = rh * .55 + .9, c0 = STONE[(k + 2) % NS], y = top + .12 + rh - sh / 2 + .9; if (ax === 'x') put(g, bx(.5, sh, sw), c0, along, y, 0, {cast: false}); else put(g, bx(sw, sh, .5), c0, 0, y, along, {cast: false});
     const n = Math.max(2, floor(sw / .3)); for (let j = 0; j < n; j++) { const v = -sw / 2 + .2 + j * (sw - .4) / (n - 1); put(g, cyl(.06, .075, .3, 10), POT, ax === 'x' ? along : v, top + rh + 1.17, ax === 'x' ? v : along, {cast: false}); } };
   const st = o.stack || [true, true]; if (!hip[0] && st[0]) stack(-L / 2 + .25); if (!hip[1] && st[1]) stack(L / 2 - .25); if (hip[0] && hip[1] && (o.chim ?? 1)) stack(0);
   return g;
 }
 
+const POTS = [];
+const AWN = ['#5e6b5d', '#8c3f3b', '#3f4a62', '#b0874d', '#6b4a5a'];
 // our own facade, built for real: recessed windows, carved surrounds, balconies
-const litWins = TONES.map((t, i) => { const m = toon({color: '#4c474d', emissive: t, emissiveIntensity: 0}); m.userData.k = .55 + (i % 3) * .2; facadeMats.push(m); return m; });
+// our own lit windows get the same room-behind-the-glass light, tinted by each lamp
+const roomLight = [0, 1, 2].map(v => { const t = canvas(64, 160, (x, w, h) => { x.fillStyle = '#000'; x.fillRect(0, 0, w, h); const cx = w * (.35 + v * .15), cy = h * (.3 + v * .05), g = x.createRadialGradient(cx, cy, 2, cx, cy, h * .85); g.addColorStop(0, '#ffffff'); g.addColorStop(.2, '#d9d0c4'); g.addColorStop(1, '#241c18'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+  if (v !== 1) { x.globalAlpha = .3; x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); } x.globalAlpha = .8; x.fillStyle = '#000'; x.beginPath(); x.moveTo(0, h); for (let k = 0; k <= 4; k++) x.lineTo(w * k / 4, h * .72 + Math.sin(k * 2 + v) * 5); x.lineTo(w, h); x.fill(); if (v === 2) { x.globalAlpha = .5; x.fillRect(0, 0, w * .35, h); } });
+  t.repeat.set(1 / .78, 1 / 1.95); t.offset.set(.5, 0); return t; });
+const litWins = TONES.map((t, i) => { const m = toon({color: '#4c474d', emissive: t, emissiveMap: roomLight[i % 3], emissiveIntensity: 0}); m.userData.k = .8 + (i % 3) * .25; facadeMats.push(m); return m; });
 function facade(root, cx, cz, rot, span, o = {}) { const l = o.l ?? .15, r = o.r ?? .15, mid = (r - l) / 2, len = span + l + r;
   const g = new THREE.Group(); g.position.set(cx, 0, cz); g.rotation.y = rot; g.translateZ(.05); root.add(g); const n = Math.max(1, Math.round(span / 1.9)), bw = span / n, IR = '#352f30', ST = '#d2c7ba', ST2 = '#c4b8ab';
   const surround = (key, w, h, arch) => plate('sr' + key, .05, s => { const shp = (q, W, H) => { q.moveTo(-W / 2, 0); q.lineTo(W / 2, 0); q.lineTo(W / 2, H - (arch ? W / 2 : 0)); if (arch) q.absarc(0, H - W / 2, W / 2, 0, PI, false); else q.lineTo(-W / 2, H); q.lineTo(-W / 2, 0); }; shp(s, w + .2, h + .1); const p = new THREE.Path(); shp(p, w, h); s.holes.push(p); });
   const glass = (arch, w, h) => plate('gl' + arch, .03, s => { s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(w / 2, h - (arch ? w / 2 : 0)); if (arch) s.absarc(0, h - w / 2, w / 2, 0, PI, false); else s.lineTo(-w / 2, h); s.lineTo(-w / 2, 0); });
   // street level: shop windows under a band, one tall carriage door (porte-cochère) into the courtyard
   { const top = -.31 - 7 * FLOOR, low = GROUND; put(g, bx(len, .3, .22), ST2, mid, top - .2, .06, {cast: false}); for (let i = 0; i < n; i++) { const u = -span / 2 + bw * (i + .5), door = o.door === i;
-      put(g, rbox(bw * .78, door ? 2.6 : 2.2, .06, .02), door ? '#3d3532' : '#4c474d', u, low + (door ? 1.3 : 1.35), -.01, {cast: false, bare: 1}); if (!door) put(g, rbox(bw * .86, .34, .5, .05), '#5e6b5d', u, low + 2.62, .26, {cast: false}); } }
+      put(g, rbox(bw * .78, door ? 2.6 : 2.2, .06, .02), door ? '#3d3532' : litWins[i % litWins.length], u, low + (door ? 1.3 : 1.35), -.01, {cast: false, bare: 1}); if (!door) put(g, rbox(bw * .86, .34, .5, .05), AWN[(i + (o.door ?? 0)) % AWN.length], u, low + 2.62, .26, {cast: false}); } }
   for (let f = 0; f < 7; f++) { const top = -.31 - f * FLOOR, low = top - FLOOR, arch = f % 2 === 0;
     put(g, bx(len, .16, .2), ST2, mid, top - .3, .08, {cast: false}); put(g, bx(len + .04, .06, .26), ST, mid, top - .2, .1, {cast: false});
     for (let i = 0; i < n; i++) { const u = -span / 2 + bw * (i + .5), wy = low + .55, ww = .78, wh = 1.95;
@@ -122,7 +151,7 @@ export function makeCity(scene) {
   // tops sit on the storey grid: most houses share a cornice with their street, some are a storey up or down
   const storey = () => -.31 + FLOOR * (rnd() < .2 ? -1 : rnd() < .25 ? 1 : 0);
   const split = (a, b, min = 6.5) => { const out = []; let x = a; while (b - x > min + 4.5) { const w = min + rnd() * 3.5; out.push([x, x + w]); x += w; } out.push([x, b]); return out; };
-  const house = (into, x0, x1, z0, z1, top, ax, hip, extra = {}) => building(root, (x0 + x1) / 2, (z0 + z1) / 2, x1 - x0 - .02, z1 - z0 - .02, top, floor(rnd() * 4), {into, ax, hip, rh: 1.4 + rnd() * 1.3, ...extra});
+  const house = (into, x0, x1, z0, z1, top, ax, hip, extra = {}) => building(root, (x0 + x1) / 2, (z0 + z1) / 2, x1 - x0 - .02, z1 - z0 - .02, top, rnd() < .07 ? 6 : floor(rnd() * 6), {into, ax, hip, rh: 1.4 + rnd() * 1.3, ...extra});
 
   // our own building, L-shaped round a courtyard: the room is the corner room of a top-floor flat.
   // The door leads on along the boulevard wing; the window looks across the courtyard to the roofs.
@@ -153,17 +182,19 @@ export function makeCity(scene) {
     for (const [a, b] of close ? split(x0, x1) : [[x0, x1]]) { house(into, a, b, z0, z0 + D1, t + (rnd() < .3 ? FLOOR * (rnd() < .5 ? -1 : 1) : 0), 'x', [a === x0, b === x1], {...opt, front: -1}); house(into, a, b, z1 - D2, z1, t + (rnd() < .3 ? FLOOR * (rnd() < .5 ? -1 : 1) : 0), 'x', [a === x0, b === x1], {...opt, front: 1}); }
     for (const [a, b] of close ? split(z0 + D1, z1 - D2) : [[z0 + D1, z1 - D2]]) { const d = Math.min(6.5 + rnd() * 2, (x1 - x0) / 2 - 1.5); house(into, x0, x0 + d, a, b, t, 'z', [false, false], {...opt, front: -1}); house(into, x1 - d, x1, a, b, t, 'z', [false, false], {...opt, front: 1}); }
   }
+  // far houses are drawn without ink outlines or pencil lines: at that size they only crawl and flicker
+  far.traverse(o => { if (o.userData.part) o.userData.part.o = {...o.userData.part.o, bare: 1}; });
   flat(near); flat(far);
   // street below, dimly seen
   // the street: asphalt road, stone pavements with a granite kerb, wider ones along the boulevards
   { const g = new THREE.Mesh(new THREE.CircleGeometry(340, 64), toon({color: '#5d5859'})); g.rotation.x = -PI / 2; g.position.y = GROUND; root.add(g); }
-  const walks = new THREE.Group(); root.add(walks);
+  const walks = new THREE.Group(); root.add(walks); const lampGlass = toon({color: '#f0dcb0', emissive: '#ffd59a', emissiveIntensity: 0}); lampGlass.userData.k = 1.6; facadeMats.push(lampGlass);
   for (let i = 0; i < X.s.length; i++) for (let j = 0; j < Z.s.length; j++) { const [x0, x1] = X.s[i], [z0, z1] = Z.s[j]; if (Math.hypot((x0 + x1) / 2, (z0 + z1) / 2) > 240) continue;
     const m = (W, k) => W[k] === undefined ? 1.6 : W[k] >= 8 ? 2.6 : 1.4, l = m(X.w, i - 1), r = m(X.w, i), f = m(Z.w, j - 1), b = m(Z.w, j);
     put(walks, bx(x1 - x0 + l + r, .16, z1 - z0 + f + b), '#a79f97', (x1 + r - x0 + l) / 2 + x0 - l, GROUND + .08, (z1 + b - z0 + f) / 2 + z0 - f, {cast: false});
     put(walks, bx(x1 - x0 + l + r + .2, .14, z1 - z0 + f + b + .2), '#8d8781', (x1 + r - x0 + l) / 2 + x0 - l, GROUND + .07, (z1 + b - z0 + f) / 2 + z0 - f, {cast: false});
     // lamp posts every few metres round the nearer blocks
-    if (Math.max(abs(i - OX), abs(j - OZ)) <= 1) { const lamp = (x, z) => { put(walks, cyl(.05, .09, 3.4, 8), '#2f2b2c', x, GROUND + 1.86, z, {cast: false}); put(walks, lathe([.0, 0, .16, .05, .2, .32, .12, .42, .0, .5], 6), '#3a3536', x, GROUND + 3.55, z, {cast: false}); put(walks, cyl(.13, .1, .26, 6), '#f0dcb0', x, GROUND + 3.72, z, {cast: false}); };
+    if (Math.max(abs(i - OX), abs(j - OZ)) <= 1) { const lamp = (x, z) => { put(walks, cyl(.05, .09, 3.4, 8), '#2f2b2c', x, GROUND + 1.86, z, {cast: false}); put(walks, lathe([.0, 0, .16, .05, .2, .32, .12, .42, .0, .5], 6), '#3a3536', x, GROUND + 3.55, z, {cast: false}); put(walks, cyl(.13, .1, .26, 6), lampGlass, x, GROUND + 3.72, z, {cast: false}); };
       for (let t = x0 + 3; t < x1 - 2; t += 7.5) { lamp(t, z0 - f + .45); lamp(t, z1 + b - .45); } for (let t = z0 + 3; t < z1 - 2; t += 7.5) { lamp(x0 - l + .45, t); lamp(x1 + r - .45, t); } } }
   // zebra crossings at our corner, and a Morris column on the pavement
   { // stripes run with the traffic and step across the road
@@ -177,5 +208,6 @@ export function makeCity(scene) {
   avenue(X.s, X.w, 1); avenue(Z.s, Z.w, 0);
   root.traverse(o => { if (o.isMesh) o.frustumCulled = true; });
   bake(root); root.traverse(o => { if (o.isMesh) o.receiveShadow = false; }); // no shadow-map acne on the stone
+  root.userData.streets = {X, Z, OX, OZ, GROUND, pots: POTS};
   return root;
 }

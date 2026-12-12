@@ -3,6 +3,7 @@ import {WX, put, soft, box, rbox, cyl, ball, dot, pill, ring, cut, rod, lathe, p
 import {makeCat, chain} from './cat.js';
 import {makeSky, makeFall} from './sky.js';
 import {makeCity, facadeMats} from './city.js';
+import {makeLife} from './life.js';
 import {makeSync, syncReady} from './sync.js';
 const $ = id => document.getElementById(id), {sin, cos, PI, min, max, abs, exp} = Math;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -249,7 +250,7 @@ for (const [x, z, r] of [[2.35, 3.55, PI * .3], [3.95, 1.95, PI * .2]]) { const 
 }
 
 bake(scene);
-const cityRoot = makeCity(scene); const fall = makeFall(scene), sky = makeSky($('sky')); scene.fog = new THREE.Fog('#c9c6c2', 40, 120); const nightTint = new THREE.Color('#59617f'), greyTint = new THREE.Color('#9a9aa0');
+const cityRoot = makeCity(scene), life = makeLife(scene, cityRoot.userData.streets); const fall = makeFall(scene), sky = makeSky($('sky')); scene.fog = new THREE.Fog('#c9c6c2', 40, 120); const nightTint = new THREE.Color('#59617f'), greyTint = new THREE.Color('#9a9aa0');
 // things on the floor the cat walks around: x, z, radius
 const pet = makeCat(scene, calm, [[-3.35, 3.85, .6], [2.35, 3.55, .36], [3.95, 1.95, .36], [-.35, -3.0, .85], [1.2, -3.0, .8], [1.75, -3.45, .8], [3.7, -3.9, 1.1], [4.48, -2.88, .35], [-2.8, -.82, 1.05], [-3.3, -.27, .9], [-1.35, -.85, .3], [-3.9, 1.55, .55], [-2.3, .45, .62], [-2.3, 2.65, .62], [-2.65, 1.55, .5], [-3.0, -3.9, 1.3], [-4.0, 2.9, .35], [2.55, -1.55, .55], [2.55, -.82, .3], [3.3, -1.7, .3]]), walk = pet.walk; let spin = 0, play = !calm;
 let gust = 0, nextGust = 2; const fc = [new THREE.Color('#c9b48c'), new THREE.Color('#ffd89a')];
@@ -438,7 +439,7 @@ function frame(now) {
     sunGoal.set(cos(el) * sin(th), sin(el), cos(el) * cos(th)); sunDir.copy(sunGoal); sun.position.copy(sunDir).multiplyScalar(16).add(sun.target.position); }
   hemi.color.copy(sk.hemi); hemi.intensity = 1.45 - sk.dark * .7 + sk.cover * .5 + sk.flash * 1.4; sun.color.copy(sk.sun); sun.intensity = max(.12, (2.2 - sk.cover * 1.5) * (1 - sk.dark) + sk.dark * .25); sun.shadow.intensity = .9 * (1 - sk.cover * .65); lampLight.intensity = lk * 14; shadeMat.emissiveIntensity = lk * .8;
   skyMat.color.setRGB(1, 1, 1).lerp(nightTint, sk.dark).lerp(greyTint, sk.cover * .35); nightMat.opacity = sk.dark; for (const m of facadeMats) m.emissiveIntensity = sk.dark * .9 * (m.userData.k ?? 1);
-  scene.fog.color.copy(sk.hor); scene.fog.near = V.d + 30 - sk.fog * 24 - sk.wet * 10 - sk.snow * 10; scene.fog.far = V.d + 190 - sk.fog * 150 - sk.wet * 80 - sk.snow * 70; fall(dt, t, sk, calm);
+  scene.fog.color.copy(sk.hor); scene.fog.near = V.d + 30 - sk.fog * 24 - sk.wet * 10 - sk.snow * 10; scene.fog.far = V.d + 190 - sk.fog * 150 - sk.wet * 80 - sk.snow * 70; fall(dt, t, sk, calm); life(dt, t, sk, calm);
   WX.uSnow.value = sk.snow; WX.uWet.value = sk.wet; dropMat.opacity = sk.wet * .9; if (!calm) dropTex.offset.y += dt * .015 * sk.wet; snowCap.visible = sk.snow > .05; snowCap.scale.y = sk.snow; skyMat.opacity = .1 + sk.snow * .12 + sk.wet * .06;
   pet.update(dt, t, cam.position);
   // camera
