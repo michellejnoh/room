@@ -311,5 +311,7 @@ export function kindOf(name, cat) {
 }
 export function build(name, cat) {
   const g = new THREE.Group(), c = (COLORS.find(x => x[0].test(name)) || [0, TINTS[hash(name) % TINTS.length]])[1];
-  KINDS[kindOf(name, cat)][2](g, c, name); if (cat !== 'food' && cat !== 'clothes') MORE[kindOf(name, cat)]?.(g, c); if (HANG.has(kindOf(name, cat))) { put(g, ring(.03, .007, 4.4), INK, 0, .555, 0, {r: [0, 0, -.8]}); for (const s of [-1, 1]) put(g, box(.2, .012, .02), BRN, s * .085, .495, 0, {r: [0, 0, -s * .32]}); } return bake(g);
+  KINDS[kindOf(name, cat)][2](g, c, name); if (cat !== 'food' && cat !== 'clothes') MORE[kindOf(name, cat)]?.(g, c); if (HANG.has(kindOf(name, cat))) { put(g, ring(.03, .007, 4.4), INK, 0, .555, 0, {r: [0, 0, -.8]}); for (const s of [-1, 1]) put(g, box(.2, .012, .02), BRN, s * .085, .495, 0, {r: [0, 0, -s * .32]}); return bake(g); }
+  // whatever the model, it stands exactly on its shelf: no sinking in, no floating
+  const out = bake(g), bb = new THREE.Box3(); out.updateMatrixWorld(true); out.traverse(o => { if (o.isMesh && o.material !== ink) bb.expandByObject(o, true); }); if (isFinite(bb.min.y)) for (const ch of out.children) ch.position.y -= bb.min.y; return out;
 }

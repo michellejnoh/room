@@ -33,8 +33,10 @@ function building(root, x, z, w, d, top, k, o = {}) {
   const g = new THREE.Group(); g.position.set(x, 0, z); (o.into || root).add(g); const H = top - GROUND, m = o.plain ? toon({color: STONE[k % 4]}) : facadeMats[(k % 4) * 4 + Math.floor(Math.random() * 4)];
   if (!o.plain) for (let j = floor((top - .6 - GROUND) / FLOOR); j > floor((top - .6 - GROUND) / FLOOR) - 4 && j > 0; j--) put(g, bx(w + .2, .08, d + .2), '#d6ccc0', 0, GROUND + FLOOR * j + .05, 0, {cast: false});
   put(g, block(w, H, d), m, 0, GROUND + H / 2, 0, {cast: false});
-  put(g, bx(w + .3, .2, d + .3), STONE[k % 4], 0, top - .25, 0, {cast: false}); put(g, bx(w + .44, .14, d + .44), STONE[(k + 1) % 4], 0, top - .08, 0, {cast: false}); if (o.flat) return g;
-  put(g, bx(w + .1, .12, d + .1), '#3c3638', 0, top + .06, 0, {cast: false, bare: 1}); if (o.simple) { const rf = new THREE.CylinderGeometry(.7071 * .62, .7071, 1, 4, 1); rf.rotateY(PI / 4); put(g, rf, ZINC, 0, top + .87, 0, {s: [w, 1.5, d], cast: false}); return g; }
+  // cornices overhang the street, but stop flush where the house meets ours
+  const fx = o.skip?.includes('1,0') ? 1 : 0, fz = o.skip?.includes('0,1') ? 1 : 0, lip = (e, y, h, c, bare) => put(g, bx(w + e * 2 - fx * e, h, d + e * 2 - fz * e), c, -fx * e / 2, y, -fz * e / 2, {cast: false, bare});
+  lip(.15, top - .25, .2, STONE[k % 4]); lip(.22, top - .08, .14, STONE[(k + 1) % 4]); if (o.flat) return g;
+  lip(.05, top + .06, .12, '#3c3638', 1); if (o.simple) { const rf = new THREE.CylinderGeometry(.7071 * .62, .7071, 1, 4, 1); rf.rotateY(PI / 4); put(g, rf, ZINC, 0, top + .87, 0, {s: [w, 1.5, d], cast: false}); return g; }
   const rf = new THREE.CylinderGeometry(.7071 * .62, .7071, 1, 4, 1); rf.rotateY(PI / 4); const rh = 1.5;
   put(g, rf, ZINC, 0, top + .12 + rh / 2, 0, {s: [w, rh, d], cast: false}); put(g, bx(w * .62 - .04, .06, d * .62 - .04), '#6f6d78', 0, top + .14 + rh, 0, {cast: false});
   // dormers on the slopes, chimneys on the ridge
@@ -74,7 +76,7 @@ function tower(root, x, z, H) {
   put(g, cyl(.25, .5, H * .07, 8), IR, 0, H * .965, 0, {cast: false}); put(g, cyl(.05, .1, H * .06, 6), IR, 0, H * 1.03, 0, {cast: false, bare: 1});
 }
 function church(root, x, z) {
-  const g = new THREE.Group(); g.position.set(x, 0, z); root.add(g); const S = '#c7bcb0', Z = '#8f8e98', base = .5; building(root, x, z, 14, 14, base, 2, {flat: true});
+  const g = new THREE.Group(); g.position.set(x, 0, z); root.add(g); const S = '#c7bcb0', Z = '#8f8e98', base = 3.5; building(root, x, z, 14, 14, base, 2, {flat: true});
   put(g, cyl(4.4, 4.4, 4.5, 32), S, 0, base + 2.4, 0, {cast: false}); put(g, cyl(4.9, 4.9, .4, 32), '#d6ccc0', 0, base + 4.8, 0, {cast: false}); for (let i = 0; i < 24; i++) { const a = i / 24 * PI * 2; put(g, cyl(.22, .26, 4.2, 10), '#d6ccc0', cos(a) * 4.7, base + 2.4, sin(a) * 4.7, {cast: false}); if (i % 2) put(g, rbox(.9, 2.2, .1, .05), '#5a565c', cos(a) * 4.42, base + 2.6, sin(a) * 4.42, {cast: false, bare: 1, r: [0, -a + PI / 2, 0]}); }
   put(g, lathe([4.4, 0, 4.25, 1.4, 3.6, 3, 2.4, 4.3, 1.1, 5, .6, 5.15], 32, 3), Z, 0, base + 5, 0, {cast: false}); for (let i = 0; i < 16; i++) { const a = i / 16 * PI * 2, P = [[4.42, 0], [4.28, 1.4], [3.63, 3], [2.43, 4.3], [1.12, 5]].map(([r, y]) => [cos(a) * r, y, sin(a) * r]); put(g, rod(P, .09, .07, 16), '#a9a6ae', 0, base + 5, 0, {cast: false}); }
   put(g, cyl(.7, .75, 1.6, 12), S, 0, base + 10.9, 0, {cast: false}); for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2; put(g, cyl(.08, .08, 1.5, 6), '#d6ccc0', cos(a) * .78, base + 10.9, sin(a) * .78, {cast: false, bare: 1}); } put(g, lathe([.8, 0, .6, .5, .2, .9, .08, 1.3, .03, 2], 16, 3), Z, 0, base + 11.7, 0, {cast: false}); put(g, dot(.15), '#b5a37c', 0, base + 13.8, 0, {cast: false});
@@ -92,18 +94,20 @@ export function makeCity(scene) {
   for (let i = -4; i <= 3; i++) for (let j = -4; j <= 3; j++) {
     const x0 = X0 + i * PER, z0 = X0 + j * PER, x1 = x0 + BLK, z1 = z0 + BLK, close = abs(i + .3) < 1.5 && abs(j + .3) < 1.5, into = close ? near : far;
     if (i === -1 && j === -2) { church(root, (x0 + x1) / 2, (z0 + z1) / 2); continue; }
-    const base = (i > 0 || j > 0 ? -3.6 : i < -1 || j < -1 ? -.4 : -1.2) + (rnd() - .5) * 1.6, top = () => base + (rnd() - .5) * 2.2, opt = {into, simple: !close};
+    const base = (i > 0 || j > 0 ? -.6 : i < -1 || j < -1 ? 2.8 : 2.0) + (rnd() - .5) * 1.6, top = () => base + (rnd() - .5) * 2.2, opt = {into, simple: !close};
     const rows = [];
     if (i === 0 && j === 0) { // our block: we are its corner house
-      for (const [a, b] of split(x0, x1 - 9.5)) rows.push([(a + b) / 2, z1 - DEP / 2, b - a, DEP, 1.6 - rnd()]);
-      for (const [a, b] of split(z0, z1 - 9.5)) rows.push([x1 - DEP / 2, (a + b) / 2, DEP, b - a, 1.8 - rnd()]);
-      for (const [a, b] of split(x0, x1 - DEP)) rows.push([(a + b) / 2, z0 + DEP / 2, b - a, DEP, top()]);
-      rows.push([x0 + DEP / 2, (z0 + DEP + z1 - DEP) / 2, DEP, BLK - DEP * 2, top()]);
+      // a closed block: our house, neighbours sharing our two walls, and one in the far corner, all at our cornice height
+      const E = x1 - 9.59, S2 = E; // E: where they stop, just outside our walls
+      for (const [a, b] of split(x0, E)) rows.push([(a + b) / 2, (S2 + z1) / 2, b - a, z1 - S2, 4.75, '1,0', 'x']);
+      for (const [a, b] of split(z0, E)) rows.push([(S2 + x1) / 2, (a + b) / 2, x1 - S2, b - a, 4.75, '0,1', 'z']);
+      rows.push([(x0 + E) / 2, (z0 + E) / 2, E - x0, E - z0, 4.75 - rnd() * .2]);
     } else {
-      for (const [a, b] of close ? split(x0, x1) : [[x0, x1]]) { rows.push([(a + b) / 2, z0 + DEP / 2, b - a, DEP, top()]); rows.push([(a + b) / 2, z1 - DEP / 2, b - a, DEP, top()]); }
-      for (const [a, b] of close ? split(z0 + DEP, z1 - DEP) : [[z0 + DEP, z1 - DEP]]) { rows.push([x0 + DEP / 2, (a + b) / 2, DEP, b - a, top()]); rows.push([x1 - DEP / 2, (a + b) / 2, DEP, b - a, top()]); }
+      (close ? split(x0, x1) : [[x0, x1]]).forEach(([a, b], q) => { rows.push([(a + b) / 2, z0 + DEP / 2, b - a, DEP, top(), 0, 'x', q]); rows.push([(a + b) / 2, z1 - DEP / 2, b - a, DEP, top(), 0, 'x', q]); });
+      (close ? split(z0 + DEP, z1 - DEP) : [[z0 + DEP, z1 - DEP]]).forEach(([a, b], q) => { rows.push([x0 + DEP / 2, (a + b) / 2, DEP, b - a, top(), 0, 'z', q + 1]); rows.push([x1 - DEP / 2, (a + b) / 2, DEP, b - a, top(), 0, 'z', q + 1]); });
     }
-    for (const [x, z, w, d, t] of rows) building(root, x, z, w - .02, d - .02, t, floor(rnd() * 4), opt);
+    // next-door houses never share a face: every other one steps its street front back a little, so nothing flickers
+    rows.forEach(([x, z, w, d, t, skip, ax, q], n) => { const e = (q ?? n) % 2 ? .1 : 0; building(root, x, z, w - .02 - (ax === 'z' ? e : 0), d - .02 - (ax === 'x' ? e : 0), t, floor(rnd() * 4), skip ? {...opt, skip: [skip]} : opt); });
   }
   flat(near); flat(far);
   church(root, -36, -24);
