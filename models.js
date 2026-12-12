@@ -69,7 +69,7 @@ export function bake(root) {
     const other = new Map(), solid = [[], []], outs = [], lines = [];
     for (const p of parts) {
       const {color, o} = p.userData.part, M = inv.clone().multiply(p.matrixWorld);
-      if (!o.bare) { outs.push(hull(p.geometry).clone().applyMatrix4(M)); const e = rim(p.geometry); if (e.attributes.position.count) lines.push(e.clone().applyMatrix4(M)); }
+      if (!o.bare) { if (!o.nohull) outs.push(hull(p.geometry).clone().applyMatrix4(M)); const e = rim(p.geometry); if (e.attributes.position.count) lines.push(e.clone().applyMatrix4(M)); }
       if (typeof color !== 'string') { const q = (p.geometry.index ? p.geometry.toNonIndexed() : p.geometry.clone()).applyMatrix4(M); q.clearGroups(); if (!other.has(color)) other.set(color, []); other.get(color).push(q); continue; }
       const q = p.geometry.index ? p.geometry.toNonIndexed() : p.geometry.clone(); q.deleteAttribute('uv'); q.applyMatrix4(M); q.clearGroups();
       const c = new THREE.Color(color), n = q.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3);

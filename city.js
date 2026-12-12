@@ -88,7 +88,8 @@ function building(root, x, z, w, d, top, k, o = {}) {
     if (ax === 'x') { dm.position.set(u, top + .12 + hh + .2, sz * half); dm.rotation.y = sz < 0 ? PI : 0; } else { dm.position.set(sz * half, top + .12 + hh + .2, u); dm.rotation.y = sz * PI / 2; }
     dm.scale.setScalar(s); g.add(dm); put(dm, bx(.5, .6, .5), STONE[k % NS], 0, 0, 0, {cast: false}); put(dm, dormRoof, ZINC, 0, .38, 0, {cast: false}); put(dm, rbox(.26, .38, .02, .01), '#58545b', 0, -.03, .26, {bare: 1, cast: false}); } }
   // chimney stacks ride the party walls; a corner house keeps one on its ridge
-  const stack = (along, len) => { POTS.push([x + (ax === 'x' ? along : 0), top + rh + 1.3, z + (ax === 'x' ? 0 : along)]); const sw = Math.min(D * .42, 2.4), sh = rh * .55 + .9, c0 = STONE[(k + 2) % NS], y = top + .12 + rh - sh / 2 + .9; if (ax === 'x') put(g, bx(.5, sh, sw), c0, along, y, 0, {cast: false}); else put(g, bx(sw, sh, .5), c0, 0, y, along, {cast: false});
+  // the stack sits just inside the gable so its face never shares a plane with the roof end
+  const stack = (along0, len) => { const along = along0 - Math.sign(along0) * .03; POTS.push([x + (ax === 'x' ? along : 0), top + rh + 1.3, z + (ax === 'x' ? 0 : along)]); const sw = Math.min(D * .42, 2.4), sh = rh * .55 + .9, c0 = STONE[(k + 2) % NS], y = top + .12 + rh - sh / 2 + .9; if (ax === 'x') put(g, bx(.5, sh, sw), c0, along, y, 0, {cast: false}); else put(g, bx(sw, sh, .5), c0, 0, y, along, {cast: false});
     const n = Math.max(2, floor(sw / .3)); for (let j = 0; j < n; j++) { const v = -sw / 2 + .2 + j * (sw - .4) / (n - 1); put(g, cyl(.06, .075, .3, 10), POT, ax === 'x' ? along : v, top + rh + 1.17, ax === 'x' ? v : along, {cast: false}); } };
   const st = o.stack || [true, true]; if (!hip[0] && st[0]) stack(-L / 2 + .25); if (!hip[1] && st[1]) stack(L / 2 - .25); if (hip[0] && hip[1] && (o.chim ?? 1)) stack(0);
   return g;
@@ -184,6 +185,8 @@ export function makeCity(scene) {
   }
   // far houses are drawn without ink outlines or pencil lines: at that size they only crawl and flicker
   far.traverse(o => { if (o.userData.part) o.userData.part.o = {...o.userData.part.o, bare: 1}; });
+  // near houses keep their pencil edges but lose the thick ink hull: where two houses meet, the hull of one bled through the other
+  near.traverse(o => { if (o.userData.part) o.userData.part.o = {...o.userData.part.o, nohull: 1}; }); root.traverse(o => { if (o.userData.part && o.parent !== near && !o.userData.part.o.bare) o.userData.part.o = {...o.userData.part.o, nohull: 1}; });
   flat(near); flat(far);
   // street below, dimly seen
   // the street: asphalt road, stone pavements with a granite kerb, wider ones along the boulevards
