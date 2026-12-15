@@ -60,7 +60,13 @@ let GEO = null; // the body is grown once; every cat shares its shape and paints
 //  calico (3): white underparts, legs, chest and muzzle; large, separate patches of orange and black on back, head and tail
 const PAT = `
 float G(float v, float k) { return mix(-1., v, k); } // a region test: v inside the mask, far outside elsewhere
-vec3 coat(vec3 p) {
+float h3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float vn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+// fur edge: a wandering line, then tufts where the two colours comb into each other
+float tuft(vec3 p) { return (vn(p * 70.) - .5) * .022 + (vn(p * vec3(140., 40., 140.)) - .5) * .016; }
+float edge(float v, vec3 p) { v += tuft(p); return smoothstep(-.011, .011, v); }
+vec3 coat(vec3 p0) {
+  vec3 p = p0 + (vec3(vn(p0 * 8.), vn(p0 * 8. + 7.1), vn(p0 * 8. + 3.3)) - .5) * .07 + (vec3(vn(p0 * 19. + 1.), vn(p0 * 19. + 5.), vn(p0 * 19. + 9.)) - .5) * .025;
   vec3 hc = p - vec3(0., .665, .42); float hd = length(hc / vec3(1.15, 1., 1.)) - .27;
   float onHead = step(hd, 0.) * step(.2, p.z), body = 1. - onHead;
   float tu = clamp(length(p.yz - vec2(.46, -.4)) / .6, 0., 1.), /* how far along the tail, following its curve */ onTail = step(p.z, -.42) * step(.4, p.y);
@@ -73,7 +79,7 @@ vec3 coat(vec3 p) {
   m = max(m, G(min(min(.56 - fy, .1 + (.56 - fy) * .55 - fx), p.z - .1), trunk)); // bib
   m = max(m, G(min(min(.255 - fy, .085 - fx), p.z + .1), trunk));               // belly stripe, stopping short of the hind legs
   m = max(m, G(p.z > 0. ? 1. : .15 - fy, leg));                                  // white forelegs under the bib, white socks behind
-  float e = fwidth(m) * .8 + 1e-4; return mix(K, W, smoothstep(-e, e, m));
+  return mix(K, W, edge(m, p0));
 #elif PAT == 2
   vec3 O = vec3(.86, .56, .3), D = vec3(.5, .23, .1), Cr = vec3(.96, .89, .78);
   float pale = max(G(.265 + .012 * sin(p.z * 22.) - fy, trunk), G(min(.628 - fy, p.z - .5), onHead));
@@ -89,8 +95,8 @@ vec3 coat(vec3 p) {
   ln = max(ln, G(min(max(.012 - fx, .011 - abs(fx - .06)), fy - .8), onHead * step(p.z, .5))); // lines back over the crown
   float ck = min(abs(fy - .66 + (fx - .17) * .35), abs(fy - .6 + (fx - .17) * .25));
   ln = max(ln, G(min(.011 - ck, fx - .17), onHead * step(.3, p.z)));              // from the eye corners over the cheeks
-  float e1 = fwidth(ln) * .8 + 1e-4, e2 = fwidth(pale) * .8 + 1e-4, L = smoothstep(-e1, e1, ln);
-  return mix(mix(O, D, L), Cr, smoothstep(-e2, e2, pale) * (1. - L * .7));
+  float L = edge(ln, p0) * (.75 + .25 * vn(p0 * 30.)); /* stripes are fur, a little broken */
+  return mix(mix(O, D, L), Cr, edge(pale, p0 + 3.) * (1. - L * .7));
 #else
   vec3 W = vec3(.96, .945, .92), Or = vec3(.82, .46, .2), Bk = vec3(.06, .055, .06);
   float wav = .06 * sin(p.x * 31. + p.z * 17.) + .05 * sin(fy * 27. - p.z * 23.), top = step(.36, fy);
@@ -100,8 +106,7 @@ vec3 coat(vec3 p) {
   O = max(O, G(.62 - tu, onTail));
   float B = max(G(max(b1, b2), trunk * top), G(min(min(-p.x, fy - .68), open) * 6., onHead));
   B = max(B, G((tu - .62) * 3., onTail));
-  float eo = fwidth(O) * .8 + 1e-4, eb = fwidth(B) * .8 + 1e-4;
-  return mix(mix(W, Or, smoothstep(-eo, eo, O)), Bk, smoothstep(-eb, eb, B));
+  return mix(mix(W, Or, edge(O * .1, p0)), Bk, edge(B * .1, p0 + 5.));
 #endif
 }`;
 function furMat(pat) { if (!pat) return toon({vertexColors: true}); const m = toon({vertexColors: true}); m.defines = {PAT: pat}; m.onBeforeCompile = sh => {
