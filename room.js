@@ -327,56 +327,6 @@ const bulbs = new THREE.MeshBasicMaterial({color: '#c9b79b'}), sconces = []; for
 
   // a tall stone jar
   const jar = group(scene, 4.15, 0, 1.4); jar.userData.keep = true; put(jar, lathe([.16, 0, .28, .12, .36, .45, .34, .8, .22, 1.02, .16, 1.08, .19, 1.14], 32), '#a59a8c', 0, 0, 0, {tex: KIND.ceramic});
-  /* ---------- Gothic dress for every piece: pointed arches, tracery, quatrefoils, crocketed pinnacles, cresting ---------- */
-  const DK = '#6d6862', DK2 = '#5d5853';
-  const lbox = g => { g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), b = new THREE.Box3(); g.traverse(m => { if (m.isMesh && m.userData.part) { m.geometry.computeBoundingBox(); b.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld).applyMatrix4(inv)); } }); return b; };
-  // a crocketed pinnacle: square shaft with gablets, a four-sided spire with leaf crockets up its edges, a finial
-  const pinnacle = (p, x, y, z, h, c = DK, tex = KIND.wood) => { const q = group(p, x, y, z), s = h * .16;
-    put(q, box(s, h * .32, s), c, 0, h * .16, 0, {tex}); for (let k = 0; k < 4; k++) { const a = k * PI / 2; put(q, cyl(.001, s * .62, h * .16, 4), c, sin(a) * s * .5, h * .36, cos(a) * s * .5, {r: [0, a + PI / 4, 0], tex}); }
-    put(q, cyl(.003, s * .62, h * .52, 4), c, 0, h * .58, 0, {r: [0, PI / 4, 0], tex}); for (let k = 0; k < 4; k++) for (let j = 0; j < 3; j++) { const a = k * PI / 2, rr = s * .44 * (1 - (j + 1) / 4); put(q, ball(s * .16), c, sin(a) * rr, h * (.42 + j * .12), cos(a) * rr, {s: [1.3, .7, 1.3], bare: 1}); }
-    put(q, ball(s * .28), c, 0, h * .86, 0); for (let k = 0; k < 4; k++) put(q, ball(s * .17), c, sin(k * PI / 2) * s * .22, h * .9, cos(k * PI / 2) * s * .22, {s: [.8, 1.4, .8], bare: 1}); return q; };
-  // a pierced arcade: n pointed arches, each with a little trefoil over it
-  const arcade = (key, w, h, n) => plate('arc' + key, .025, q => { q.moveTo(-w / 2, 0); q.lineTo(w / 2, 0); q.lineTo(w / 2, h); q.lineTo(-w / 2, h); q.lineTo(-w / 2, 0);
-    const cw = w / n; for (let i = 0; i < n; i++) { const cx = -w / 2 + cw * (i + .5), a = new THREE.Path(); garch(a, cw * .62, h * .62, h * .12); const pts = a.getPoints(12).map(v => new THREE.Vector2(v.x + cx, v.y)); q.holes.push(new THREE.Path(pts));
-      const t = new THREE.Path(); for (let k = 0; k < 3; k++) { const ang = PI / 2 + k * 2.094, ccx = cx + Math.cos(ang) * cw * .07, ccy = h * .86 + Math.sin(ang) * cw * .07; t.absarc(ccx, ccy, cw * .065, ang - PI * .62, ang + PI * .62, false); } q.holes.push(t); } });
-  // a band of quatrefoils in roundels
-  const frieze = (key, w, h, n) => plate('frz' + key, .02, q => { q.moveTo(-w / 2, 0); q.lineTo(w / 2, 0); q.lineTo(w / 2, h); q.lineTo(-w / 2, h); q.lineTo(-w / 2, 0); const cw = w / n; for (let i = 0; i < n; i++) { const p = new THREE.Path(); quatre(p, -w / 2 + cw * (i + .5), h / 2, min(cw, h) * .2); q.holes.push(p); } });
-  // a tall traceried panel: two lancets under a quatrefoil, all within a pointed arch
-  const tracery = (key, w, h) => plate('tr' + key, .03, q => { garch(q, w, h, 0); const lw = w * .34, lh = h * .55; for (const s of [-1, 1]) { const a = new THREE.Path(); garch(a, lw, lh, h * .06); q.holes.push(new THREE.Path(a.getPoints(12).map(v => new THREE.Vector2(v.x + s * w * .2, v.y)))); }
-    const c = new THREE.Path(); quatre(c, 0, h * .76, w * .1); q.holes.push(c); });
-  // linenfold: carved folds of cloth, the oldest panel of Gothic joinery
-  const linen = (p, x, y, z, w, h, c = DK) => { const n = Math.max(3, Math.round(w / .07)); for (let i = 0; i < n; i++) { const xx = x - w / 2 + (i + .5) * w / n; put(p, rod([[xx, y + .03, z], [xx + (i % 2 ? .008 : -.008), y + h / 2, z + .012], [xx, y + h - .03, z]], .016, .016, 8), c); }
-    for (const yy of [y, y + h]) put(p, box(w + .04, .03, .03), c, x, yy, z, {tex: KIND.wood}); };
-  // cresting: a row of little trefoil fleurons standing along a top edge
-  const cresting = (p, x0, x1, y, z, c = DK) => { put(p, box(x1 - x0, .035, .04), c, (x0 + x1) / 2, y + .017, z, {tex: KIND.wood}); for (let x = x0 + .07; x < x1 - .04; x += .14) put(p, plate('fleur', .025, q => { q.moveTo(-.025, 0); q.lineTo(.025, 0); q.lineTo(.02, .05); q.absarc(.028, .07, .022, -PI / 2, PI * .9, false); q.absarc(0, .1, .024, -.2, PI + .2, false); q.absarc(-.028, .07, .022, PI * .1, PI * 1.5, false); q.lineTo(-.025, 0); }), c, x, y + .035, z); };
-
-  { // the armoire: traceried doors over linenfold, a crested crown and three pinnacles
-    const f = F.clothes, g = f.g, B = lbox(g), H = B.max.y, x0 = B.min.x, x1 = B.max.x;
-    g.children.filter(c => c.isGroup && Math.abs(Math.abs(c.position.x) - 1.17) < .01).forEach(h => { const s = Math.sign(h.position.x), cx = -s * .59;
-      put(h, tracery('ad', .78, 1.42), DK, cx, 1.62, .04, {tex: KIND.wood}); linen(h, cx, .42, .045, .7, .9); put(h, frieze('ad', .78, .16, 4), DK, cx, 1.36, .04, {tex: KIND.wood}); });
-    pinnacle(g, 0, H - .05, .1, .62); pinnacle(g, x0 + .12, H * .82, .45, .46); pinnacle(g, x1 - .12, H * .82, .45, .46); }
-  { // the buffet: blind arcades on the cupboard doors, a quatrefoil frieze under the marble, pinnacles at the crown
-    const f = F.food, g = f.g, B = lbox(g), zf = B.max.z;
-    g.children.filter(c => c.isGroup && Math.abs(c.position.y - .52) < .01).forEach(d => put(d, arcade('bd', .72, .56, 2), DK, 0, -.28, .045, {tex: KIND.wood}));
-    put(g, frieze('bf', 1.8, .12, 9), DK, 0, .88, .4, {tex: KIND.wood}); for (const s of [-1, 1]) pinnacle(g, s * .9, B.max.y - .02, .0, .4); cresting(g, -.8, .8, B.max.y - .04, -.02); }
-  { // the dressing table: a pierced arcade apron, a Gothic gable crowning the mirror, pinnacled stool
-    const f = F.makeup, g = f.g; put(g, arcade('va', 1.8, .2, 9), DK, 0, .9, .3, {tex: KIND.wood});
-    const mir = g.children.find(c => c.isGroup && Math.abs(c.position.y - 2.42) < .01); if (mir) { put(mir, plate('gable', .03, q => { garch(q, .5, .36, 0); const h = new THREE.Path(); quatre(h, 0, .16, .045); q.holes.push(h); }), DK, 0, .78, .01, {tex: KIND.wood}); pinnacle(mir, 0, 1.12, .02, .3); for (const s of [-1, 1]) pinnacle(mir, s * .58, .5, .02, .26); }
-    const st = g.children.find(c => c.isGroup && Math.abs(c.position.z - 1.22) < .01); if (st) { st.clear(); put(st, box(.62, .07, .46), DK, 0, .5, 0, {tex: KIND.wood}); put(st, rbox(.56, .08, .4, .03), '#cbc3b6', 0, .57, 0, {tex: KIND.fabric});
-      for (const s of [-1, 1]) { put(st, plate('stend', .05, q => { q.moveTo(-.2, 0); q.lineTo(.2, 0); q.lineTo(.2, .47); q.lineTo(-.2, .47); q.lineTo(-.2, 0); const a = new THREE.Path(); garch(a, .22, .34, 0); q.holes.push(a); }), DK, s * .27, 0, 0, {r: [0, PI / 2, 0], tex: KIND.wood}); }
-      put(st, box(.5, .04, .04), DK, 0, .14, 0, {tex: KIND.wood}); } }
-  { // the desk: arcaded apron, pinnacles at the ends of the hutch, and a Gothic chair
-    const f = F.stationery, g = f.g; put(g, arcade('dk', 2.1, .2, 10), DK, 0, .91, .3, {tex: KIND.wood}); for (const s of [-1, 1]) pinnacle(g, s * 1.15, 2.02, -.34, .34); cresting(g, -1.0, 1.0, 2.02, -.34);
-    const st = g.children.find(c => c.isGroup && Math.abs(c.position.z - 1.1) < .01); if (st) { st.clear(); const OAK = '#7b766f';
-      put(st, box(.52, .06, .46), OAK, 0, .72, 0, {tex: KIND.wood}); put(st, rbox(.46, .05, .4, .02), '#cbc3b6', 0, .76, 0, {tex: KIND.fabric});
-      for (const [x, z] of [[-.23, -.2], [.23, -.2], [-.23, .2], [.23, .2]]) put(st, box(.05, .72, .05), OAK, x, .36, z, {tex: KIND.wood});
-      for (const x of [-.23, .23]) { put(st, box(.055, .9, .055), OAK, x, 1.15, .21, {tex: KIND.wood}); pinnacle(st, x, 1.6, .21, .22, OAK); }
-      put(st, tracery('dc', .4, .62), OAK, 0, .98, .215, {tex: KIND.wood}); put(st, box(.5, .05, .06), OAK, 0, .17, 0, {tex: KIND.wood}); } }
-  { // the trunk: a blind arcade along its front, iron-bound
-    const f = F.etc, g = f.g, B = lbox(g); put(g, arcade('tk', (B.max.x - B.min.x) * .86, .34, 6), DK2, (B.max.x + B.min.x) / 2, .14, B.max.z + .006, {tex: KIND.wood}); }
-  { // the fireplace: a quatrefoil frieze under the mantel and pinnacles on the jambs, in the same stone
-    const B = lbox(fire), zf = B.max.z; put(fire, frieze('fp', (B.max.x - B.min.x) * .8, .16, 8), '#d8d2c8', 0, 1.06, zf + .005, {tex: KIND.marble}); for (const s of [-1, 1]) pinnacle(fire, s * (B.max.x - .1), 1.34, zf - .12, .36, '#d8d2c8', KIND.marble); }
-
 }
 
 bake(scene);
