@@ -18,10 +18,9 @@ for (const [k, s] of [['L', 1], ['R', -1]]) {
 }
 const at = n => J[n].slice(1);
 // Flesh around each bone: bone, from, to, thickness at each end
-const FLESH = [['spine', [0, .42, -.2], [0, .42, .2], .272, .268], ['head', [-.045, .665, .42], [.045, .665, .42], .252, .252], ['chest', [-.07, .52, .27], [.07, .52, .27], .2, .2], ['head', [-.1, .6, .4], [.1, .6, .4], .15, .15], ['earL', [.165, .83, .42], [.21, .99, .415], .088, .016], ['earR', [-.165, .83, .42], [-.21, .99, .415], .088, .016]];
-const tr = i => .072 + .05 * Math.sin(Math.min(1, (i + .5) / TN) * PI * .85); // a plume: thin at the root, full in the middle
-for (let i = 0; i < TN; i++) FLESH.push(['tail' + i, [0, ...TAIL[i]], [0, ...TAIL[i + 1]], tr(i), tr(i + 1)]);
-for (const k of ['L', 'R']) for (const e of ['f', 'b']) FLESH.push([e + '0' + k, at(e + '0' + k), at(e + '1' + k), .094, .08], [e + '1' + k, at(e + '1' + k), at(e + '2' + k), .078, .07], [e + '2' + k, at(e + '2' + k), toes[e + k], .069, .07]);
+const FLESH = [['spine', [0, .42, -.2], [0, .42, .2], .238, .235], ['head', [-.045, .665, .42], [.045, .665, .42], .245, .245], ['earL', [.165, .83, .42], [.205, .975, .415], .08, .014], ['earR', [-.165, .83, .42], [-.205, .975, .415], .08, .014]];
+for (let i = 0; i < TN; i++) FLESH.push(['tail' + i, [0, ...TAIL[i]], [0, ...TAIL[i + 1]], .068 - i * .0018, .0662 - i * .0018]);
+for (const k of ['L', 'R']) for (const e of ['f', 'b']) FLESH.push([e + '0' + k, at(e + '0' + k), at(e + '1' + k), .08, .072], [e + '1' + k, at(e + '1' + k), at(e + '2' + k), .072, .069], [e + '2' + k, at(e + '2' + k), toes[e + k], .069, .07]);
 function dist(f, x, y, z) {
   const [, a, b, r, q] = f, bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], px = x - a[0], py = y - a[1], pz = z - a[2];
   const h = clamp((px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz), 0, 1); return hypot(px - bx * h, py - by * h, pz - bz * h) - r - (q - r) * h;
@@ -64,9 +63,7 @@ export function makeCat(scene, calm, solid = [], o = {}) { const PL = o.plats ||
   for (const m of [furMat(), furInk]) { const s = new THREE.SkinnedMesh(geo, m); s.bind(bones, new THREE.Matrix4()); s.frustumCulled = false; s.raycast = () => {}; s.castShadow = m !== furInk; s.receiveShadow = m !== furInk; root.add(s); }
   // face
   const H = at('head'), front = (x, y) => { let z = .9; while (body(x, y, z) > 0 && z > .3) z -= .002; return z; }, dab = (x, y, r, c, sx = 1, sy = 1, dz = 0) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), new THREE.MeshBasicMaterial({color: c})); m.position.set(x, y - H[1], front(x, y) - H[2] + dz); m.scale.set(sx, sy, .4); m.raycast = () => {}; B.head.add(m); return m; };
-  const eyeG = new THREE.SphereGeometry(1, 16, 12), eyes = [-1, 1].map(s => { const x = s * .112, y = .675, g = new THREE.Group(); g.position.set(x, y - H[1], front(x, y) - H[2]); B.head.add(g);
-    const mk = (col, sx, sy, sz, px, py, pz) => { const m = new THREE.Mesh(eyeG, new THREE.MeshBasicMaterial({color: col})); m.scale.set(sx, sy, sz); m.position.set(px, py, pz); m.raycast = () => {}; g.add(m); };
-    mk(o.eye || '#141112', .032, .035, .0125, 0, 0, 0); return g; }); const eyeY = 1;
+  const eyes = [-1, 1].map(s => dab(s * .112, .675, .031, o.eye || '#2f2829', 1, 1.1)); const eyeY = 1.1;
   dab(0, .615, .022, o.nose || '#94696b', 1.2, .8);
   if (!o.stray) { const hit = new THREE.Mesh(new THREE.BoxGeometry(.5, .95, 1.3), new THREE.MeshBasicMaterial({visible: false})); hit.position.set(0, .45, 0); root.add(hit); root.userData.cat = true; }
   root.scale.setScalar(o.scale || .76); root.position.set(.6, .03, 1); root.rotation.y = .6; scene.add(root);
@@ -115,11 +112,11 @@ export function makeCat(scene, calm, solid = [], o = {}) { const PL = o.plats ||
     const jp = JU < 0 ? 0 : K.jumpP * (JU < .22 ? JU / .22 : JU > .84 ? (1 - JU) / .16 : cos((JU - .22) / .62 * PI));
     let up = 0, tip = 0; if (K.hop > 0) { K.hop = max(0, K.hop - dt / .75); const u = 1 - K.hop; up = u < .22 ? -sin(u / .22 * PI) * .045 : sin((u - .22) / .78 * PI) * .3; tip = u < .22 ? 0 : -cos((u - .22) / .78 * PI) * .22; }
     const sway = sin(P) * .06 * w, breathe = sin(t * (K.purr > 0 ? 3.2 : 1.8)), groove = K.music && !K.to ? K.music * sin(t * 6.8) * .06 * (1 - lie) : 0, cuddle = K.purr > 0 ? min(1, K.purr) : 0;
-    B.hips.position.set(0, .42 + sin(P * 2) * .012 * w - sit * .14 - lie * .175 + up + breathe * .004 - crouch * .13, SZ[0]);
+    B.hips.position.set(0, .42 + sin(P * 2) * .007 * w - sit * .14 - lie * .175 + up + breathe * .004 - crouch * .13, SZ[0]);
     B.hips.rotation.set(-sit * .5 + tip + jp - crouch * .12 * (JU < .5 ? 1 : -1), -b[4] * .3 + sway - K.turn * .1, sway * .5); const part = (n, k, s) => B[n].rotation.set(sit * k - lie * .0 - tip * .12, (b[4 - s] - b[min(4, 5 - s)]) * .22 + K.turn * .075 - sway * .5, -sway * .12);
     part('s1', -.05, 1); part('s2', .0, 2); part('s3', .04, 3); part('chest', .06, 4);
     // the head holds steady while the body sways under it, as cats do
-    B.head.rotation.set(sit * .45 + lie * .18 + nod.a[0] - tip * .5 + groove - jp * .6 + sin(P * 2) * .025 * w, b[0] * .75 + sway, -sway * .02 - b[0] * .08 + cuddle * .22 * sin(t * .8) + groove * .6);
+    B.head.rotation.set(sit * .45 + lie * .18 + nod.a[0] - tip * .5 + groove - jp * .6, b[0] * .75 + sway, -sway * .02 - b[0] * .08 + cuddle * .22 * sin(t * .8) + groove * .6);
     const e = ear.step(clamp(bend.v[0] * .05, -.3, .3), dt)[0]; if (!calm && Math.random() < dt * .3) K.tw = [.3, Math.random() < .5 ? 1 : -1]; let tw = 0; if (K.tw && (K.tw[0] -= dt) > 0) tw = sin(K.tw[0] * 42) * .28; // an ear flicks now and then
     B.earL.rotation.set(nod.v[0] * .04 + up * .5 - fly * .3, 0, e + (K.tw?.[1] > 0 ? tw : 0)); B.earR.rotation.set(nod.v[0] * .04 + up * .5 - fly * .3, 0, e + (K.tw?.[1] < 0 ? tw : 0));
     if ((K.blink -= dt) < -.18) K.blink = 2.5 + Math.random() * 4; if (K.slow > 0) K.slow -= dt; const slowShut = K.slow > 0 && K.slow < 1.1 ? sin((1.1 - K.slow) / 1.1 * PI) : 0; const shut = K.purr > 0 ? .9 : lie > .75 && K.see <= 0 && K.face <= 0 ? 1 : max(slowShut, K.blink < 0 ? sin(-K.blink / .18 * PI) : 0); eyes.forEach(q => q.scale.y = eyeY * max(.12, 1 - shut));
