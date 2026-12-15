@@ -10,11 +10,11 @@
 </defs>
 <rect width="512" height="512" fill="#ebe2d5"/>
 <rect width="512" height="512" filter="url(#paper)"/>
-<g id="art" transform="translate(-31.3 10.6)">
+<g id="art" transform="translate(-41.3 20.6)">
  <g filter="url(#drop)">
   <!-- cord from bow to tag -->
   <!-- cord: looped through the bow, tied in a knot, down to the tag's eyelet -->
-  <path d="M379 222 C 370 204, 380 186, 398 184" fill="none" stroke="#4a2228" stroke-width="7" stroke-linecap="round"/>
+  <path d="M366 175 C 370 196, 377 214, 386 229" fill="none" stroke="#4a2228" stroke-width="7" stroke-linecap="round"/>
   <!-- leather tag -->
   <g transform="translate(248 -50) rotate(8 150 384)">
    <path d="M118 334 h64 a10 10 0 0 1 10 10 v86 l-42 26 l-42 -26 v-86 a10 10 0 0 1 10 -10z" fill="url(#leather)" filter="url(#emboss)"/>
@@ -59,8 +59,9 @@
    <circle cx="256" cy="372" r="11" fill="url(#brassS)" stroke="#6f4a1b" stroke-width="2.5"/>
   </g>
   <!-- front of the loop over the ring, and the knot -->
-  <path d="M384 192 C 398 190, 406 208, 395 228" fill="none" stroke="#5a2a30" stroke-width="7" stroke-linecap="round"/>
-  <path d="M384 192 C 398 190, 406 208, 395 228" fill="none" stroke="#a5636a" stroke-width="2" stroke-dasharray="4 5" stroke-linecap="round"/>
+  <ellipse cx="366" cy="173" rx="7" ry="6" fill="#2a1014" opacity=".55"/>
+  <path d="M366 174 C 384 176, 398 200, 395 228" fill="none" stroke="#5a2a30" stroke-width="7" stroke-linecap="round"/>
+  <path d="M370 175 C 385 178, 397 202, 395 226" fill="none" stroke="#a5636a" stroke-width="2" stroke-dasharray="4 5" stroke-linecap="round"/>
   <path d="M379 222 C 382 228, 387 231, 392 230" fill="none" stroke="#5a2a30" stroke-width="7" stroke-linecap="round"/>
   <ellipse cx="393" cy="233" rx="10" ry="8.5" fill="#5a2a30"/>
   <path d="M385 231 q8 -5 16 0 M385 236 q8 5 16 0" fill="none" stroke="#a5636a" stroke-width="1.8" stroke-linecap="round"/>
