@@ -317,14 +317,51 @@ function bistro(x, z, r) { const g = group(scene, x, 0, z, r), W = '#4d3d3a'; g.
 bistro(3.05, 3.05, PI); bistro(3.8, 2.15, -PI / 2);
 /* walnut bookshelf speakers on the desk (built with the desk); tap either to play */
 
+
+// ?look=brutal: a pared-back draft. The clutter goes; a few big, heavy things stay: a marble table on wrought-iron
+// trestles with a plaster putto, an iron candelabra and a stone mortar; a stone plinth with a sphere; a tall stone jar.
+const LOOK = new URLSearchParams(location.search).get('look');
+if (LOOK === 'brutal') {
+  const near = (o, x, z, e = .12) => Math.abs(o.position.x - x) < e && Math.abs(o.position.z - z) < e;
+  const drop = test => scene.children.filter(o => o.isGroup && !o.userData.go && o !== shell && test(o)).forEach(o => scene.remove(o));
+  drop(o => o === rug || o === urn || o === lamp || near(o, -2.45, .6) || near(o, -2.45, 2.5) || near(o, -2.45, 1.55) || near(o, -.95, 3.3) || near(o, 3.05, 2.3) || near(o, 3.05, 3.05) || near(o, 3.8, 2.15) || (o.position.x < -4.3 && o.position.y > 2.4 && o.position.z < 0));
+  clock.parent?.remove(clock); F.stationery.g.traverse(o => { if (o.userData.deck) o.visible = false; });
+  const MARBLE = '#d7d0c8', IRON = '#38312f', PLAST = '#e4ded3', STONE = '#b9b1a5';
+  // the table
+  const t = group(scene, .9, 0, 1.05);
+  put(t, rbox(2.7, .09, 1.25, .025), MARBLE, 0, .9, 0, {tex: KIND.marble});
+  for (const sx of [-1, 1]) { const x = sx * 1.08;
+    for (const sz of [-1, 1]) put(t, rod([[x, .86, sz * .42], [x, .66, sz * .3], [x, .42, sz * .3], [x, .22, sz * .44], [x, .06, sz * .58], [x - sx * .04, .015, sz * .64]], .022, .02, 24), IRON);
+    put(t, rod([[x, .62, -.3], [x, .52, -.16], [x, .58, 0], [x, .52, .16], [x, .62, .3]], .014, .014, 16), IRON);
+    for (const sz of [-1, 1]) put(t, rod([[x, .42, sz * .3], [x, .34, sz * .18], [x, .4, sz * .08], [x, .47, sz * .14], [x, .44, sz * .22]], .011, .01, 14), IRON);
+    put(t, cyl(.04, .04, .03, 16), IRON, x, .58, 0, {r: [0, 0, PI / 2]}); }
+  put(t, rod([[-1.08, .34, 0], [-.5, .3, 0], [0, .33, 0], [.5, .3, 0], [1.08, .34, 0]], .016, .016, 20), IRON);
+  // a plaster putto, half turned
+  const pu = group(t, .62, .945, .05, -.5); put(pu, cyl(.12, .14, .06, 28), PLAST, 0, .03, 0);
+  put(pu, lathe([.075, 0, .1, .06, .11, .16, .095, .26, .07, .33, .05, .36], 22), PLAST, 0, .06, 0); put(pu, ball(.085), PLAST, 0, .5, .01);
+  for (const s of [-1, 1]) { put(pu, pill(.026, .14), PLAST, s * .1, .32, .02, {r: [.3, 0, s * .5]}); put(pu, pill(.033, .1), PLAST, s * .05, .12, .05, {r: [-.4, 0, 0]}); }
+  put(pu, rod([[-.1, .36, -.05], [-.02, .3, -.09], [.08, .22, -.07], [.12, .14, -.02]], .03, .015, 12), PLAST);
+  // an iron candelabra with three amber candles
+  const cd = group(t, -.55, .945, -.12); put(cd, lathe([.11, 0, .1, .02, .03, .05, .02, .12], 22), IRON); put(cd, cyl(.016, .016, .55, 10), IRON, 0, .38, 0);
+  for (const s of [-1, 1]) put(cd, rod([[0, .5, 0], [s * .08, .47, 0], [s * .17, .53, 0], [s * .19, .64, 0]], .012, .012, 12), IRON);
+  for (const x of [-.19, 0, .19]) { const y = x ? .64 : .66; put(cd, cyl(.035, .025, .04, 16), IRON, x, y + .02, 0); taper(cd, x, y + .04, 0, .22, .022, '#c99a5b'); }
+  // a stone mortar with two lugs
+  const mo = group(t, -1.0, .945, .3); put(mo, lathe([.08, 0, .17, .04, .21, .14, .2, .2, .17, .2, .16, .06, .0, .06], 32), '#e9e5dd', 0, 0, 0, {tex: KIND.marble}); for (const s of [-1, 1]) put(mo, rbox(.06, .05, .09, .015), '#e9e5dd', s * .22, .14, 0);
+  // a stone plinth and a sphere where the armchairs were
+  const pl = group(scene, -2.45, 0, 1.55); put(pl, box(.62, 1.05, .62), STONE, 0, .525, 0, {tex: KIND.plaster}); put(pl, box(.7, .05, .7), STONE, 0, 1.075, 0, {tex: KIND.plaster}); put(pl, ball(.32), '#d9d4cb', 0, 1.42, 0, {tex: KIND.marble});
+  // a tall stone jar
+  const jar = group(scene, 4.15, 0, 1.4); put(jar, lathe([.16, 0, .28, .12, .36, .45, .34, .8, .22, 1.02, .16, 1.08, .19, 1.14], 32), '#a59a8c', 0, 0, 0, {tex: KIND.ceramic});
+}
+
 bake(scene);
 const cityRoot = makeCity(scene), life = makeLife(scene, cityRoot.userData.streets); const fall = makeFall(scene), sky = makeSky($('sky')); scene.fog = new THREE.Fog('#c9c6c2', 40, 120); const nightTint = new THREE.Color('#4f587a'), greyTint = new THREE.Color('#9a9aa0');
 // things on the floor the cat walks around: x, z, radius
 let loaded = false;
 const SOLID = [[-3.35, 3.85, .6], [-.35, -3.0, .85], [1.2, -3.0, .8], [1.75, -3.45, .8], [3.7, -3.9, 1.1], [4.48, -2.3, .35], [-2.8, -.82, 1.05], [-3.3, -.27, .9], [-.95, 3.3, .3], [-3.9, 1.55, .55], [-2.45, .6, .62], [-2.45, 2.5, .62], [-2.45, 1.55, .5], [-3.0, -3.9, 1.3], [-4.0, 2.9, .35], [3.05, 2.3, .55], [3.05, 3.05, .3], [3.8, 2.15, .3]];
+if (LOOK === 'brutal') { const gone = [[-2.45, .6], [-2.45, 2.5], [-.95, 3.3], [-4.0, 2.9], [4.48, -2.3], [3.05, 2.3], [3.05, 3.05], [3.8, 2.15]]; for (let k = SOLID.length - 1; k >= 0; k--) if (gone.some(([x, z]) => Math.hypot(SOLID[k][0] - x, SOLID[k][1] - z) < .05)) SOLID.splice(k, 1); SOLID.push([-.15, 1.05, .75], [.9, 1.05, .75], [1.95, 1.05, .75], [4.15, 1.4, .45]); }
 // places a cat can jump up and sit: found by dropping a ray onto the real surface, so paws land exactly on it
 const PLATS = (() => { const rc = new THREE.Raycaster(), out = []; scene.updateMatrixWorld(true);
-  for (const [x, z, r, obj] of [[1.75, -3.35, .34, F.etc.g], [-2.45, .66, .2], [-2.45, 2.44, .2], [3.05, 3.05, .15], [3.8, 2.15, .15]]) {
+  for (const [x, z, r, obj] of LOOK === 'brutal' ? [[1.75, -3.35, .34, F.etc.g], [.95, 1.25, .25], [1.95, .85, .22]] : [[1.75, -3.35, .34, F.etc.g], [-2.45, .66, .2], [-2.45, 2.44, .2], [3.05, 3.05, .15], [3.8, 2.15, .15]]) {
     rc.set(new THREE.Vector3(x, 3.2, z), new THREE.Vector3(0, -1, 0)); const h = rc.intersectObjects(scene.children.filter(o => o !== cityRoot && o.isGroup && !o.userData.floor && o !== shell), true).find(h => h.object.isMesh && h.object.material !== ink && h.point.y > .2 && h.point.y < 1.6);
     if (h) out.push({x, z, y: h.point.y + .01, r}); }
   return out; })();
