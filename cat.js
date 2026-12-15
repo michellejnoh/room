@@ -51,8 +51,63 @@ function skin(names) { // turn the flesh into a single mesh
 }
 
 let GEO = null; // the body is grown once; every cat shares its shape and paints its own coat
-// the coat is plain painted colour, no fur texture
-function furMat() { return toon({vertexColors: true}); }
+// the coat is plain painted colour, no fur texture. A patterned coat is drawn per pixel from the cat's rest
+// shape, so the edge between two colours is one clean line wherever the body bends.
+// Placement follows the textbook markings:
+//  tuxedo (1): black jacket; white inverted-V blaze down to the muzzle and chin, white bib, belly stripe, four white paws
+//  mackerel tabby (2): 'M' on the forehead, lines from the eye corners over the cheeks, a dark line down the spine with
+//    narrow stripes branching down the sides like a fish skeleton, bracelets on the legs, an evenly ringed tail, paler chin and belly
+//  calico (3): white underparts, legs, chest and muzzle; large, separate patches of orange and black on back, head and tail
+const PAT = `
+float G(float v, float k) { return mix(-1., v, k); } // a region test: v inside the mask, far outside elsewhere
+vec3 coat(vec3 p) {
+  vec3 hc = p - vec3(0., .665, .42); float hd = length(hc / vec3(1.15, 1., 1.)) - .27;
+  float onHead = step(hd, 0.) * step(.2, p.z), body = 1. - onHead;
+  float tu = clamp(length(p.yz - vec2(.46, -.4)) / .6, 0., 1.), /* how far along the tail, following its curve */ onTail = step(p.z, -.42) * step(.4, p.y);
+  float leg = step(p.y, .185) * (1. - onTail), trunk = body * (1. - onTail) * (1. - leg);
+  float fx = abs(p.x), fy = p.y;
+#if PAT == 1
+  vec3 W = vec3(.95, .935, .91), K = vec3(.055, .05, .058);
+  float m = G(min(.705 - fx * 1.45 - fy, p.z - .5), onHead);                     // inverted-V blaze down to the muzzle
+  m = max(m, G(min(.52 - fy, p.z - .25), onHead));                              // chin and throat
+  m = max(m, G(min(min(.56 - fy, .1 + (.56 - fy) * .55 - fx), p.z - .1), trunk)); // bib
+  m = max(m, G(min(min(.255 - fy, .085 - fx), p.z + .1), trunk));               // belly stripe, stopping short of the hind legs
+  m = max(m, G(p.z > 0. ? 1. : .15 - fy, leg));                                  // white forelegs under the bib, white socks behind
+  float e = fwidth(m) * .8 + 1e-4; return mix(K, W, smoothstep(-e, e, m));
+#elif PAT == 2
+  vec3 O = vec3(.86, .56, .3), D = vec3(.5, .23, .1), Cr = vec3(.96, .89, .78);
+  float pale = max(G(.265 + .012 * sin(p.z * 22.) - fy, trunk), G(min(.628 - fy, p.z - .5), onHead));
+  pale = max(pale, G(.5 - fy, onHead));
+  float ln = G(min(.032 - fx, fy - .5), trunk * step(p.z, .3));                  // the line down the spine
+  float s = fract((p.z + (.66 - fy) * .3) / .088) - .5, sw = .21 * smoothstep(.27, .5, fy);
+  ln = max(ln, G((sw - abs(s)) * .088, trunk * step(p.z, .3)));                  // stripes branching down the sides
+  float nk = fract((fy - .3) / .07) - .5; ln = max(ln, G(.016 - abs(nk) * .07, trunk * step(.3, p.z) * step(fy, .44))); // necklaces
+  float br = fract(fy / .058) - .5; ln = max(ln, G(.017 - abs(br) * .058, leg * step(.075, fy)));  // bracelets
+  float tr = fract(tu / .16) - .5; ln = max(ln, G(max(.05 - abs(tr) * .16, tu - .86), onTail));  // tail rings, dark tip
+  float mk = max(.011 - abs(fx - .075), fx < .075 ? .011 - abs(fy - .84 + (.075 - fx) * 1.1) : -1.); // | \/ |
+  ln = max(ln, G(min(mk, min(fy - .73, .84 - fy)), onHead * step(.48, p.z)));     // the M on the forehead
+  ln = max(ln, G(min(max(.012 - fx, .011 - abs(fx - .06)), fy - .8), onHead * step(p.z, .5))); // lines back over the crown
+  float ck = min(abs(fy - .66 + (fx - .17) * .35), abs(fy - .6 + (fx - .17) * .25));
+  ln = max(ln, G(min(.011 - ck, fx - .17), onHead * step(.3, p.z)));              // from the eye corners over the cheeks
+  float e1 = fwidth(ln) * .8 + 1e-4, e2 = fwidth(pale) * .8 + 1e-4, L = smoothstep(-e1, e1, ln);
+  return mix(mix(O, D, L), Cr, smoothstep(-e2, e2, pale) * (1. - L * .7));
+#else
+  vec3 W = vec3(.96, .945, .92), Or = vec3(.82, .46, .2), Bk = vec3(.06, .055, .06);
+  float wav = .06 * sin(p.x * 31. + p.z * 17.) + .05 * sin(fy * 27. - p.z * 23.), top = step(.36, fy);
+  float o1 = 1. - length((p - vec3(.14, .6, -.14)) / vec3(.27, .27, .27)) + wav, b1 = 1. - length((p - vec3(-.16, .6, .13)) / vec3(.25, .25, .2)) + wav, b2 = 1. - length((p - vec3(-.06, .63, -.38)) / vec3(.2, .17, .14)) + wav;
+  float bl = .035 + (.9 - fy) * .2 - fx, muz = .63 - fy, open = -max(bl, muz);   // white blaze and muzzle stay open
+  float O = max(G(o1, trunk * top), G(min(min(p.x, fy - .66), open) * 6., onHead));
+  O = max(O, G(.62 - tu, onTail));
+  float B = max(G(max(b1, b2), trunk * top), G(min(min(-p.x, fy - .68), open) * 6., onHead));
+  B = max(B, G((tu - .62) * 3., onTail));
+  float eo = fwidth(O) * .8 + 1e-4, eb = fwidth(B) * .8 + 1e-4;
+  return mix(mix(W, Or, smoothstep(-eo, eo, O)), Bk, smoothstep(-eb, eb, B));
+#endif
+}`;
+function furMat(pat) { if (!pat) return toon({vertexColors: true}); const m = toon({vertexColors: true}); m.defines = {PAT: pat}; m.onBeforeCompile = sh => {
+  sh.vertexShader = 'varying vec3 vRest;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vRest = position;');
+  sh.fragmentShader = 'varying vec3 vRest;\n' + PAT + '\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = coat(vRest);');
+}; m.customProgramCacheKey = () => 'coat' + pat; return m; }
 // the outline stays a smooth, even line; the fur lives in the painting inside it
 const furInk = ink;
 export function makeCat(scene, calm, solid = [], o = {}) { const PL = o.plats || [];
@@ -60,7 +115,7 @@ export function makeCat(scene, calm, solid = [], o = {}) { const PL = o.plats ||
   for (const n of names) { const [p, x, y, z] = J[n], b = B[n] = new THREE.Bone(), q = p ? at(p) : [0, 0, 0]; b.position.set(x - q[0], y - q[1], z - q[2]); (p ? B[p] : root).add(b); }
   root.updateMatrixWorld(true); const bones = new THREE.Skeleton(names.map(n => B[n])), geo = (GEO ||= skin(names)).clone();
   if (o.coat) { const p = geo.attributes.position, col = geo.attributes.color.clone(), cc = new THREE.Color(); for (let i = 0; i < p.count; i++) { cc.set(o.coat(p.getX(i), p.getY(i), p.getZ(i))); col.setXYZ(i, cc.r, cc.g, cc.b); } geo.setAttribute('color', col); }
-  for (const m of [furMat(), furInk]) { const s = new THREE.SkinnedMesh(geo, m); s.bind(bones, new THREE.Matrix4()); s.frustumCulled = false; s.raycast = () => {}; s.castShadow = m !== furInk; s.receiveShadow = m !== furInk; root.add(s); }
+  for (const m of [furMat(o.pattern), furInk]) { const s = new THREE.SkinnedMesh(geo, m); s.bind(bones, new THREE.Matrix4()); s.frustumCulled = false; s.raycast = () => {}; s.castShadow = m !== furInk; s.receiveShadow = m !== furInk; root.add(s); }
   // face
   const H = at('head'), front = (x, y) => { let z = .9; while (body(x, y, z) > 0 && z > .3) z -= .002; return z; }, dab = (x, y, r, c, sx = 1, sy = 1, dz = 0) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), new THREE.MeshBasicMaterial({color: c})); m.position.set(x, y - H[1], front(x, y) - H[2] + dz); m.scale.set(sx, sy, .4); m.raycast = () => {}; B.head.add(m); return m; };
   const eyes = [-1, 1].map(s => dab(s * .112, .675, .031, o.eye || '#2f2829', 1, 1.1)); const eyeY = 1.1;
