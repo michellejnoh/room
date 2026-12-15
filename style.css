@@ -68,3 +68,7 @@ canvas{animation:fade 1s ease-out}
 #acct{margin:14px 0 4px;padding-top:12px;border-top:1px solid #d6cdc4;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 #acct p{margin:0;font-size:15px;opacity:.8;overflow-wrap:anywhere}
 #acctBtn{background:#ddd5cc;min-height:36px}
+/* labels float as plain words in the room: no pill behind them, just a soft shadow so they read on any colour */
+#tags button,#names button,#back{background:none;border:0;box-shadow:none;color:#f6f1ea;text-shadow:0 0 3px #2a2023,0 0 8px #2a2023cc,0 1px 2px #2a2023}
+#tags button:hover,#names button:hover,#back:hover,#tags .on,#tags button:active,#names button:active,#back:active{background:none;color:#fff;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+#names button{font-size:14px}

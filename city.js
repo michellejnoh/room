@@ -19,13 +19,13 @@ const lit = []; const stoneTex = canvas(BW * NB, BH * NF, (x, w, h) => {
       { const gr = x.createLinearGradient(0, top, 0, top + wh); gr.addColorStop(0, '#8f909b'); gr.addColorStop(.35, '#5d5962'); gr.addColorStop(1, '#46424a'); x.fillStyle = gr; x.beginPath(); x.roundRect(a - ww / 2, top, ww, wh, [8, 8, 0, 0]); x.fill();
         const r = Math.random(), L = a - ww / 2; x.save(); x.beginPath(); x.roundRect(L, top, ww, wh, [8, 8, 0, 0]); x.clip();
         if (r < .4) { x.globalAlpha = .35; x.fillStyle = '#efe9e2'; x.fillRect(L, top, ww, wh); x.globalAlpha = .5; x.strokeStyle = '#ffffff'; x.lineWidth = 1; for (let k = 4; k < ww; k += 6) { x.beginPath(); x.moveTo(L + k, top); x.lineTo(L + k + Math.sin(k) * 2, top + wh); x.stroke(); } }
-        else if (r < .75) { x.globalAlpha = .85; x.fillStyle = ['#8a5a55', '#6d7a6a', '#c9b79a', '#6a6f86', '#b98f86'][Math.floor(Math.random() * 5)]; x.beginPath(); x.moveTo(L, top); x.lineTo(L + ww * .28, top); x.quadraticCurveTo(L + ww * .12, top + wh * .6, L + ww * .2, top + wh); x.lineTo(L, top + wh); x.fill(); x.beginPath(); x.moveTo(L + ww, top); x.lineTo(L + ww * .72, top); x.quadraticCurveTo(L + ww * .88, top + wh * .6, L + ww * .8, top + wh); x.lineTo(L + ww, top + wh); x.fill(); }
+        else if (r < .75) { x.globalAlpha = .85; x.fillStyle = ['#85504a', '#6d7a6a', '#c9b79a', '#6a6f86', '#b98f86'][Math.floor(Math.random() * 5)]; x.beginPath(); x.moveTo(L, top); x.lineTo(L + ww * .28, top); x.quadraticCurveTo(L + ww * .12, top + wh * .6, L + ww * .2, top + wh); x.lineTo(L, top + wh); x.fill(); x.beginPath(); x.moveTo(L + ww, top); x.lineTo(L + ww * .72, top); x.quadraticCurveTo(L + ww * .88, top + wh * .6, L + ww * .8, top + wh); x.lineTo(L + ww, top + wh); x.fill(); }
         x.restore(); x.globalAlpha = 1; }
       lit.push([a - ww / 2, top, ww, wh, i, f]);
       x.fillStyle = '#ece8e4'; x.fillRect(a - 2, top, 4, wh); x.fillRect(a - ww / 2, top + 44, ww, 3);
       x.strokeStyle = '#2f2a2b'; x.lineWidth = 3; const ry = top + wh - 34; x.strokeRect(a - ww / 2 - 8, ry, ww + 16, 38); x.lineWidth = 2; for (let k = -ww / 2; k < ww / 2 + 8; k += 9) { x.beginPath(); x.moveTo(a + k, ry); x.lineTo(a + k, ry + 38); x.stroke(); } x.beginPath(); x.ellipse(a, ry + 19, 9, 12, 0, 0, 7); x.stroke();
       // geraniums on some sills
-      if (Math.random() < .22) { x.fillStyle = '#5f6b4f'; x.fillRect(a - ww / 2 - 6, ry - 6, ww + 12, 8); for (let k = 0; k < 9; k++) { x.fillStyle = ['#b2473f', '#c9656b', '#e8ded4', '#5f6b4f', '#71805c'][Math.floor(Math.random() * 5)]; x.beginPath(); x.arc(a - ww / 2 - 2 + k * (ww + 4) / 8, ry - 8 + Math.random() * 4, 4 + Math.random() * 3, 0, 7); x.fill(); } } } }
+      if (Math.random() < .22) { x.fillStyle = '#5f6b4f'; x.fillRect(a - ww / 2 - 6, ry - 6, ww + 12, 8); for (let k = 0; k < 9; k++) { x.fillStyle = ['#b03930', '#c9656b', '#e8ded4', '#5f6b4f', '#71805c'][Math.floor(Math.random() * 5)]; x.beginPath(); x.arc(a - ww / 2 - 2 + k * (ww + 4) / 8, ry - 8 + Math.random() * 4, 4 + Math.random() * 3, 0, 7); x.fill(); } } } }
   x.fillStyle = '#00000010'; for (let i = 0; i < 160; i++) { const u = Math.random() * w; x.fillRect(u, Math.random() * h, 2 + Math.random() * 3, 60 + Math.random() * 160); }
 });
 // lit windows differ from house to house: how many are on, and what colour the lamps are
@@ -96,7 +96,7 @@ function building(root, x, z, w, d, top, k, o = {}) {
 }
 
 const POTS = [];
-const AWN = ['#5e6b5d', '#8c3f3b', '#3f4a62', '#b0874d', '#6b4a5a'];
+const AWN = ['#5e6b5d', '#8a342f', '#37445e', '#b0874d', '#6b4a5a'];
 // our own facade, built for real: recessed windows, carved surrounds, balconies
 // our own lit windows get the same room-behind-the-glass light, tinted by each lamp
 const roomLight = [0, 1, 2].map(v => { const t = canvas(64, 160, (x, w, h) => { x.fillStyle = '#000'; x.fillRect(0, 0, w, h); const cx = w * (.35 + v * .15), cy = h * (.3 + v * .05), g = x.createRadialGradient(cx, cy, 2, cx, cy, h * .85); g.addColorStop(0, '#ffffff'); g.addColorStop(.2, '#d9d0c4'); g.addColorStop(1, '#241c18'); x.fillStyle = g; x.fillRect(0, 0, w, h);
@@ -202,12 +202,19 @@ export function makeCity(scene) {
   // zebra crossings at our corner, and a Morris column on the pavement
   { // stripes run with the traffic and step across the road
     const zz = (x, z, along, road) => { const n = Math.floor(road / .8 / 2); for (let k = -n; k <= n; k++) put(walks, along === 'z' ? bx(.42, .02, 2.2) : bx(2.2, .02, .42), '#e6e1da', x + (along === 'z' ? k * .8 : 0), GROUND + .01, z + (along === 'z' ? 0 : k * .8), {cast: false}); };
-    const ex = X.s[OX][1], sz = Z.s[OZ][1]; zz(ex + X.w[OX] / 2, sz - 2.6, 'z', X.w[OX] - 2.8); zz(ex - 2.6, sz + Z.w[OZ] / 2, 'x', Z.w[OZ] - 5.2); zz(ex + X.w[OX] / 2, Z.s[OZ][0] + 2.6, 'z', X.w[OX] - 2.8);
-    const mc = new THREE.Group(); mc.position.set(ex + 1.2, GROUND, sz + 1.6); walks.add(mc); put(mc, cyl(.55, .6, .3, 20), '#3f5244', 0, .3, 0); put(mc, cyl(.5, .5, 2.6, 20), '#e4d8c4', 0, 1.75, 0); for (let k = 0; k < 6; k++) put(mc, rbox(.36, .9 + (k % 3) * .3, .02, .01), ['#9a5a52', '#5d6f7d', '#c7a45a'][k % 3], cos(k) * .5, 1.75, sin(k) * .5, {r: [0, -k + PI / 2, 0], bare: 1}); put(mc, cyl(.58, .5, .18, 20), '#3f5244', 0, 3.1, 0); put(mc, lathe([.56, 0, .45, .3, .12, .55, .04, .8], 20), '#3f5244', 0, 3.2, 0); }
+    const ex = X.s[OX][1], sz = Z.s[OZ][1]; const pv = w => w >= 8 ? 2.6 : 1.4;
+    // a zebra on every arm of every crossing in sight
+    for (let i = 0; i < X.w.length; i++) for (let j = 0; j < Z.w.length; j++) { const xa = X.s[i][1], xb = X.s[i + 1][0], za = Z.s[j][1], zb = Z.s[j + 1][0], cx = (xa + xb) / 2, cz = (za + zb) / 2; if (Math.hypot(cx, cz) > 80) continue;
+      const rx = xb - xa - 2 * pv(X.w[i]), rz = zb - za - 2 * pv(Z.w[j]); zz(cx, za - 1.5, 'z', rx); zz(cx, zb + 1.5, 'z', rx); zz(xa - 1.5, cz, 'x', rz); zz(xb + 1.5, cz, 'x', rz); }
+    const mc = new THREE.Group(); mc.position.set(ex + 1.2, GROUND, sz + 1.6); walks.add(mc); put(mc, cyl(.55, .6, .3, 20), '#3f5244', 0, .3, 0); put(mc, cyl(.5, .5, 2.6, 20), '#e4d8c4', 0, 1.75, 0); for (let k = 0; k < 6; k++) put(mc, rbox(.36, .9 + (k % 3) * .3, .02, .01), ['#964e46', '#546877', '#c7a45a'][k % 3], cos(k) * .5, 1.75, sin(k) * .5, {r: [0, -k + PI / 2, 0], bare: 1}); put(mc, cyl(.58, .5, .18, 20), '#3f5244', 0, 3.1, 0); put(mc, lathe([.56, 0, .45, .3, .12, .55, .04, .8], 20), '#3f5244', 0, 3.2, 0); }
   const lump = [0, 1, 2].map(v => { const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position, q = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { q.fromBufferAttribute(p, i); const n = 1 + .18 * sin(q.x * 4 + v) * cos(q.y * 5 - v) + .12 * sin(q.z * 7 + v * 2); p.setXYZ(i, q.x * n, q.y * n * .8, q.z * n); } g.computeVertexNormals(); return g; });
   const trees = [0, 1, 2].map(v => { const g = new THREE.Group(), P = (x, y, z) => [x, y, z]; put(g, rod([P(0, 0, 0), P(.15, 1.6, 0), P(-.1, 3.2, .1)], .32, .2, 8), '#6f6359', 0, 0, 0, {cast: false}); for (let k = 0; k < 4; k++) { const a = k * 1.6 + v, r = 1.2 + rnd() * .6; put(g, rod([P(-.1, 3.1, .1), P(cos(a) * r * .5, 4 + rnd(), sin(a) * r * .5), P(cos(a) * r, 5 + rnd() * .8, sin(a) * r)], .16, .07, 8), '#6f6359', 0, 0, 0, {cast: false}); } for (let k = 0; k < 5; k++) { const a = k * 2.4 + v, r = k ? 1.4 + rnd() * .5 : 0; put(g, lump[(k + v) % 3], ['#6f775f', '#7a826a', '#687058', '#838b72'][k % 4], cos(a) * r, 5.6 + (k ? rnd() * 1.2 : 1.1), sin(a) * r, {s: [1.5 + rnd() * .5, 1.3 + rnd() * .4, 1.5 + rnd() * .5], r: [rnd(), rnd() * 6, rnd()], cast: false}); } bake(g); return g; });
   // plane trees line the boulevards on both pavements; the rues stay bare
-  const avenue = (S, W, ax) => { for (let i = 0; i < W.length; i++) { if (W[i] < 8) continue; const a = S[i][1], b = S[i + 1][0]; for (const s0 of [a + 1.3, b - 1.3]) for (let t = -80; t < 80; t += 6 + rnd() * 1.5) { const [x, z] = ax ? [s0, t] : [t, s0]; if (Math.hypot(x, z) > 80) continue; const tr = trees[floor(rnd() * 3)].clone(); tr.position.set(x, GROUND, z); tr.rotation.y = rnd() * 6; tr.scale.setScalar(.85 + rnd() * .3); root.add(tr); } } };
+  // plane trees on both pavements of the boulevards, a thinner single row along the rues
+  const avenue = (S, W, ax) => { for (let i = 0; i < W.length; i++) { const a = S[i][1], b = S[i + 1][0], wide = W[i] >= 8; for (const s0 of wide ? [a + 1.3, b - 1.3] : [b - .7]) for (let t = -75; t < 75; t += (wide ? 6 : 8) + rnd() * 1.5) { const [x, z] = ax ? [s0, t] : [t, s0]; if (Math.hypot(x, z) > 75) continue;
+      // keep the crossings and their zebras clear
+      if (!(ax ? Z.s : X.s).some(([p, q]) => t > p + 1.5 && t < q - 1.5)) continue;
+      const tr = trees[floor(rnd() * 3)].clone(); tr.position.set(x, GROUND, z); tr.rotation.y = rnd() * 6; tr.scale.setScalar(wide ? .85 + rnd() * .3 : .6 + rnd() * .15); root.add(tr); } } };
   avenue(X.s, X.w, 1); avenue(Z.s, Z.w, 0);
   root.traverse(o => { if (o.isMesh) o.frustumCulled = true; });
   bake(root); root.traverse(o => { if (o.isMesh) o.receiveShadow = false; }); // no shadow-map acne on the stone

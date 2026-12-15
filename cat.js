@@ -75,7 +75,7 @@ export function makeCat(scene, calm, solid = []) {
       K.face -= dt; K.purr -= dt; if (K.mode === 'lie' && K.purr <= 0 && K.taps < 3) K.mode = 'sit';
       let a = atan2(cam.x - root.position.x, cam.z - root.position.z) - root.rotation.y; a = atan2(sin(a), cos(a)); if (abs(a) > .3 && sit + lie < .3) turn = clamp(a * 2.2, -1.6, 1.6); else if (K.mode === 'stand' && K.face > 1) K.mode = 'sit';
       K.gy = clamp(a, -1.1, 1.1); K.gp = K.purr > 0 ? -.2 : -.38; K.wait = max(K.wait, 3);
-    } else if (!calm && K.music && hypot(root.position.x - 1.15, root.position.z - 2.55) > .9 && (K.wait -= dt) < 0) { go(.9 + Math.random() * .5, 2.3 + Math.random() * .4); // dances by the speakers
+    } else if (!calm && K.music && hypot(root.position.x - 1.75, root.position.z - 2.2) > .9 && (K.wait -= dt) < 0) { go(1.5 + Math.random() * .5, 2.0 - 4.4 + Math.random() * .4); // sits in front of the speakers
     } else if (!calm && (K.wait -= dt) < 0) {
       if (K.mode === 'stand') { K.mode = Math.random() < .6 ? 'sit' : 'lie'; K.wait = 7 + Math.random() * 8; } else if (K.mode === 'sit' && Math.random() < .3) { K.mode = 'lie'; K.wait = 14; } else go(Math.random() * 4.6 - 1.8, Math.random() * 4.6 - 1.2);
     }

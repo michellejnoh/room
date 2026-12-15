@@ -5,7 +5,7 @@ import {mergeGeometries} from './vendor/BufferGeometryUtils.js';
 import {RoundedBoxGeometry} from './vendor/RoundedBoxGeometry.js';
 const {sin, cos, PI, abs, floor, random: R} = Math;
 
-const CARS = ['#2b2d33', '#d8d4cc', '#6b7480', '#8c3f3b', '#3f4a62', '#b8b2a8', '#556052', '#1f2024'];
+const CARS = ['#2b2d33', '#d8d4cc', '#6b7480', '#8a342f', '#37445e', '#b8b2a8', '#556052', '#1f2024'];
 
 function inst(geo, mat, n) { const m = new THREE.InstancedMesh(geo, mat, n); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.raycast = () => {}; m.castShadow = false; return m; }
 
