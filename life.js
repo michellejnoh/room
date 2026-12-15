@@ -14,9 +14,9 @@ export function makeLife(scene, {X, Z, OX, OZ, GROUND, pots}) {
   const pave = (W, k) => W[k] === undefined ? 1.6 : W[k] >= 8 ? 2.6 : 1.4;
 
   // ---- cars: one-way traffic in the rues, both ways on the boulevards ----
-  const shell = new RoundedBoxGeometry(1.9, .55, .85, 3, .14); shell.translate(0, .42, 0); const cab = new RoundedBoxGeometry(1.0, .44, .76, 3, .16); cab.translate(-.1, .86, 0); for (const g of [shell, cab]) { g.deleteAttribute('uv'); }
-  const wheels = [[-.6, .38], [.6, .38], [-.6, -.38], [.6, -.38]].map(([x, z]) => new THREE.CylinderGeometry(.2, .2, .12, 10).rotateX(PI / 2).translate(x, .2, z));
-  const carBody = mergeGeometries([shell, cab]), carWheel = mergeGeometries(wheels), glassG = new RoundedBoxGeometry(1.03, .26, .79, 2, .08).translate(-.1, .9, 0);
+  const shell = new RoundedBoxGeometry(1.9, .55, .85, 2, .14); shell.translate(0, .42, 0); const cab = new RoundedBoxGeometry(1.0, .44, .76, 2, .16); cab.translate(-.1, .86, 0); for (const g of [shell, cab]) { g.deleteAttribute('uv'); }
+  const wheels = [[-.6, .38], [.6, .38], [-.6, -.38], [.6, -.38]].map(([x, z]) => new THREE.CylinderGeometry(.2, .2, .12, 8).rotateX(PI / 2).translate(x, .2, z));
+  const carBody = mergeGeometries([shell, cab]), carWheel = mergeGeometries(wheels), glassG = new RoundedBoxGeometry(1.03, .26, .79, 1, .08).translate(-.1, .9, 0);
   const lanes = []; const road = (S, W, k, axis) => { const a = S[k][1] + pave(W, k), b = S[k + 1][0] - pave(W, k), mid = (a + b) / 2; if (W[k] >= 8) { lanes.push({axis, c: mid - .9, dir: 1}, {axis, c: mid + .9, dir: -1}); } else lanes.push({axis, c: mid, dir: R() < .5 ? 1 : -1}); };
   for (let k = 0; k < X.w.length; k++) road(X.s, X.w, k, 'z'); for (let k = 0; k < Z.w.length; k++) road(Z.s, Z.w, k, 'x'); // traffic on every street out to the haze
   const NC = 110, cars = inst(carBody, toon({}), NC), tyres = inst(carWheel, toon({color: '#1d1b1c'}), NC), glass = inst(glassG, toon({color: '#4d5560'}), NC); root.add(cars, tyres, glass);

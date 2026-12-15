@@ -77,8 +77,9 @@ function building(root, x, z, w, d, top, k, o = {}) {
   const g = new THREE.Group(); g.position.set(x, 0, z); (o.into || root).add(g); const H = top - GROUND, m = o.plain ? toon({color: STONE[k % NS]}) : facadeMats[(k % NS) * 4 + Math.floor(Math.random() * 4)];
   const ax = o.ax || (w >= d ? 'x' : 'z'), hip = o.hip || [true, true], L = ax === 'x' ? w : d, D = ax === 'x' ? d : w;
   // overhangs only on fronts and corners: where a neighbour abuts, the cornice stops flush
-  // and on the courtyard side too it stays flush, so the houses round a courtyard never cut into each other
-  const fr = o.front || 0, lip = (e, y, h, c, bare) => { const a0 = hip[0] ? e : 0, a1 = hip[1] ? e : 0, l = L + a0 + a1, off = (a1 - a0) / 2, dd = D + e * (fr ? 1 : 2), doff = fr * e / 2; put(g, ax === 'x' ? bx(l, h, dd) : bx(dd, h, l), c, ax === 'x' ? off : doff, y, ax === 'x' ? doff : off, {cast: false, bare}); };
+  // and on the courtyard side too it stays flush, so the houses round a courtyard never cut into each other;
+  // 'flush' is really a hair short of the wall, so a band's end never shares a plane with the stone it sits on
+  const fr = o.front || 0, IN = .015, lip = (e, y, h, c, bare) => { const a0 = hip[0] ? e : -IN, a1 = hip[1] ? e : -IN, l = L + a0 + a1, off = (a1 - a0) / 2, dd = D + e * (fr ? 1 : 2) - (fr ? IN : 0), doff = fr * (e + IN) / 2; put(g, ax === 'x' ? bx(l, h, dd) : bx(dd, h, l), c, ax === 'x' ? off : doff, y, ax === 'x' ? doff : off, {cast: false, bare}); };
   if (o.tiny) { put(g, block(w, H, d), m, 0, GROUND + H / 2, 0, {cast: false}); const rf = mansard(L, D, 1.4, hip[0] ? D * .19 : 0, hip[1] ? D * .19 : 0); if (ax === 'z') rf.rotateY(PI / 2); put(g, rf, ZINC, 0, top, 0, {cast: false}); return g; }
   if (!o.plain && !o.nolip) for (let j = Math.round((top - GROUND) / FLOOR) - 1; j > Math.round((top - GROUND) / FLOOR) - 5 && j > 0; j--) lip(.1, GROUND + FLOOR * j + .05, .08, '#d6ccc0');
   put(g, block(w, H, d), m, 0, GROUND + H / 2, 0, {cast: false});
@@ -95,7 +96,7 @@ function building(root, x, z, w, d, top, k, o = {}) {
     dm.scale.setScalar(s); g.add(dm); put(dm, bx(.5, .6, .5), STONE[k % NS], 0, 0, 0, {cast: false}); put(dm, dormRoof, ZINC, 0, .38, 0, {cast: false}); put(dm, rbox(.26, .38, .02, .01), '#58545b', 0, -.03, .26, {bare: 1, cast: false}); } }
   // chimney stacks ride the party walls; a corner house keeps one on its ridge
   // the stack sits just inside the gable so its face never shares a plane with the roof end
-  const stack = (along0, len) => { const along = along0 - Math.sign(along0) * .03; POTS.push([x + (ax === 'x' ? along : 0), top + rh + 1.3, z + (ax === 'x' ? 0 : along)]); const sw = Math.min(D * .42, 2.4), sh = rh * .55 + .9, c0 = STONE[(k + 2) % NS], y = top + .12 + rh - sh / 2 + .9; if (ax === 'x') put(g, bx(.5, sh, sw), c0, along, y, 0, {cast: false}); else put(g, bx(sw, sh, .5), c0, 0, y, along, {cast: false});
+  const stack = (along0, len) => { const along = along0 - Math.sign(along0) * .03, sw0 = Math.min(D * .42, 2.4) / 2 + .12; STACKS.push(ax === 'x' ? [x + along - .37, x + along + .37, z - sw0, z + sw0] : [x - sw0, x + sw0, z + along - .37, z + along + .37]); POTS.push([x + (ax === 'x' ? along : 0), top + rh + 1.3, z + (ax === 'x' ? 0 : along)]); const sw = Math.min(D * .42, 2.4), sh = rh * .55 + .9, c0 = STONE[(k + 2) % NS], y = top + .12 + rh - sh / 2 + .9; if (ax === 'x') put(g, bx(.5, sh, sw), c0, along, y, 0, {cast: false}); else put(g, bx(sw, sh, .5), c0, 0, y, along, {cast: false});
     const n = Math.max(2, floor(sw / .3)); for (let j = 0; j < n; j++) { const v = -sw / 2 + .2 + j * (sw - .4) / (n - 1); put(g, cyl(.06, .075, .3, 10), POT, ax === 'x' ? along : v, top + rh + 1.17, ax === 'x' ? v : along, {cast: false}); } };
   const st = o.stack || [true, true]; if (!hip[0] && st[0]) stack(-L / 2 + .25); if (!hip[1] && st[1]) stack(L / 2 - .25); if (hip[0] && hip[1] && (o.chim ?? 1)) stack(0);
   return g;
@@ -103,6 +104,9 @@ function building(root, x, z, w, d, top, k, o = {}) {
 
 const POTS = [], HOUSES = [];
 // the height of the roof surface at a point, for cats walking over the city; null over a street or courtyard
+// chimney stacks, so a cat on the roofs walks round them instead of through them
+const STACKS = [];
+export const stackAt = (x, z) => STACKS.some(s => x > s[0] && x < s[1] && z > s[2] && z < s[3]);
 export function roofY(x, z) { let best = null; for (const h of HOUSES) { if (x < h.x0 || x > h.x1 || z < h.z0 || z > h.z1) continue;
   const across = h.ax === 'x' ? Math.min(z - h.z0, h.z1 - z) : Math.min(x - h.x0, h.x1 - x), along = h.ax === 'x' ? [x - h.x0, h.x1 - x] : [z - h.z0, h.z1 - z];
   let k = Math.min(1, across / h.run); if (h.hip[0]) k = Math.min(k, along[0] / h.run); if (h.hip[1]) k = Math.min(k, along[1] / h.run);

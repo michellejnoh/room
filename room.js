@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {WX, TEX, KIND, put, soft, box, rbox, cyl, ball, dot, pill, ring, cut, rod, lathe, plate, ink, toon, bake, build, kindOf, HANG} from './models.js';
 import {makeCat, chain} from './cat.js';
 import {makeSky, makeFall} from './sky.js';
-import {makeCity, facadeMats, roofY} from './city.js';
+import {makeCity, facadeMats, roofY, stackAt} from './city.js';
 import {makeLife} from './life.js';
 import {makeStrays} from './strays.js';
 import {makeSync, syncReady} from './sync.js';
@@ -30,7 +30,7 @@ let R; try { R = new THREE.WebGLRenderer({canvas: $('room'), antialias: true, al
 R.shadowMap.enabled = true; R.shadowMap.autoUpdate = false; R.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 1, 520);
 const hemi = new THREE.HemisphereLight('#ffffff', '#cfc4ba', 2.1), sun = new THREE.DirectionalLight('#fff4e6', 1.2), lampLight = new THREE.PointLight('#ffcf96', 0, 14, 1.4);
-sun.position.set(6, 10, 7); sun.target.position.set(.12, 0, .12); const sunDir = new THREE.Vector3(.5, .7, .5), sunGoal = new THREE.Vector3(); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, {left: -8, right: 8, top: 8, bottom: -8, far: 30}); sun.shadow.normalBias = .03; sun.shadow.radius = 5;
+sun.position.set(6, 10, 7); sun.target.position.set(.12, 0, .12); const sunDir = new THREE.Vector3(.5, .7, .5), sunGoal = new THREE.Vector3(); sun.castShadow = true; sun.shadow.mapSize.setScalar(matchMedia('(pointer: coarse)').matches ? 1024 : 2048); Object.assign(sun.shadow.camera, {left: -8, right: 8, top: 8, bottom: -8, far: 30}); sun.shadow.normalBias = .03; sun.shadow.radius = 5;
 scene.add(hemi, sun, sun.target, lampLight);
 const group = (p, x = 0, y = 0, z = 0, ry = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; p.add(g); return g; };
 const C = {w1: '#66504c', w2: '#554340', w3: '#79625c', ivory: '#d0c7bc', rose: '#a08486', wine: '#67393f', moss: '#747a66', plum: '#645a69', iron: '#38312f', brass: '#97866a', brass2: '#82745b'};
@@ -292,7 +292,7 @@ const PLATS = (() => { const rc = new THREE.Raycaster(), out = []; scene.updateM
   return out; })();
 const pet = makeCat(scene, calm, SOLID, {eye: '#141112', plats: PLATS}), walk = pet.walk; let spin = 0, play = !calm;
 // street cats visit over the roofs; they land on the armoire or the dresser on the way down
-const topOf = o => new THREE.Box3().setFromObject(o, true).max.y, strays = makeStrays(scene, calm, pet, SOLID, {armoire: {y: topOf(F.clothes.g) + .02, z: -3.95}, buffet: {y: topOf(F.food.g) + .02, z: -4.12}}, roofY);
+const topOf = o => new THREE.Box3().setFromObject(o, true).max.y, strays = makeStrays(scene, calm, pet, SOLID, {armoire: {y: topOf(F.clothes.g) + .02, z: -3.95}, buffet: {y: topOf(F.food.g) + .02, z: -4.12}}, roofY, stackAt);
 let gust = 0, nextGust = 2; const fc = [new THREE.Color('#c9b48c'), new THREE.Color('#ffd89a')];
 function alive(dt, t) { // breeze, cloth, stems, candles
   if ((nextGust -= dt) < 0) { nextGust = 5 + Math.random() * 6; gust = calm ? 0 : 1; } gust *= exp(-dt * .9); const air = calm ? 0 : sin(t * .7) * .35 + gust * .9;
@@ -319,12 +319,12 @@ function layout() {
         const b = document.createElement('button'); b.onclick = () => pick(it.id); $('names').append(b);
         o = {it, f, g, m, b, hit, sig, age: 0, seed: Math.random() * 9, sel: 0}; objs.set(it.id, o);
       }
-      o.it = it; o.b.textContent = it.name; o.slot = slots[n];
+      o.it = it; o.b.textContent = it.name; o.b._w = 0; o.slot = slots[n];
     });
   }
   for (const [id, o] of objs) if (!live.has(id)) drop(o);
   const n = S.items.filter(i => i.got).length; $('bagN').textContent = S.items.length - n; if (!$('listPanel').hidden) listPanel();
-  for (const id in tags) tags[id].lastChild.textContent = id === 'bag' ? n : listFor(id).length;
+  for (const id in tags) { tags[id].lastChild.textContent = id === 'bag' ? n : listFor(id).length; tags[id]._w = 0; }
   $('clear').hidden = !S.demo || !!here;
 }
 function drop(o) { o.g.removeFromParent(); o.b.remove(); if (objs.get(o.it.id) === o) objs.delete(o.it.id); }
@@ -448,13 +448,16 @@ let lampOn = null; const setNight = n => { lampOn = n; };
 
 /* ---------- every frame ---------- */
 let W = 0, H = 0;
-function fit() { W = innerWidth; H = innerHeight; const pr = min(devicePixelRatio, 2); R.setPixelRatio(pr); R.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); ink.uniforms.res.value.set(W * pr, H * pr); ink.uniforms.w.value = .95 * pr; }
+let PR = min(devicePixelRatio, 2); const PRMAX = PR;
+function fit() { W = innerWidth; H = innerHeight; const pr = PR; R.setPixelRatio(pr); R.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); ink.uniforms.res.value.set(W * pr, H * pr); ink.uniforms.w.value = .95 * pr; }
 addEventListener('resize', fit); fit();
+// once the romantic fonts arrive, every label is re-measured
+document.fonts?.ready.then(() => document.querySelectorAll('#tags button,#names button').forEach(b => b._w = 0));
 // critically damped: starts and stops softly, never overshoots
 function glide(o, key, goal, T, dt) { const vel = V.vel, n = (o === V ? 'v' : 't') + key, w = 2 / T, x = w * dt, e = 1 / (1 + x + .48 * x * x + .235 * x * x * x), c = o[key] - goal, q = ((vel[n] || 0) + w * c) * dt; vel[n] = ((vel[n] || 0) - w * q) * e; o[key] = goal + (c + q) * e; }
 const proj = new THREE.Vector3(), goal = new THREE.Vector3(), tanF = Math.tan(PI / 12);
-function place(el, v, show) { proj.copy(v).project(cam); const on = show && proj.z < 1 && abs(proj.x) < 1.05; el.style.visibility = on ? '' : 'hidden'; if (on) { const w = el.offsetWidth / 2; el.style.transform = `translate(${clamp((proj.x + 1) / 2 * W, w + 6, W - w - 6)}px,${(1 - proj.y) / 2 * H}px) translate(-50%,-50%)`; } }
-let tick = false, prev = performance.now(), T = 0;
+function place(el, v, show) { proj.copy(v).project(cam); const on = show && proj.z < 1 && abs(proj.x) < 1.05; el.style.visibility = on ? '' : 'hidden'; if (on) { const w = (el._w ||= el.offsetWidth) / 2; el.style.transform = `translate(${clamp((proj.x + 1) / 2 * W, w + 6, W - w - 6)}px,${(1 - proj.y) / 2 * H}px) translate(-50%,-50%)`; } }
+let prev = performance.now(), T = 0; const PF = {t: 0, n: 0, s: 0, up: 0};
 function frame(now) {
   const dt = clamp((now - prev) / 1000, 0, .1); prev = now; T += dt; const t = calm ? 0 : T, k = 1 - exp(-dt * (calm ? 30 : 4.2)); intro += dt;
   // furniture opens when you are there
@@ -497,12 +500,14 @@ function frame(now) {
   if (here && V.slide) { const px = 2 * tanF * asp * V.d / W * .8 * -V.slide; goal.x += cos(gaz) * px; goal.z -= sin(gaz) * px; }
   const ST = calm ? .05 : V.calmT > 0 ? .48 : .13; for (const c of ['x', 'y', 'z']) glide(V.t, c, goal[c], ST, dt); glide(V, 'az', gaz + V.off, ST, dt); glide(V, 'el', clamp(gel + V.up, .1, 1.15), ST, dt); glide(V, 'd', gd * V.zoom, ST, dt);
   cam.position.set(V.t.x + sin(V.az) * cos(V.el) * V.d, V.t.y + sin(V.el) * V.d, V.t.z + cos(V.az) * cos(V.el) * V.d); cam.lookAt(V.t); cam.updateMatrixWorld();
-  for (const id in tags) { tmp.set(0, F[id].tagY, 0).add(F[id].g.position); tags[id].style.opacity = !here && intro > 1.8 ? 1 : 0; tags[id].style.pointerEvents = here ? 'none' : ''; tags[id].tabIndex = here ? -1 : 0; place(tags[id], tmp, true); }
-  R.shadowMap.needsUpdate = (tick = !tick); R.render(scene, cam); requestAnimationFrame(frame);
+  for (const id in tags) { tmp.set(0, F[id].tagY, 0).add(F[id].g.position); const tg = tags[id], st = (here ? 2 : 0) + (intro > 1.8 ? 1 : 0); if (tg._s !== st) { tg._s = st; tg.style.opacity = !here && intro > 1.8 ? 1 : 0; tg.style.pointerEvents = here ? 'none' : ''; tg.tabIndex = here ? -1 : 0; } place(tags[id], tmp, true); }
+  R.shadowMap.needsUpdate = true; R.render(scene, cam); requestAnimationFrame(frame);
+  // keep the frame rate steady: if frames run long, draw slightly fewer pixels; if there's spare time, sharpen again
+  PF.t += dt; PF.n++; PF.s += dt; if (PF.t > 1.5) { const avg = PF.s / PF.n; PF.t = PF.s = PF.n = 0; if (avg > .021 && PR > 1) { PR = max(1, PR - .25); fit(); PF.up = 0; } else if (avg < .0135 && PR < PRMAX && ++PF.up > 2) { PR = min(PRMAX, PR + .25); fit(); PF.up = 0; } }
 }
 const tmpM = new THREE.Matrix4();
 layout(); save(); requestAnimationFrame(frame);
-if (location.hostname === 'localhost') window.__room = {sky, cam, scene, pet, strays, R, go, pick, setNight, objs, get S() { return S; }, V};
+if (location.hostname === 'localhost') window.__room = {THREE, roofY, stackAt, cityRoot, sky, cam, scene, pet, strays, R, go, pick, setNight, objs, get S() { return S; }, V};
 
 /* new versions load by themselves: check now and then, and swap in when nothing is in progress */
 { let mine = null, waiting = false;

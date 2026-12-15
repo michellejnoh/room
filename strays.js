@@ -26,19 +26,24 @@ const tux = (x, y, z) => { const n = (fbm(x * 7, y * 7, z * 7) - .5) * .16, bib 
 const calico = (x, y, z) => { const a = fbm(x * 3.1 + 7, y * 3.1, z * 3.1), b = fbm(x * 3.4 - 3, y * 3.4 + 2, z * 3.4); let c = mix('#f5f1ea', '#e9e2d8', fbm(x * 8, y * 8, z * 8));
   if (y > .3 || z < -.3) { c = mix(c, '#c9783f', sm(cl((a - .52) * 6))); c = mix(c, '#2e292b', sm(cl((b - .58) * 6))); } return c; };
 
-export function makeStrays(scene, calm, home, solid, tops, roofY) {
+export function makeStrays(scene, calm, home, solid, tops, roofY, stackAt = () => false) {
   if (calm || !roofY) return Object.assign(() => {}, {now() {}});
   const coats = [{coat: tabby, nose: '#c27a6a', eye: '#d0a23e'}, {coat: tux, nose: '#9b6a6c', eye: '#8db35a'}, {coat: calico, nose: '#c8858a', eye: '#c9782f'}];
   const cats = coats.map(c => { const m = makeCat(scene, calm, solid, {...c, stray: true, scale: .66 + R() * .08}); m.root.visible = false; m.K.free = true; return m; });
   const A = tops.armoire, D = tops.buffet, WT = 4.82;
   // each route: a straight run over the rooftops (heights read from the city), then our walls and furniture
   const over = (x0, z0, x1, z1) => { const n = Math.ceil(hypot(x1 - x0, z1 - z0) / .35), pts = []; let last = null;
-    for (let i = 0; i <= n; i++) { const x = lerp(x0, x1, i / n), z = lerp(z0, z1, i / n), y = roofY(x, z); if (y === null) continue; pts.push([last !== null && abs(y - last) > .3 ? 'jump' : 'go', x, y + .02, z]); last = y; }
+    const L = hypot(x1 - x0, z1 - z0), dx = (x1 - x0) / L, dz = (z1 - z0) / L;
+    // the whole body must clear the roof, not just its middle: take the highest point under nose, tail and both flanks
+    const under = (x, z) => { let y = null; for (const [a, s] of [[0, 0], [.38, 0], [-.38, 0], [0, .17], [0, -.17], [.2, .12], [.2, -.12], [-.2, .12], [-.2, -.12]]) { const px = x + dx * a - dz * s, pz = z + dz * a + dx * s; if (stackAt(px, pz)) return NaN; const h = roofY(px, pz); if (h !== null && (y === null || h > y)) y = h; } return y; };
+    // a chimney in the way: step sideways to the nearest clear line, the way a cat skirts it
+    const clear = (x, z) => { for (const o of [0, .3, -.3, .6, -.6, .9, -.9, 1.2, -1.2]) { const y = under(x - dz * o, z + dx * o); if (!Number.isNaN(y)) return [x - dz * o, y, z + dx * o]; } return [x, null, z]; };
+    for (let i = 0; i <= n; i++) { const [x, y, z] = clear(lerp(x0, x1, i / n), lerp(z0, z1, i / n)); if (y === null) continue; pts.push([last !== null && abs(y - last) > .3 ? 'jump' : 'go', x, y + .02, z]); last = y; }
     if (pts.length) pts[0][0] = 'go'; return pts; };
   const routes = [
-    () => [...over(-18.4, 1.7, -4.72, 1.7), ['jump', -4.62, WT, 1.7], ['go', -4.62, WT, -4.62], ['go', -3.0, WT, -4.62], ['jump', -3.0, A.y, A.z], ['jump', -2.2, .03, -2.35]],
-    () => [...over(3.1, -18.4, 3.1, -4.72), ['jump', 3.1, WT, -4.62], ['go', 3.75, WT, -4.62], ['jump', 3.75, D.y, D.z], ['jump', 3.15, .03, -2.4]],
-    () => [...over(-18.4, -1.9, -4.72, -1.9), ['jump', -4.62, WT, -1.9], ['go', -4.62, WT, -4.62], ['go', -3.0, WT, -4.62], ['jump', -3.0, A.y, A.z], ['jump', -2.2, .03, -2.35]],
+    () => [...over(-17.0, 1.7, -4.72, 1.7), ['jump', -4.62, WT, 1.7], ['go', -4.62, WT, -4.62], ['go', -3.0, WT, -4.62], ['jump', -3.0, A.y, A.z], ['jump', -2.2, .03, -2.35]],
+    () => [...over(3.1, -17.0, 3.1, -4.72), ['jump', 3.1, WT, -4.62], ['go', 3.75, WT, -4.62], ['jump', 3.75, D.y, D.z], ['jump', 3.15, .03, -2.4]],
+    () => [...over(-17.0, -1.9, -4.72, -1.9), ['jump', -4.62, WT, -1.9], ['go', -4.62, WT, -4.62], ['go', -3.0, WT, -4.62], ['jump', -3.0, A.y, A.z], ['jump', -2.2, .03, -2.35]],
   ];
   let next = 25 + R() * 20, v = null, force = null;
   // walk the route; a 'jump' node is reached with a real leap
