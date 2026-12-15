@@ -52,20 +52,30 @@ function skin(names) { // turn the flesh into a single mesh
 }
 
 let GEO = null; // the body is grown once; every cat shares its shape and paints its own coat
-function furMat() { const m = toon({vertexColors: true}); m.onBeforeCompile = sh => {
+// soft light for fur: many steps, blended, so the coat turns gradually from light to a cool lavender shade
+const furRamp = new THREE.DataTexture(new Uint8Array([120, 150, 182, 214, 240, 255]), 6, 1, THREE.RedFormat); furRamp.minFilter = furRamp.magFilter = THREE.LinearFilter; furRamp.needsUpdate = true;
+// painted fur: soft clumps of short brush dabs, a little lighter or darker than the coat, flowing down and back
+function furMat() { const m = toon({vertexColors: true, gradientMap: furRamp}); m.onBeforeCompile = sh => {
   sh.vertexShader = 'varying vec3 vObj;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vObj = position;');
   sh.fragmentShader = `varying vec3 vObj;
   float fh(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
   float fn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(fh(i), fh(i + vec3(1, 0, 0)), f.x), mix(fh(i + vec3(0, 1, 0)), fh(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(fh(i + vec3(0, 0, 1)), fh(i + vec3(1, 0, 1)), f.x), mix(fh(i + vec3(0, 1, 1)), fh(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+  float dab(vec3 q) { vec3 w = vec3(fn(q * .3), fn(q * .3 + 7.1), fn(q * .3 + 3.3)) * vec3(1.6, .8, .8); return fn(q + w); }
   ` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-  { vec3 q = vObj; float aa = clamp(1.6 - length(fwidth(q)) * 90., 0., 1.);
-    float strand = fn(vec3(q.x * 150., q.y * 150., q.z * 14.)) * .6 + fn(vec3(q.x * 300., q.y * 300., q.z * 30.)) * .4;
-    float clump = fn(q * 16.) * .6 + fn(q * 34.) * .4;
-    diffuseColor.rgb *= .8 + .2 * mix(.5, strand, aa) + .16 * clump; }`).replace('#include <opaque_fragment>', `{ float rim = pow(1. - abs(dot(normalize(normal), vec3(0., 0., 1.))), 2.2); outgoingLight += rim * .14 * diffuseColor.rgb; }
+  { vec3 f = normalize(vec3(0., -.55, -.85)), u = normalize(cross(f, vec3(1., 0., 0.))), v = cross(f, u); /* strokes stretch along the way the coat falls: down and back */
+    vec3 q = vec3(dot(vObj, f) * 6., dot(vObj, u) * 21., dot(vObj, v) * 21.);
+    float big = fn(vObj * 9.), d1 = dab(q), d2 = dab(q * 1.7 + 11.);
+    float e1 = fwidth(d1) + .02, e2 = fwidth(d2) + .02;
+    float lite = smoothstep(.63 - e1, .63 + e1, d1) * .75 + smoothstep(.7 - e2, .7 + e2, d2) * .5;
+    float dark = smoothstep(.27 + e1, .27 - e1, d1) * .85 + smoothstep(.21 + e2, .21 - e2, d2) * .5;
+    vec3 base = diffuseColor.rgb * (.94 + .1 * big);
+    diffuseColor.rgb = base * (1. + .14 * lite) * mix(vec3(1.), vec3(.84, .8, .93), min(dark, 1.)); }`).replace('#include <opaque_fragment>', `{ float lum = dot(outgoingLight, vec3(.333)) / max(dot(diffuseColor.rgb, vec3(.333)), 1e-3);
+    outgoingLight *= mix(vec3(.84, .82, 1.), vec3(1.02, 1., .98), smoothstep(.45, 1.05, lum));
+    float rim = pow(1. - abs(dot(normalize(normal), vec3(0., 0., 1.))), 2.4); outgoingLight += rim * .1 * diffuseColor.rgb; }
   #include <opaque_fragment>`);
 }; return m; }
-// the outline of a long coat is never a clean line: a thin edge with sharp tufts poking out here and there
-const furInk = ink.clone(); furInk.uniforms = ink.uniforms; furInk.vertexShader = ink.vertexShader.replace('p.xy+=n.xy/max(length(n.xy),.3)*w*2.*p.w/res;', 'float sp=pow(fract(sin(dot(position,vec3(91.3,47.1,23.7)))*43758.5),11.);p.xy+=n.xy/max(length(n.xy),.3)*w*1.6*(.85+8.*sp)*p.w/res;p.z+=sp*.006*p.w;');
+// the outline stays a smooth, even line; the fur lives in the painting inside it
+const furInk = ink;
 export function makeCat(scene, calm, solid = [], o = {}) { const PL = o.plats || [];
   const root = new THREE.Group(), names = Object.keys(J), B = {};
   for (const n of names) { const [p, x, y, z] = J[n], b = B[n] = new THREE.Bone(), q = p ? at(p) : [0, 0, 0]; b.position.set(x - q[0], y - q[1], z - q[2]); (p ? B[p] : root).add(b); }
