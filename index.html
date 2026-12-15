@@ -12,10 +12,20 @@
 <meta name="apple-mobile-web-app-title" content="Room">
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="style.css">
-<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js?v=1797308066","./cat.js":"./cat.js?v=1797308066","./city.js":"./city.js?v=1797308066","./config.js":"./config.js?v=1797308066","./life.js":"./life.js?v=1797308066","./models.js":"./models.js?v=1797308066","./room.js":"./room.js?v=1797308066","./sky.js":"./sky.js?v=1797308066","./strays.js":"./strays.js?v=1797308066","./sync.js":"./sync.js?v=1797308066","./vendor/BufferGeometryUtils.js":"./vendor/BufferGeometryUtils.js?v=1797308066","./vendor/RoundedBoxGeometry.js":"./vendor/RoundedBoxGeometry.js?v=1797308066","./vendor/firebase.js":"./vendor/firebase.js?v=1797308066","./vendor/three.module.min.js":"./vendor/three.module.min.js?v=1797308066"}}</script>
 </head>
 <body>
 <div id="loading" role="status" aria-live="polite"><img src="icons/icon.svg" alt=""><p>Unlocking the room</p></div>
+<script>
+// if the room cannot start, say so instead of spinning forever, and offer a fresh reload
+(function () { var shown = false;
+  function fail(msg) { var l = document.getElementById('loading'); if (!l || shown) return; shown = true;
+    l.innerHTML = '<img src="icons/icon.svg" alt=""><p class="err">The room did not open.</p><small></small><button type="button">Try again</button>';
+    l.querySelector('small').textContent = msg || ''; l.querySelector('button').onclick = function () { location.replace(location.pathname + '?fresh=' + Date.now()); }; }
+  addEventListener('error', function (e) { if (e.target && e.target !== window && e.target.tagName !== 'SCRIPT') return; fail(e.message || (e.target && e.target.src ? 'Could not load ' + e.target.src.split('/').pop() : '')); }, true);
+  addEventListener('unhandledrejection', function (e) { fail(String(e.reason && e.reason.message || e.reason || '')); });
+  setTimeout(function () { fail('It is taking too long to start.'); }, 45000); })();
+</script>
 <canvas id="sky" aria-hidden="true"></canvas>
 <canvas id="room" aria-label="A room. Drag to look around, tap furniture to go to it."></canvas>
 <div id="tags"></div>
@@ -43,6 +53,6 @@
   <div id="bagPanel" hidden><ul id="bagList"></ul><div><span id="total"></span><button id="empty">Empty bag</button></div></div>
   <button id="clear" hidden>Clear the example items</button>
 </div>
-<script type="module" src="room.js"></script>
+<script type="module" src="room.js?v=1797308066"></script>
 </body>
 </html>
