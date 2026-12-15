@@ -65,7 +65,8 @@ function fuse(p) { p.updateMatrixWorld(true); const inv = p.matrixWorld.clone().
   for (const c of [...p.children]) c.removeFromParent();
   for (const {o, list} of by.values()) { const g = mergeGeometries(list); if (!g) continue; const m = o.isLineSegments ? new THREE.LineSegments(g, o.material) : new THREE.Mesh(g, o.material); m.castShadow = false; m.receiveShadow = false; m.raycast = () => {}; p.add(m); } }
 function flat(p) { p.updateMatrixWorld(true); const inv = p.matrixWorld.clone().invert(), parts = []; p.traverse(o => { if (o.isMesh && o.userData.part) parts.push(o); }); for (const m of parts) { const M = inv.clone().multiply(m.matrixWorld); m.removeFromParent(); m.matrix.copy(M); m.matrix.decompose(m.position, m.quaternion, m.scale); p.add(m); } for (const c of [...p.children]) if (c.isGroup) c.removeFromParent(); }
-function block(w, H, d) { const g = new THREE.BoxGeometry(w, H, d), uv = g.attributes.uv; for (let f = 0; f < 6; f++) { const across = f < 2 ? d : w, up = f === 2 || f === 3 ? .01 : H, ou = Math.floor(Math.random() * NB) / NB, ov = Math.floor(Math.random() * NF) / NF; for (let i = f * 4; i < f * 4 + 4; i++) uv.setXY(i, uv.getX(i) * across / (BAY * NB) + ou, uv.getY(i) * up / (FLOOR * NF) + ov); } return g; }
+// every face holds a whole number of bays and floors, stretched a little if need be, so no window is ever cut by a corner or a roof
+function block(w, H, d) { const g = new THREE.BoxGeometry(w, H, d), uv = g.attributes.uv, whole = (v, u) => Math.max(1, Math.round(v / u)) * u; for (let f = 0; f < 6; f++) { const across = whole(f < 2 ? d : w, BAY), up = f === 2 || f === 3 ? .01 : whole(H, FLOOR), ou = Math.floor(Math.random() * NB) / NB, ov = Math.floor(Math.random() * NF) / NF; for (let i = f * 4; i < f * 4 + 4; i++) uv.setXY(i, uv.getX(i) * across / (BAY * NB) + ou, uv.getY(i) * up / (FLOOR * NF) + ov); } return g; }
 // a mansard roof: two slopes (street and courtyard), hipped only where the house turns a corner
 function mansard(L, D, rh, i0, i1) { const g = new THREE.BoxGeometry(1, 1, 1), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) { const sx = Math.sign(p.getX(i)), sy = Math.sign(p.getY(i)), sz = Math.sign(p.getZ(i));
@@ -175,17 +176,18 @@ export function makeCity(scene) {
   building(root, .12, .12, 9.5, 9.5, -.31, 0, {flat: true, plain: true, nolip: true});
   { const m = facadeMats[1]; const p = new THREE.Mesh(block(9.5, -.31 - GROUND, .04), m); p.position.set(.12, (GROUND - .31) / 2, -4.66); root.add(p); }
   facade(root, .12, 4.87, 0, 9.5, {l: 0, r: .22}); facade(root, 4.87, .12, PI / 2, 9.5, {door: 2, l: 0, r: 0});
-  // the rest of our flat is the same height as the room, so the door opens into the next room, not into a roof
+  // the rest of our flat is the same height as the room, so the door opens into the next room, not into a roof;
+  // both wings are hipped where they meet the room, so a roof never stands as a wall against ours
 const UP = 4.62, band = (w, x, z, r) => { const p = new THREE.Mesh(block(w, UP + .31, .04), facadeMats[1]); p.position.set(x, (UP - .31) / 2, z); p.rotation.y = r; root.add(p); };
   // boulevard wing: our flat continues west for two bays, then the neighbours
-  const wx = -4.72 - 4.2; house(near, wx, -4.64, -4.63, 4.87, UP, 'x', [false, false], {rh: 1.7, plain: true, nolip: true, stack: [true, false]}); facade(root, (wx - 4.63) / 2, 4.87, 0, -4.63 - wx, {l: .15, r: 0, door: 1});
+  const wx = -4.72 - 4.2; house(near, wx, -4.64, -4.63, 4.87, UP, 'x', [false, true], {rh: 1.7, plain: true, nolip: true, stack: [true, false]}); facade(root, (wx - 4.63) / 2, 4.87, 0, -4.63 - wx, {l: .15, r: 0, door: 1});
   // our wings show windows to the courtyard as well
   const yard = (w, x, z, r) => { const p = new THREE.Mesh(block(w, -.31 - GROUND, .04), facadeMats[1]); p.position.set(x, (GROUND - .31) / 2, z); p.rotation.y = r; root.add(p); };
   yard(-4.66 - wx, (wx - 4.64) / 2, -4.65, 0); yard(CY - CN - .02, EW - .03, (CN + CY) / 2, PI / 2);
   band(-4.66 - wx, (wx - 4.64) / 2, 4.9, 0); band(-4.66 - wx, (wx - 4.64) / 2, -4.65, 0); band(CY - CN - .02, 4.9, (CN + CY) / 2, PI / 2); band(CY - CN - .02, EW - .03, (CN + CY) / 2, PI / 2);
   { const B = X.s[OX]; for (const [a, b] of split(B[0], wx)) house(near, a, b, -4.63, 4.87, 2.69, 'x', [a === B[0], false], {front: 1}); } // our row keeps one cornice line, a storey below our flat's
   // rue wing behind our back wall, then the next houses up the rue
-  house(near, EW, 4.87, CN, CY, UP, 'z', [false, false], {rh: 1.7, plain: true, nolip: true, stack: [true, false]}); facade(root, 4.87, (CN - 4.63) / 2, PI / 2, -4.63 - CN, {l: 0, r: .15});
+  house(near, EW, 4.87, CN, CY, UP, 'z', [false, true], {rh: 1.7, plain: true, nolip: true, stack: [true, false]}); facade(root, 4.87, (CN - 4.63) / 2, PI / 2, -4.63 - CN, {l: 0, r: .15});
   { const B = Z.s[OZ]; for (const [a, b] of split(B[0], CN)) house(near, EW - 4, 4.87, a, b, 2.69, 'z', [a === B[0], false], b === CN ? {stack: [true, false], front: 1} : {front: 1}); }
   // the far side of the courtyard: a deep house on the next street, and a low wing closing it to the west
   { const B = X.s[OX], Bz = Z.s[OZ]; for (const [a, b] of split(B[0], EW - 4)) house(near, a, b, Bz[0], CN, storey(), 'x', [a === B[0], false], {front: -1});
