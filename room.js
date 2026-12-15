@@ -336,21 +336,33 @@ if (LOOK === 'brutal') {
     for (const sz of [-1, 1]) put(t, rod([[x, .42, sz * .3], [x, .34, sz * .18], [x, .4, sz * .08], [x, .47, sz * .14], [x, .44, sz * .22]], .011, .01, 14), IRON);
     put(t, cyl(.04, .04, .03, 16), IRON, x, .58, 0, {r: [0, 0, PI / 2]}); }
   put(t, rod([[-1.08, .34, 0], [-.5, .3, 0], [0, .33, 0], [.5, .3, 0], [1.08, .34, 0]], .016, .016, 20), IRON);
-  // a plaster putto, half turned
-  const pu = group(t, .62, .945, .05, -.5); put(pu, cyl(.12, .14, .06, 28), PLAST, 0, .03, 0);
-  put(pu, lathe([.075, 0, .1, .06, .11, .16, .095, .26, .07, .33, .05, .36], 22), PLAST, 0, .06, 0); put(pu, ball(.085), PLAST, 0, .5, .01);
-  for (const s of [-1, 1]) { put(pu, pill(.026, .14), PLAST, s * .1, .32, .02, {r: [.3, 0, s * .5]}); put(pu, pill(.033, .1), PLAST, s * .05, .12, .05, {r: [-.4, 0, 0]}); }
-  put(pu, rod([[-.1, .36, -.05], [-.02, .3, -.09], [.08, .22, -.07], [.12, .14, -.02]], .03, .015, 12), PLAST);
-  for (const s of [-1, 1]) { const wg = group(pu, s * .05, .36, -.08, s * .5); put(wg, ball(.07), PLAST, 0, 0, 0, {s: [.35, 1.2, .9]}); put(wg, ball(.05), PLAST, s * .02, -.06, -.04, {s: [.3, 1.1, .8]}); }   // little wings
-  for (let i = 0; i < 9; i++) { const a = i / 9 * PI * 2; put(pu, dot(.022), PLAST, Math.cos(a) * .065, .55 + Math.sin(a * 2) * .012, Math.sin(a) * .065 - .005, {bare: 1}); } // curls
-  put(pu, dot(.012), '#cfc7ba', -.03, .5, .08, {bare: 1}); put(pu, dot(.012), '#cfc7ba', .03, .5, .08, {bare: 1});
-  // an iron candelabra with three amber candles
-  const cd = group(t, -.55, .945, -.12); put(cd, lathe([.11, 0, .1, .02, .03, .05, .02, .12], 22), IRON); put(cd, cyl(.016, .016, .55, 10), IRON, 0, .38, 0);
-  for (const s of [-1, 1]) put(cd, rod([[0, .5, 0], [s * .08, .47, 0], [s * .17, .53, 0], [s * .19, .64, 0]], .012, .012, 12), IRON);
-  for (const x of [-.19, 0, .19]) { const y = x ? .64 : .66; put(cd, cyl(.035, .025, .04, 16), IRON, x, y + .02, 0); taper(cd, x, y + .04, 0, .22, .022, '#c99a5b'); }
-  // a stone mortar with two lugs
-  const mo = group(t, -1.0, .945, .3); put(mo, lathe([.08, 0, .17, .04, .21, .14, .2, .2, .17, .2, .16, .06, .0, .06], 32), '#e9e5dd', 0, 0, 0, {tex: KIND.marble}); for (const s of [-1, 1]) put(mo, rbox(.06, .05, .09, .015), '#e9e5dd', s * .22, .14, 0);
-  // a stone plinth and a sphere where the armchairs were
+  // a plaster putto in the Baroque way: full, generous forms, a big head turned aside, plump cheeks and curls,
+  // contrapposto on one straight leg, a cloth slung over the hip, little wings fanning from the shoulder blades
+  const pu = group(t, .62, .945, .05, -.5), PL2 = '#d9d2c5';
+  put(pu, cyl(.12, .135, .045, 8), PLAST, 0, .022, 0); put(pu, cyl(.112, .12, .02, 8), PL2, 0, .055, 0);
+  const limb = (pts, r0, r1) => put(pu, rod(pts, r0, r1, 14), PLAST);
+  limb([[.035, .225, 0], [.04, .155, .012], [.035, .095, .008]], .04, .027); limb([[-.04, .225, 0], [-.05, .175, .075], [-.05, .105, .05]], .042, .027);
+  put(pu, ball(.026), PLAST, .036, .078, .025, {s: [1, .55, 1.6]}); put(pu, ball(.025), PLAST, -.05, .088, .07, {s: [1, .55, 1.6]});
+  put(pu, ball(.08), PLAST, 0, .24, 0, {s: [1.08, .9, .92]}); put(pu, ball(.074), PLAST, 0, .282, .026); put(pu, ball(.07), PLAST, 0, .338, 0, {s: [1.12, .95, .86]});
+  put(pu, rod([[.095, .27, -.03], [.06, .225, .075], [-.02, .205, .085], [-.085, .225, .03], [-.1, .17, .0], [-.085, .11, .035], [-.075, .075, .05]], .02, .011, 24), PL2); // the cloth
+  limb([[.07, .37, 0], [.105, .31, .055], [.05, .425, .075]], .03, .022); put(pu, dot(.022), PLAST, .045, .44, .078);       // hand to the cheek
+  limb([[-.07, .37, 0], [-.105, .3, .025], [-.095, .24, .07]], .03, .022); put(pu, dot(.022), PLAST, -.093, .232, .078);    // hand on the cloth
+  put(pu, cyl(.03, .036, .035, 14), PLAST, 0, .405, .005);
+  const hd = group(pu, 0, .475, .012, .45); hd.rotation.x = -.12; put(hd, ball(.077), PLAST, 0, 0, 0, {s: [1, 1.04, 1]});
+  for (const s of [-1, 1]) put(hd, ball(.033), PLAST, s * .04, -.02, .046); put(hd, dot(.022), PLAST, 0, -.05, .052); put(hd, dot(.013), PL2, 0, -.006, .074);
+  for (const s of [-1, 1]) put(hd, dot(.009), '#bdb4a6', s * .027, .012, .066, {bare: 1});
+  for (let i = 0; i < 22; i++) { const u = i / 22 * PI * 2, v = .25 + (i % 3) * .28, x = Math.cos(u) * Math.cos(v) * .077, y = Math.sin(v) * .077 + .01, z = Math.sin(u) * Math.cos(v) * .077; if (z > .045 && y < .045) continue; put(hd, dot(.021), PLAST, x, y, z - .004); }
+  for (const s of [-1, 1]) { const wg = group(pu, s * .045, .37, -.055, s * .55); for (let k = 0; k < 4; k++) put(wg, ball(.05 - k * .006), PLAST, s * (.02 + k * .018), .02 + k * .035, -.02 - k * .012, {s: [.28, 1, .55], r: [-.4 - k * .12, 0, -s * (.35 + k * .18)]}); put(wg, ball(.04), PL2, s * .02, .01, -.01, {s: [.5, .7, .6]}); }
+  // a Baroque candelabra in black iron: three scroll feet, a turned stem with knops, two S-scroll arms, drip pans
+  const cd = group(t, -.55, .945, -.12);
+  for (let k = 0; k < 3; k++) { const a = k * 2.094; put(cd, rod([[0, .05, 0], [Math.cos(a) * .08, .035, Math.sin(a) * .08], [Math.cos(a) * .13, .01, Math.sin(a) * .13], [Math.cos(a) * .15, .03, Math.sin(a) * .15]], .012, .008, 12), IRON); }
+  put(cd, lathe([.06, .03, .065, .05, .03, .08, .02, .1, .036, .12, .02, .14, .014, .4, .03, .42, .016, .45, .015, .52], 22), IRON);
+  for (const s of [-1, 1]) put(cd, rod([[0, .5, 0], [s * .06, .46, 0], [s * .14, .5, 0], [s * .16, .57, 0], [s * .12, .6, 0], [s * .17, .62, 0]], .011, .009, 18), IRON);
+  for (const [x, y] of [[-.17, .62], [0, .54], [.17, .62]]) { put(cd, cyl(.045, .04, .008, 18), IRON, x, y + .005, 0); put(cd, cyl(.024, .018, .04, 14), IRON, x, y + .028, 0); taper(cd, x, y + .048, 0, x ? .2 : .25, .02, '#c99a5b'); }
+  // a marble mortar: thick walls, a flat foot, four lugs, the pestle resting in it
+  const mo = group(t, -1.0, .945, .3); put(mo, lathe([.12, 0, .17, .012, .2, .06, .212, .15, .205, .19, .215, .2, .175, .2, .16, .085, .0, .085], 34), '#e9e5dd', 0, 0, 0, {tex: KIND.marble});
+  for (let k = 0; k < 4; k++) { const a = k * PI / 2 + .4; put(mo, rbox(.05, .07, .07, .015), '#e9e5dd', Math.cos(a) * .215, .13, Math.sin(a) * .215, {r: [0, -a, 0], tex: KIND.marble}); }
+  put(mo, pill(.022, .2), '#d9d4cb', .03, .2, 0, {r: [0, 0, .9], tex: KIND.marble});
   // every piece of furniture in the same hand: limewashed grey oak, raw linen, dark leather, black iron, and marble on top
   const hsl = {}, BC = new THREE.Color(), sw = (h, s, l) => '#' + BC.setHSL(h / 360, s, l).getHexString();
   const recast = hex => { BC.set(hex).getHSL(hsl); const h = hsl.h * 360, s = hsl.s, l = hsl.l;
@@ -373,7 +385,40 @@ if (LOOK === 'brutal') {
   { const g = F.etc.g, b = new THREE.Box3().setFromObject(g), inv = g.matrixWorld.clone().invert(), lo = b.min.clone().applyMatrix4(inv), hi = b.max.clone().applyMatrix4(inv), x0 = Math.min(lo.x, hi.x), x1 = Math.max(lo.x, hi.x), zf = Math.max(lo.z, hi.z) + .004;
     for (const y of [.08, .5]) for (let x = x0 + .08; x < x1 - .05; x += .12) put(g, dot(.016), IRON, x, y, zf, {bare: 1}); }
   // the pieces made for this look keep their own colours
-  const pl = group(scene, -2.45, 0, 1.55); pl.userData.keep = true; put(pl, box(.62, 1.05, .62), STONE, 0, .525, 0, {tex: KIND.plaster}); put(pl, box(.7, .05, .7), STONE, 0, 1.075, 0, {tex: KIND.plaster}); put(pl, ball(.32), '#d9d4cb', 0, 1.42, 0, {tex: KIND.marble});
+  // a Gothic stone pedestal: chamfered shaft, moulded base and cap, a quatrefoil in a roundel over a blind pointed arch
+  const quatre = (q, cx, cy, rr) => { for (let k = 0; k < 4; k++) { const a = k * PI / 2; q.absarc(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, rr, a - PI / 2, a + PI / 2, false); } };
+  const garch = (q, w, h, y0 = 0) => { q.moveTo(-w / 2, y0); q.lineTo(-w / 2, y0 + h - w * .62); q.quadraticCurveTo(-w / 2, y0 + h - w * .08, 0, y0 + h); q.quadraticCurveTo(w / 2, y0 + h - w * .08, w / 2, y0 + h - w * .62); q.lineTo(w / 2, y0); q.lineTo(-w / 2, y0); };
+  const pl = group(scene, -2.45, 0, 1.55, PI / 2); pl.userData.keep = true; const ST2 = '#a9a196';
+  put(pl, box(.72, .1, .72), ST2, 0, .05, 0, {tex: KIND.plaster}); put(pl, box(.64, .06, .64), STONE, 0, .13, 0, {tex: KIND.plaster}); put(pl, cyl(.38, .44, .9, 8), STONE, 0, .61, 0, {r: [0, PI / 8, 0], tex: KIND.plaster});
+  put(pl, box(.62, .05, .62), STONE, 0, 1.08, 0, {tex: KIND.plaster}); put(pl, box(.7, .07, .7), ST2, 0, 1.135, 0, {tex: KIND.plaster});
+  for (const ry of [0, PI / 2, PI, -PI / 2]) { const f = group(pl, 0, 0, 0, ry); put(f, plate('gniche', .02, q => { q.moveTo(-.17, .3); q.lineTo(.17, .3); q.lineTo(.17, .62); q.quadraticCurveTo(.17, .84, 0, .9); q.quadraticCurveTo(-.17, .84, -.17, .62); q.lineTo(-.17, .3); const h = new THREE.Path(); garch(h, .24, .48, .34); q.holes.push(h); }), ST2, 0, 0, .405, {tex: KIND.plaster});
+    put(f, plate('groundel', .02, q => { q.absarc(0, .72, .1, 0, PI * 2, false); const h = new THREE.Path(); quatre(h, 0, .72, .042); q.holes.push(h); }), ST2, 0, 0, .42, {tex: KIND.plaster}); }
+  // on it, a marble bust after the antique: socle, truncated chest under a slung drape, long neck, head turned, hair drawn into a knot
+  const bu = group(pl, 0, 1.17, 0, -.4), MB3 = '#e8e4dc', MB4 = '#dcd6cc';
+  put(bu, lathe([.13, 0, .14, .03, .09, .06, .06, .1, .07, .12, .1, .14], 28), MB4, 0, 0, 0, {tex: KIND.marble});
+  put(bu, ball(.2), MB3, 0, .25, 0, {s: [1.2, .58, .52], tex: KIND.marble}); put(bu, ball(.15), MB3, 0, .29, .015, {s: [1, .55, .65], tex: KIND.marble}); for (const s of [-1, 1]) put(bu, ball(.07), MB3, s * .07, .25, .085, {s: [1, .8, .55], tex: KIND.marble});
+  put(bu, rod([[.23, .31, -.02], [.17, .27, .075], [.06, .22, .1], [-.06, .19, .1], [-.19, .19, .05]], .026, .02, 24), MB4, 0, 0, 0, {tex: KIND.marble}); put(bu, rod([[.2, .29, .02], [.1, .23, .095], [-.02, .2, .1]], .016, .014, 16), MB4);
+  put(bu, cyl(.055, .068, .16, 18), MB3, 0, .43, .0, {tex: KIND.marble});
+  const bh = group(bu, 0, .59, .01, .35); bh.scale.setScalar(1.12); put(bh, ball(.11), MB3, 0, 0, 0, {s: [.9, 1.12, 1], tex: KIND.marble}); put(bh, ball(.07), MB3, 0, -.07, .045, {s: [1, .9, .9], tex: KIND.marble});
+  put(bh, rbox(.03, .07, .04, .01), MB3, 0, -.02, .1, {r: [-.25, 0, 0], tex: KIND.marble}); for (const s of [-1, 1]) { put(bh, dot(.018), MB4, s * .095, -.01, 0); put(bh, rbox(.035, .012, .01, .004), MB4, s * .035, .02, .098, {bare: 1}); }
+  put(bh, ball(.118), MB4, 0, .03, -.015, {s: [.94, 1.04, 1.02], tex: KIND.marble}); put(bh, ball(.065), MB4, 0, .05, -.12, {tex: KIND.marble}); put(bh, rod([[-.1, .02, .04], [-.06, .09, .06], [0, .11, .07], [.06, .09, .06], [.1, .02, .04]], .022, .022, 16), MB4);
+  // a pair of Gothic prickets in black iron at the fireplace: tripod feet, knopped stem, a wide drip pan, a fat church candle
+  for (const z of [.62, 2.48]) { const pk = group(scene, -3.72, 0, z); pk.userData.keep = true;
+    for (let k = 0; k < 3; k++) { const a = k * 2.094 + .5; put(pk, rod([[0, .14, 0], [Math.cos(a) * .12, .08, Math.sin(a) * .12], [Math.cos(a) * .2, .015, Math.sin(a) * .2], [Math.cos(a) * .23, .04, Math.sin(a) * .23]], .018, .012, 12), IRON); }
+    put(pk, lathe([.05, .1, .07, .16, .03, .22, .02, .5, .045, .53, .02, .56, .018, .95, .05, .99, .02, 1.03, .02, 1.3, .035, 1.33], 18), IRON);
+    put(pk, cyl(.13, .1, .025, 24), IRON, 0, 1.35, 0); for (let k = 0; k < 8; k++) { const a = k * PI / 4; put(pk, rod([[Math.cos(a) * .13, 1.36, Math.sin(a) * .13], [Math.cos(a) * .15, 1.4, Math.sin(a) * .15], [Math.cos(a) * .13, 1.43, Math.sin(a) * .13]], .006, .004, 6), IRON); }
+    taper(pk, 0, 1.365, 0, .34, .048, '#e7dcc8'); }
+  // a Gothic hall chair: a tall back of oak with two lancets and a quatrefoil, posts rising to crocketed pinnacles
+  { const gc = group(scene, 3.55, 0, 2.7, -PI / 2 - .35); gc.userData.keep = true; const OAK = '#7b766f', OAK2 = '#68635d';
+    put(gc, box(.6, .07, .52), OAK, 0, .5, 0, {tex: KIND.wood}); put(gc, box(.56, .1, .03), OAK2, 0, .42, .25, {tex: KIND.wood});
+    for (const x of [-.27, .27]) { put(gc, box(.06, .47, .06), OAK, x, .235, .23, {tex: KIND.wood}); put(gc, box(.065, 1.4, .065), OAK, x, .7, -.23, {tex: KIND.wood});
+      put(gc, lathe([.045, 0, .04, .03, .005, .2], 4), OAK2, x, 1.4, -.23, {r: [0, PI / 4, 0], tex: KIND.wood}); put(gc, ball(.022), OAK2, x, 1.61, -.23);
+      for (let k = 0; k < 3; k++) for (const s of [-1, 1]) put(gc, ball(.016), OAK2, x + s * (.035 - k * .01), 1.45 + k * .055, -.23, {s: [1.4, .8, .8], bare: 1});
+      put(gc, box(.05, .05, .44), OAK2, x, .14, 0, {tex: KIND.wood}); put(gc, rod([[x, .78, .2], [x, .82, 0], [x, .8, -.2]], .025, .025, 8), OAK); put(gc, box(.05, .25, .05), OAK, x, .66, .22, {tex: KIND.wood}); }
+    put(gc, plate('gback', .035, q => { garch(q, .48, .82, 0); const h1 = new THREE.Path(); garch(h1, .12, .4, .06); h1.translate?.(0, 0); const a = new THREE.Path(), b2 = new THREE.Path(), c = new THREE.Path();
+      garch(a, .12, .38, .08); a.getPoints().forEach(() => {}); const sh = (p, dx) => { const pts = p.getPoints().map(v => new THREE.Vector2(v.x + dx, v.y)); return new THREE.Path(pts); }; q.holes.push(sh(a, -.1), sh(a, .1)); quatre(c, 0, .6, .045); q.holes.push(c); }), OAK, 0, .56, -.23, {tex: KIND.wood});
+    put(gc, box(.54, .05, .07), OAK2, 0, .56, -.23, {tex: KIND.wood}); put(gc, box(.6, .06, .08), OAK2, 0, 1.36, -.23, {tex: KIND.wood}); }
+
   // a tall stone jar
   const jar = group(scene, 4.15, 0, 1.4); jar.userData.keep = true; put(jar, lathe([.16, 0, .28, .12, .36, .45, .34, .8, .22, 1.02, .16, 1.08, .19, 1.14], 32), '#a59a8c', 0, 0, 0, {tex: KIND.ceramic});
 }
@@ -383,7 +428,7 @@ const cityRoot = makeCity(scene), life = makeLife(scene, cityRoot.userData.stree
 // things on the floor the cat walks around: x, z, radius
 let loaded = false;
 const SOLID = [[-3.35, 3.85, .6], [-.35, -3.0, .85], [1.2, -3.0, .8], [1.75, -3.45, .8], [3.7, -3.9, 1.1], [4.48, -2.3, .35], [-2.8, -.82, 1.05], [-3.3, -.27, .9], [-.95, 3.3, .3], [-3.9, 1.55, .55], [-2.45, .6, .62], [-2.45, 2.5, .62], [-2.45, 1.55, .5], [-3.0, -3.9, 1.3], [-4.0, 2.9, .35], [3.05, 2.3, .55], [3.05, 3.05, .3], [3.8, 2.15, .3]];
-if (LOOK === 'brutal') { const gone = [[-2.45, .6], [-2.45, 2.5], [-.95, 3.3], [-4.0, 2.9], [4.48, -2.3], [3.05, 2.3], [3.05, 3.05], [3.8, 2.15]]; for (let k = SOLID.length - 1; k >= 0; k--) if (gone.some(([x, z]) => Math.hypot(SOLID[k][0] - x, SOLID[k][1] - z) < .05)) SOLID.splice(k, 1); SOLID.push([-.15, 1.05, .75], [.9, 1.05, .75], [1.95, 1.05, .75], [4.15, 1.4, .45]); }
+if (LOOK === 'brutal') { const gone = [[-2.45, .6], [-2.45, 2.5], [-.95, 3.3], [-4.0, 2.9], [4.48, -2.3], [3.05, 2.3], [3.05, 3.05], [3.8, 2.15]]; for (let k = SOLID.length - 1; k >= 0; k--) if (gone.some(([x, z]) => Math.hypot(SOLID[k][0] - x, SOLID[k][1] - z) < .05)) SOLID.splice(k, 1); SOLID.push([-.15, 1.05, .75], [.9, 1.05, .75], [1.95, 1.05, .75], [4.15, 1.4, .45], [-3.72, .62, .28], [-3.72, 2.48, .28], [3.55, 2.7, .45]); }
 // places a cat can jump up and sit: found by dropping a ray onto the real surface, so paws land exactly on it
 const PLATS = (() => { const rc = new THREE.Raycaster(), out = []; scene.updateMatrixWorld(true);
   for (const [x, z, r, obj] of LOOK === 'brutal' ? [[1.75, -3.35, .34, F.etc.g], [.95, 1.25, .25], [1.95, .85, .22]] : [[1.75, -3.35, .34, F.etc.g], [-2.45, .66, .2], [-2.45, 2.44, .2], [3.05, 3.05, .15], [3.8, 2.15, .15]]) {
