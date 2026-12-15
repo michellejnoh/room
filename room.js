@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import {WX, TEX, KIND, put, soft, box, rbox, cyl, ball, dot, pill, ring, cut, rod, lathe, plate, ink, toon, bake, build, kindOf, HANG} from './models.js';
 import {makeCat, chain} from './cat.js';
+import {putto, bust} from './sculpt.js';
+const PUTTO = putto(), BUST = bust(); // the two sculptures are carved once, at load
 import {makeSky, makeFall} from './sky.js';
 import {makeCity, facadeMats, roofY, stackAt} from './city.js';
 import {makeLife} from './life.js';
@@ -259,21 +261,9 @@ const bulbs = new THREE.MeshBasicMaterial({color: '#c9b79b'}), sconces = []; for
   put(t, rod([[-1.08, .34, 0], [-.5, .3, 0], [0, .33, 0], [.5, .3, 0], [1.08, .34, 0]], .016, .016, 20), IRON);
   // a plaster putto in the Baroque way: full, generous forms, a big head turned aside, plump cheeks and curls,
   // contrapposto on one straight leg, a cloth slung over the hip, little wings fanning from the shoulder blades
-  const pu = group(t, .62, .945, .05, -.5), PL2 = '#d9d2c5';
+  const pu = group(t, .62, .945, .05, .35), PL2 = '#d9d2c5';
   put(pu, cyl(.12, .135, .045, 8), PLAST, 0, .022, 0); put(pu, cyl(.112, .12, .02, 8), PL2, 0, .055, 0);
-  const limb = (pts, r0, r1) => put(pu, rod(pts, r0, r1, 14), PLAST);
-  limb([[.035, .225, 0], [.04, .155, .012], [.035, .095, .008]], .04, .027); limb([[-.04, .225, 0], [-.05, .175, .075], [-.05, .105, .05]], .042, .027);
-  put(pu, ball(.026), PLAST, .036, .078, .025, {s: [1, .55, 1.6]}); put(pu, ball(.025), PLAST, -.05, .088, .07, {s: [1, .55, 1.6]});
-  put(pu, ball(.08), PLAST, 0, .24, 0, {s: [1.08, .9, .92]}); put(pu, ball(.074), PLAST, 0, .282, .026); put(pu, ball(.07), PLAST, 0, .338, 0, {s: [1.12, .95, .86]});
-  put(pu, rod([[.095, .27, -.03], [.06, .225, .075], [-.02, .205, .085], [-.085, .225, .03], [-.1, .17, .0], [-.085, .11, .035], [-.075, .075, .05]], .02, .011, 24), PL2); // the cloth
-  limb([[.07, .37, 0], [.105, .31, .055], [.05, .425, .075]], .03, .022); put(pu, dot(.022), PLAST, .045, .44, .078);       // hand to the cheek
-  limb([[-.07, .37, 0], [-.105, .3, .025], [-.095, .24, .07]], .03, .022); put(pu, dot(.022), PLAST, -.093, .232, .078);    // hand on the cloth
-  put(pu, cyl(.03, .036, .035, 14), PLAST, 0, .405, .005);
-  const hd = group(pu, 0, .475, .012, .45); hd.rotation.x = -.12; put(hd, ball(.077), PLAST, 0, 0, 0, {s: [1, 1.04, 1]});
-  for (const s of [-1, 1]) put(hd, ball(.033), PLAST, s * .04, -.02, .046); put(hd, dot(.022), PLAST, 0, -.05, .052); put(hd, dot(.013), PL2, 0, -.006, .074);
-  for (const s of [-1, 1]) put(hd, dot(.009), '#bdb4a6', s * .027, .012, .066, {bare: 1});
-  for (let i = 0; i < 22; i++) { const u = i / 22 * PI * 2, v = .25 + (i % 3) * .28, x = Math.cos(u) * Math.cos(v) * .077, y = Math.sin(v) * .077 + .01, z = Math.sin(u) * Math.cos(v) * .077; if (z > .045 && y < .045) continue; put(hd, dot(.021), PLAST, x, y, z - .004); }
-  for (const s of [-1, 1]) { const wg = group(pu, s * .045, .37, -.055, s * .55); for (let k = 0; k < 4; k++) put(wg, ball(.05 - k * .006), PLAST, s * (.02 + k * .018), .02 + k * .035, -.02 - k * .012, {s: [.28, 1, .55], r: [-.4 - k * .12, 0, -s * (.35 + k * .18)]}); put(wg, ball(.04), PL2, s * .02, .01, -.01, {s: [.5, .7, .6]}); }
+  put(pu, PUTTO, PLAST, 0, 0, 0, {nolines: 1, tex: KIND.plaster});
   // a Baroque candelabra in black iron: three scroll feet, a turned stem with knops, two S-scroll arms, drip pans
   const cd = group(t, -.55, .945, -.12);
   for (let k = 0; k < 3; k++) { const a = k * 2.094; put(cd, rod([[0, .05, 0], [Math.cos(a) * .08, .035, Math.sin(a) * .08], [Math.cos(a) * .13, .01, Math.sin(a) * .13], [Math.cos(a) * .15, .03, Math.sin(a) * .15]], .012, .008, 12), IRON); }
@@ -316,13 +306,8 @@ const bulbs = new THREE.MeshBasicMaterial({color: '#c9b79b'}), sconces = []; for
     put(f, plate('groundel', .02, q => { q.absarc(0, .72, .1, 0, PI * 2, false); const h = new THREE.Path(); quatre(h, 0, .72, .042); q.holes.push(h); }), ST2, 0, 0, .42, {tex: KIND.plaster}); }
   // on it, a marble bust after the antique: socle, truncated chest under a slung drape, long neck, head turned, hair drawn into a knot
   const bu = group(pl, 0, 1.17, 0, -.4), MB3 = '#e8e4dc', MB4 = '#dcd6cc';
-  put(bu, lathe([.13, 0, .14, .03, .09, .06, .06, .1, .07, .12, .1, .14], 28), MB4, 0, 0, 0, {tex: KIND.marble});
-  put(bu, ball(.2), MB3, 0, .25, 0, {s: [1.2, .58, .52], tex: KIND.marble}); put(bu, ball(.15), MB3, 0, .29, .015, {s: [1, .55, .65], tex: KIND.marble}); for (const s of [-1, 1]) put(bu, ball(.07), MB3, s * .07, .25, .085, {s: [1, .8, .55], tex: KIND.marble});
-  put(bu, rod([[.23, .31, -.02], [.17, .27, .075], [.06, .22, .1], [-.06, .19, .1], [-.19, .19, .05]], .026, .02, 24), MB4, 0, 0, 0, {tex: KIND.marble}); put(bu, rod([[.2, .29, .02], [.1, .23, .095], [-.02, .2, .1]], .016, .014, 16), MB4);
-  put(bu, cyl(.055, .068, .16, 18), MB3, 0, .43, .0, {tex: KIND.marble});
-  const bh = group(bu, 0, .59, .01, .35); bh.scale.setScalar(1.12); put(bh, ball(.11), MB3, 0, 0, 0, {s: [.9, 1.12, 1], tex: KIND.marble}); put(bh, ball(.07), MB3, 0, -.07, .045, {s: [1, .9, .9], tex: KIND.marble});
-  put(bh, rbox(.03, .07, .04, .01), MB3, 0, -.02, .1, {r: [-.25, 0, 0], tex: KIND.marble}); for (const s of [-1, 1]) { put(bh, dot(.018), MB4, s * .095, -.01, 0); put(bh, rbox(.035, .012, .01, .004), MB4, s * .035, .02, .098, {bare: 1}); }
-  put(bh, ball(.118), MB4, 0, .03, -.015, {s: [.94, 1.04, 1.02], tex: KIND.marble}); put(bh, ball(.065), MB4, 0, .05, -.12, {tex: KIND.marble}); put(bh, rod([[-.1, .02, .04], [-.06, .09, .06], [0, .11, .07], [.06, .09, .06], [.1, .02, .04]], .022, .022, 16), MB4);
+  put(bu, lathe([.13, 0, .14, .03, .09, .06, .06, .1, .07, .12, .1, .14, .09, .17], 28), MB4, 0, 0, 0, {tex: KIND.marble});
+  put(bu, BUST, MB3, 0, 0, 0, {tex: KIND.marble, nolines: 1});
   // a pair of Gothic prickets in black iron at the fireplace: tripod feet, knopped stem, a wide drip pan, a fat church candle
   for (const z of [.62, 2.48]) { const pk = group(scene, -3.72, 0, z); pk.userData.keep = true;
     for (let k = 0; k < 3; k++) { const a = k * 2.094 + .5; put(pk, rod([[0, .14, 0], [Math.cos(a) * .12, .08, Math.sin(a) * .12], [Math.cos(a) * .2, .015, Math.sin(a) * .2], [Math.cos(a) * .23, .04, Math.sin(a) * .23]], .018, .012, 12), IRON); }
