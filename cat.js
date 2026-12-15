@@ -64,8 +64,8 @@ function furMat() { const m = toon({vertexColors: true}); m.onBeforeCompile = sh
     diffuseColor.rgb *= .8 + .2 * mix(.5, strand, aa) + .16 * clump; }`).replace('#include <opaque_fragment>', `{ float rim = pow(1. - abs(dot(normalize(normal), vec3(0., 0., 1.))), 2.2); outgoingLight += rim * .14 * diffuseColor.rgb; }
   #include <opaque_fragment>`);
 }; return m; }
-// the outline of a long coat is never a clean line: each point of the silhouette pushes out a little more or less
-const furInk = ink.clone(); furInk.uniforms = ink.uniforms; furInk.vertexShader = ink.vertexShader.replace('w*2.*p.w/res', 'w*2.6*p.w/res*(.35+1.9*fract(sin(dot(position,vec3(91.3,47.1,23.7)))*43758.5))');
+// the outline of a long coat is never a clean line: a thin edge with sharp tufts poking out here and there
+const furInk = ink.clone(); furInk.uniforms = ink.uniforms; furInk.vertexShader = ink.vertexShader.replace('p.xy+=n.xy/max(length(n.xy),.3)*w*2.*p.w/res;', 'float sp=pow(fract(sin(dot(position,vec3(91.3,47.1,23.7)))*43758.5),11.);p.xy+=n.xy/max(length(n.xy),.3)*w*1.6*(.85+8.*sp)*p.w/res;p.z+=sp*.006*p.w;');
 export function makeCat(scene, calm, solid = [], o = {}) { const PL = o.plats || [];
   const root = new THREE.Group(), names = Object.keys(J), B = {};
   for (const n of names) { const [p, x, y, z] = J[n], b = B[n] = new THREE.Bone(), q = p ? at(p) : [0, 0, 0]; b.position.set(x - q[0], y - q[1], z - q[2]); (p ? B[p] : root).add(b); }
@@ -76,7 +76,7 @@ export function makeCat(scene, calm, solid = [], o = {}) { const PL = o.plats ||
   const H = at('head'), front = (x, y) => { let z = .9; while (body(x, y, z) > 0 && z > .3) z -= .002; return z; }, dab = (x, y, r, c, sx = 1, sy = 1, dz = 0) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), new THREE.MeshBasicMaterial({color: c})); m.position.set(x, y - H[1], front(x, y) - H[2] + dz); m.scale.set(sx, sy, .4); m.raycast = () => {}; B.head.add(m); return m; };
   const eyeG = new THREE.SphereGeometry(1, 16, 12), eyes = [-1, 1].map(s => { const x = s * .112, y = .675, g = new THREE.Group(); g.position.set(x, y - H[1], front(x, y) - H[2]); B.head.add(g);
     const mk = (col, sx, sy, sz, px, py, pz) => { const m = new THREE.Mesh(eyeG, new THREE.MeshBasicMaterial({color: col})); m.scale.set(sx, sy, sz); m.position.set(px, py, pz); m.raycast = () => {}; g.add(m); };
-    mk('#2a2425', .034, .037, .012, 0, 0, -.001); mk(o.eye || '#8aa6c9', .03, .033, .0125, 0, 0, .001); mk('#1b1718', .01, .027, .009, 0, 0, .006); mk('#ffffff', .0075, .0075, .004, -.009, .012, .011); return g; }); const eyeY = 1;
+    mk(o.eye || '#141112', .032, .035, .0125, 0, 0, 0); return g; }); const eyeY = 1;
   dab(0, .615, .022, o.nose || '#94696b', 1.2, .8);
   if (!o.stray) { const hit = new THREE.Mesh(new THREE.BoxGeometry(.5, .95, 1.3), new THREE.MeshBasicMaterial({visible: false})); hit.position.set(0, .45, 0); root.add(hit); root.userData.cat = true; }
   root.scale.setScalar(o.scale || .76); root.position.set(.6, .03, 1); root.rotation.y = .6; scene.add(root);

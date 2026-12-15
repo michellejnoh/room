@@ -290,7 +290,7 @@ const PLATS = (() => { const rc = new THREE.Raycaster(), out = []; scene.updateM
     rc.set(new THREE.Vector3(x, 3.2, z), new THREE.Vector3(0, -1, 0)); const h = rc.intersectObjects(scene.children.filter(o => o !== cityRoot && o.isGroup && !o.userData.floor && o !== shell), true).find(h => h.object.isMesh && h.object.material !== ink && h.point.y > .2 && h.point.y < 1.6);
     if (h) out.push({x, z, y: h.point.y + .01, r}); }
   return out; })();
-const pet = makeCat(scene, calm, SOLID, {eye: '#7d9cc4', plats: PLATS}), walk = pet.walk; let spin = 0, play = !calm;
+const pet = makeCat(scene, calm, SOLID, {eye: '#141112', plats: PLATS}), walk = pet.walk; let spin = 0, play = !calm;
 // street cats visit over the roofs; they land on the armoire or the dresser on the way down
 const topOf = o => new THREE.Box3().setFromObject(o, true).max.y, strays = makeStrays(scene, calm, pet, SOLID, {armoire: {y: topOf(F.clothes.g) + .02, z: -3.95}, buffet: {y: topOf(F.food.g) + .02, z: -4.12}}, roofY);
 let gust = 0, nextGust = 2; const fc = [new THREE.Color('#c9b48c'), new THREE.Color('#ffd89a')];

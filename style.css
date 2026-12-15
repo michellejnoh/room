@@ -75,17 +75,17 @@ canvas{animation:fade 1s ease-out}
 #labelsBtn{margin-left:auto;padding:0 12px;display:flex;align-items:center}
 #labelsBtn .slash{display:none}
 body.nolabels #labelsBtn .slash{display:inline}
-body.nolabels #tags,body.nolabels #names{display:none}
+body.nolabels #tags{display:none}
 #labelsBtn+#bagBtn{margin-left:0}
 /* while the room is being built: the key, swinging gently on its tag */
-#loading{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(circle at 50% 42%,#f1eadf,#d9cdbd);transition:opacity .7s ease}
-#loading img{width:132px;height:132px;border-radius:30px;box-shadow:0 10px 30px #4a3a3433;animation:swing 2.4s ease-in-out infinite;transform-origin:50% 12%}
+#loading{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#ebe2d5;transition:opacity .7s ease}
+#loading img{width:200px;height:200px;display:block}
 #loading p{margin:0;font:italic 600 21px Romance,serif;color:#5a4446;letter-spacing:.02em}
 #loading p::after{content:'';display:inline-block;width:1.2em;text-align:left;animation:dots 1.6s steps(4) infinite}
 #loading.gone{opacity:0;pointer-events:none}
 @keyframes swing{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
 @keyframes dots{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
 @media (prefers-reduced-motion:reduce){#loading img,#loading p::after{animation:none}}
-#loading .err::after{content:none}
+#loading p.err::after{content:none}
 #loading small{max-width:80vw;text-align:center;font:13px/1.4 system-ui,sans-serif;color:#7a6366}
 #loading button{min-height:40px;padding:0 20px}

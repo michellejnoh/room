@@ -19,15 +19,15 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
   this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r);
   this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); };
 </script>
-<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js?v=1797308152","./cat.js":"./cat.js?v=1797308152","./city.js":"./city.js?v=1797308152","./config.js":"./config.js?v=1797308152","./life.js":"./life.js?v=1797308152","./models.js":"./models.js?v=1797308152","./room.js":"./room.js?v=1797308152","./sky.js":"./sky.js?v=1797308152","./strays.js":"./strays.js?v=1797308152","./sync.js":"./sync.js?v=1797308152","./vendor/BufferGeometryUtils.js":"./vendor/BufferGeometryUtils.js?v=1797308152","./vendor/RoundedBoxGeometry.js":"./vendor/RoundedBoxGeometry.js?v=1797308152","./vendor/firebase.js":"./vendor/firebase.js?v=1797308152","./vendor/three.module.min.js":"./vendor/three.module.min.js?v=1797308152"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js?v=1797325530","./cat.js":"./cat.js?v=1797325530","./city.js":"./city.js?v=1797325530","./config.js":"./config.js?v=1797325530","./life.js":"./life.js?v=1797325530","./models.js":"./models.js?v=1797325530","./room.js":"./room.js?v=1797325530","./sky.js":"./sky.js?v=1797325530","./strays.js":"./strays.js?v=1797325530","./sync.js":"./sync.js?v=1797325530","./vendor/BufferGeometryUtils.js":"./vendor/BufferGeometryUtils.js?v=1797325530","./vendor/RoundedBoxGeometry.js":"./vendor/RoundedBoxGeometry.js?v=1797325530","./vendor/firebase.js":"./vendor/firebase.js?v=1797325530","./vendor/three.module.min.js":"./vendor/three.module.min.js?v=1797325530"}}</script>
 </head>
 <body>
-<div id="loading" role="status" aria-live="polite"><img src="icons/icon.svg" alt=""><p>Unlocking the room</p></div>
+<div id="loading" role="status" aria-live="polite"><picture><source media="(prefers-reduced-motion: reduce)" srcset="icons/loading-still.svg"><img src="icons/loading.svg" alt=""></picture><p>Unlocking the room</p></div>
 <script>
 // if the room cannot start, say so instead of spinning forever, and offer a fresh reload
 (function () { var shown = false;
   function fail(msg) { var l = document.getElementById('loading'); if (!l || shown) return; shown = true;
-    l.innerHTML = '<img src="icons/icon.svg" alt=""><p class="err">The room did not open.</p><small></small><button type="button">Try again</button>';
+    l.innerHTML = '<img src="icons/loading-still.svg" alt=""><p class="err">The room did not open.</p><small></small><button type="button">Try again</button>';
     l.querySelector('small').textContent = msg || ''; l.querySelector('button').onclick = function () { location.replace(location.pathname + '?fresh=' + Date.now()); }; }
   addEventListener('error', function (e) { if (e.target && e.target !== window && e.target.tagName !== 'SCRIPT') return; fail(e.message || (e.target && e.target.src ? 'Could not load ' + e.target.src.split('/').pop() : '')); }, true);
   addEventListener('unhandledrejection', function (e) { fail(String(e.reason && e.reason.message || e.reason || '')); });
@@ -60,6 +60,6 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
   <div id="bagPanel" hidden><ul id="bagList"></ul><div><span id="total"></span><button id="empty">Empty bag</button></div></div>
   <button id="clear" hidden>Clear the example items</button>
 </div>
-<script type="module" src="room.js?v=1797308152"></script>
+<script type="module" src="room.js?v=1797325530"></script>
 </body>
 </html>
