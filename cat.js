@@ -90,8 +90,10 @@ vec3 coat(vec3 p0) {
   float nk = fract((fy - .3) / .07) - .5; ln = max(ln, G(.016 - abs(nk) * .07, trunk * step(.3, p.z) * step(fy, .44))); // necklaces
   float br = fract(fy / .058) - .5; ln = max(ln, G(.017 - abs(br) * .058, leg * step(.075, fy)));  // bracelets
   float tr = fract(tu / .16) - .5; ln = max(ln, G(max(.05 - abs(tr) * .16, tu - .86), onTail));  // tail rings, dark tip
-  float mk = max(.011 - abs(fx - .075), fx < .075 ? .011 - abs(fy - .84 + (.075 - fx) * 1.1) : -1.); // | \/ |
-  ln = max(ln, G(min(mk, min(fy - .73, .84 - fy)), onHead * step(.48, p.z)));     // the M on the forehead
+  // forehead: thin lines that start between the eyes and fan out as they rise toward the ears, tapering at both ends
+  float fh = -1.; for (int k = -2; k <= 2; k++) { float xk = float(k) * .03 * (.75 + (fy - .7) * 3.2) + (vn(p0 * 22. + float(k)) - .5) * .012;
+    float wk = (k == 0 ? .0095 : .0075) * smoothstep(.705, .77, fy) * (1. - smoothstep(.86, .92, fy)) * (abs(float(k)) == 2. ? .8 : 1.); fh = max(fh, wk - abs(p.x - xk)); }
+  ln = max(ln, G(fh * 1.4, onHead * step(.45, p.z)));
   ln = max(ln, G(min(max(.012 - fx, .011 - abs(fx - .06)), fy - .8), onHead * step(p.z, .5))); // lines back over the crown
   float ck = min(abs(fy - .66 + (fx - .17) * .35), abs(fy - .6 + (fx - .17) * .25));
   ln = max(ln, G(min(.011 - ck, fx - .17), onHead * step(.3, p.z)));              // from the eye corners over the cheeks
@@ -99,14 +101,13 @@ vec3 coat(vec3 p0) {
   return mix(mix(O, D, L), Cr, edge(pale, p0 + 3.) * (1. - L * .7));
 #else
   vec3 W = vec3(.96, .945, .92), Or = vec3(.82, .46, .2), Bk = vec3(.06, .055, .06);
-  float wav = .06 * sin(p.x * 31. + p.z * 17.) + .05 * sin(fy * 27. - p.z * 23.), top = step(.36, fy);
-  float o1 = 1. - length((p - vec3(.14, .6, -.14)) / vec3(.27, .27, .27)) + wav, b1 = 1. - length((p - vec3(-.16, .6, .13)) / vec3(.25, .25, .2)) + wav, b2 = 1. - length((p - vec3(-.06, .63, -.38)) / vec3(.2, .17, .14)) + wav;
-  float bl = .035 + (.9 - fy) * .2 - fx, muz = .63 - fy, open = -max(bl, muz);   // white blaze and muzzle stay open
-  float O = max(G(o1, trunk * top), G(min(min(p.x, fy - .66), open) * 6., onHead));
-  O = max(O, G(.62 - tu, onTail));
-  float B = max(G(max(b1, b2), trunk * top), G(min(min(-p.x, fy - .68), open) * 6., onHead));
-  B = max(B, G((tu - .62) * 3., onTail));
-  return mix(mix(W, Or, edge(O * .1, p0)), Bk, edge(B * .1, p0 + 5.));
+  // patches from two slow noise fields, so they fall where they fall, big and few, as on a real calico
+  float n1 = vn(p * 3.1 + 11.) * .62 + vn(p * 6.4 + 3.) * .28 + vn(p * 12.5) * .1, n2 = vn(p * 3.4 - 7.) * .62 + vn(p * 6.9 + 1.) * .28 + vn(p * 13.5 + 4.) * .1;
+  float under = .36 + .04 * sin(p.z * 9. + p.x * 7.) - fy;                         // white below this line, waving a little
+  float bl = .03 + (.92 - fy) * .22 - fx, muz = .635 - fy;                          // white blaze and muzzle
+  float coloured = max(G(-under, trunk), G(-max(bl, muz), onHead)); coloured = max(coloured, G(1., onTail));
+  float O = min(coloured, (n1 - .47) * 1.6), B = min(coloured, (n2 - .53) * 1.6 + onHead * .06);
+  return mix(mix(W, Or, edge(O, p0)), Bk, edge(B, p0 + 5.));
 #endif
 }`;
 function furMat(pat) { if (!pat) return toon({vertexColors: true}); const m = toon({vertexColors: true}); m.defines = {PAT: pat}; m.onBeforeCompile = sh => {
