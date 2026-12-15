@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import {WX, TEX, KIND, put, soft, box, rbox, cyl, ball, dot, pill, ring, cut, rod, lathe, plate, ink, toon, bake, build, kindOf, HANG} from './models.js';
 import {makeCat, chain} from './cat.js';
-import {putto, bust} from './sculpt.js';
-const PUTTO = putto(), BUST = bust(); // the two sculptures are carved once, at load
+import {loadMesh} from './sculpt.js';
+// the two statues, the leather bag and the rocaille crests, carved ahead of time (tools/bake-sculpt.mjs)
+const [VICTORY, HEAD, HOLDALL, CREST_A, CREST_B] = await Promise.all(['victory', 'head', 'holdall', 'crestA', 'crestB'].map(loadMesh));
 import {makeSky, makeFall} from './sky.js';
 import {makeCity, facadeMats, roofY, stackAt} from './city.js';
 import {makeLife} from './life.js';
@@ -122,29 +123,60 @@ const F = {};
 // spot: position; face: which way it looks; view: what the camera frames when you walk up to it
 function furn(id, x, z, face, tagY, view, per) { const g = group(scene, x, 0, z, face); g.userData.go = id; return F[id] = {id, g, face, tagY, view, per, open: 0, anim() {}}; }
 const slim = (g, x, z, h, c, r = .04) => { const sx = Math.sign(x), sz = Math.sign(z); put(g, rod([[0, h, 0], [sx * .03, h * .6, sz * .03], [0, h * .25, 0], [sx * .07, 0, sz * .07]], r, r * .5, 14), c, x, 0, z); };
+// a cabriole leg as the Louis XV joiners cut it: it swells out at the knee, pulls in to a slender ankle and turns out
+// again into a little scroll foot. (dx, dz) points outwards from the piece; s is how far the knee and foot reach.
+const cabriole = (g, x, z, h, dx, dz, r, c, s = .09) => { const l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l, p = (u, o) => [x + ux * o * s, h * u, z + uz * o * s];
+  put(g, rod([p(1, 0), p(.9, .55), p(.76, .9), p(.6, .62), p(.4, .05), p(.2, -.35), p(.08, -.12), p(.025, .5)], r, r * .4, 40), c);
+  put(g, ball(r * .95), c, ...p(.025, .75), {s: [1.35, .55, 1.35]}); put(g, ball(r * .55), c, ...p(.86, .9), {s: [1, 1.6, 1], bare: 1}); };
+// a heart: two lobes falling to a point
+const heart = (q, w, h, y0 = 0) => { q.moveTo(0, y0); q.bezierCurveTo(-w * .18, y0 + h * .2, -w * .52, y0 + h * .42, -w * .5, y0 + h * .72); q.bezierCurveTo(-w * .48, y0 + h * .98, -w * .14, y0 + h * 1.04, 0, y0 + h * .82);
+  q.bezierCurveTo(w * .14, y0 + h * 1.04, w * .48, y0 + h * .98, w * .5, y0 + h * .72); q.bezierCurveTo(w * .52, y0 + h * .42, w * .18, y0 + h * .2, 0, y0); };
+// a serpentine front: a shallow wave across the width, bulging in the middle
+const serp = (q, w, d, k = .06) => { q.moveTo(-w / 2, -d / 2); q.lineTo(w / 2, -d / 2); q.lineTo(w / 2, d / 2 - k); q.bezierCurveTo(w * .3, d / 2 - k * 1.6, w * .15, d / 2 + k * .6, 0, d / 2 + k * .4); q.bezierCurveTo(-w * .15, d / 2 + k * .6, -w * .3, d / 2 - k * 1.6, -w / 2, d / 2 - k); q.lineTo(-w / 2, -d / 2); };
 const tall = (W, b, side, rise) => s => { s.moveTo(-W, b); s.lineTo(W, b); s.lineTo(W, side); s.absellipse(0, side, W, rise, 0, PI, false); s.lineTo(-W, b); };
 const loop = (key, d, out, inn) => plate(key, d, s => { out(s); const p = new THREE.Path(); inn(p); s.holes.push(p); });
 
-{ // clothes: arched wardrobe
-  const f = furn('clothes', -3.0, -3.88, 0, 3.95, {y: 1.95, w: 2.8, h: 3.5}, 7), g = f.g, P = '#b3a9a1', P2 = '#9f958e'; f.turn = .2;
-  put(g, loop('wd', 1.02, tall(1.2, .16, 2.98, .62), tall(1.13, .24, 2.96, .57)), P, 0, 0, 0); put(g, plate('wb', .04, tall(1.16, .2, 2.97, .6)), '#6b5a59', 0, 0, -.47); for (const x of [-1, 1]) for (const z of [-.38, .38]) put(g, cyl(.045, .03, .16), C.iron, x, .08, z);
-  put(g, box(2.24, .05, .92), P2, 0, 1.2, -.01); put(g, cyl(.022, .022, 2.2), C.iron, 0, 3.05, .08, {r: SIDE}); for (let i = 0; i < 3; i++) put(g, rbox(.52, .09, .5, .04), [C.plum, C.ivory, C.wine][i], -.6, .3 + i * .092, -.05); put(g, rbox(.62, .32, .56, .06), C.rose, .45, .41, -.05); put(g, rod([[-.31, 0, 0], [0, .02, 0], [.31, 0, 0]], .02, .02, 8), C.wine, .45, .45, .24);
-  const doors = [-1, 1].map(s => { const h = group(g, s * 1.17, 0, .545), leaf = (q, i) => { const a = -s * (.02 + i), b = -s * (1.155 - i); q.moveTo(a, .22 + i); q.lineTo(b, .22 + i); q.lineTo(b, 3.56 - i * 1.15); const n = 12; for (let k = 1; k <= n; k++) { const u = k / n, X = Math.abs(b) + (Math.abs(a) - Math.abs(b)) * u, dx = 1.17 - X; q.lineTo(-s * X, 2.96 + .6 * Math.sqrt(Math.max(0, 1 - (dx / 1.17) ** 2)) - i * 1.1); } q.lineTo(a, .22 + i); };
-    put(h, plate('wl' + s, .05, q => leaf(q, 0)), P); put(h, loop('wf' + s, .012, q => leaf(q, .13), q => leaf(q, .155)), P2, 0, 0, .031, {cast: false}); put(h, rod([[-s * 1.07, 1.65, .02], [-s * 1.07, 1.72, .08], [-s * 1.07, 2.0, .09], [-s * 1.07, 2.28, .08], [-s * 1.07, 2.35, .02]], .018, .018, 16), C.iron); return h; });
+{ // clothes: a Louis XV vitrine armoire: a carved rocaille crest on an arched cornice, glazed doors with shaped heads and
+  // carved stiles, curtains behind the glass, a bombé base with a scrolled apron on short cabriole feet
+  const f = furn('clothes', -3.0, -3.88, 0, 3.95, {y: 1.95, w: 2.8, h: 3.5}, 7), g = f.g, P = '#b3a9a1', P2 = '#9f958e', W1 = C.w1; f.turn = .2;
+  put(g, loop('wd', 1.02, tall(1.2, .38, 2.98, .3), tall(1.13, .46, 2.94, .26)), W1, 0, 0, 0); put(g, plate('wb', .04, tall(1.16, .4, 2.96, .28)), '#6b5a59', 0, 0, -.47);
+  put(g, loop('wc', .16, tall(1.29, 2.9, 3.02, .34), tall(1.17, 2.84, 2.98, .28)), W1, 0, 0, .44); put(g, loop('wc2', .1, tall(1.33, 3.1, 3.1, .34), tall(1.25, 3.02, 3.06, .3)), W1, 0, 0, .5);                              // the arched cornice moulding
+  for (const s of [-1, 1]) { put(g, rod([[s * 1.2, .42, .49], [s * 1.23, 1.4, .5], [s * 1.2, 2.5, .5], [s * 1.14, 3.18, .5]], .045, .04, 20), W1); put(g, rod([[s * 1.2, 2.2, .53], [s * 1.25, 2.45, .54], [s * 1.18, 2.7, .53]], .02, .012, 10), W1); }  // carved stiles
+  put(g, plate('wbase', .95, q => { q.moveTo(-1.24, .1); q.bezierCurveTo(-.8, .02, -.5, .2, 0, .14); q.bezierCurveTo(.5, .2, .8, .02, 1.24, .1); q.lineTo(1.28, .42); q.lineTo(-1.28, .42); q.lineTo(-1.24, .1); }), W1, 0, 0, -.475);   // the base with a scrolled apron
+  put(g, rod([[-1.0, .17, .5], [-.5, .24, .52], [0, .19, .53], [.5, .24, .52], [1.0, .17, .5]], .02, .02, 20), W1); put(g, ball(.06), W1, 0, .2, .52, {s: [1.4, .8, .6]});
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) cabriole(g, sx * 1.16, sz * .38, .16, sx, sz * .4, .05, W1, .06);
+  put(g, CREST_A, W1, 0, 3.36, .5, {nolines: 1});                                                                                                // the carved crest
+  put(g, box(2.24, .05, .92), P2, 0, 1.2, -.01); put(g, cyl(.022, .022, 2.2), C.iron, 0, 3.05, .08, {r: SIDE}); put(g, rbox(2.2, .02, .9, .01), '#a3a1a2', 0, .45, 0, {bare: 1});
+  for (const s of [-1, 1]) for (let k = 0; k < 4; k++) put(g, rod([[s * (1.06 - k * .06), 3.2, -.38 + k * .06], [s * (1.0 - k * .05), 2.2, -.3 + k * .05], [s * (1.04 - k * .07), 1.25, -.36 + k * .05], [s * (1.0 - k * .05), .5, -.3 + k * .06]], .04, .05, 16), '#e9e3d3', 0, 0, 0, {bare: 1, tex: KIND.fabric});  // pale curtains gathered at the sides
+  for (let i = 0; i < 3; i++) put(g, rbox(.52, .09, .5, .04), [C.plum, C.ivory, C.wine][i], -.6, .5 + i * .092, -.05); put(g, rbox(.62, .32, .56, .06), C.rose, .45, .61, -.05);
+  const doors = [-1, 1].map(s => { const h = group(g, s * 1.17, 0, .545), leaf = (q, i) => { const a = -s * (.02 + i), b = -s * (1.155 - i); q.moveTo(a, .44 + i); q.lineTo(b, .44 + i); q.lineTo(b, 2.78 - i * .5 + .26 * Math.sqrt(Math.max(0, 1 - (Math.abs(b) / 1.25) ** 2))); const n = 14; for (let k = 1; k <= n; k++) { const u = k / n, X = Math.abs(b) + (Math.abs(a) - Math.abs(b)) * u; q.lineTo(-s * X, 2.78 - i * .5 + .26 * Math.sqrt(Math.max(0, 1 - (X / 1.25) ** 2)) - .04 * Math.sin(u * PI)); } q.lineTo(a, .44 + i); };
+    put(h, loop('wg' + s, .06, q => leaf(q, 0), q => leaf(q, .1)), W1); put(h, plate('wgl' + s, .01, q => leaf(q, .1)), glassMat, 0, 0, .01, {bare: 1, cast: false});
+    put(h, rod([[-s * .1, .6, .05], [-s * .55, .5, .06], [-s * 1.0, .6, .05]], .016, .016, 14), W1); put(h, ball(.03), W1, -s * .58, .52, .06, {s: [1.3, 1, .6]});
+    put(h, rod([[-s * 1.07, 1.65, .02], [-s * 1.07, 1.72, .07], [-s * 1.07, 1.95, .08], [-s * 1.07, 2.18, .07], [-s * 1.07, 2.25, .02]], .016, .016, 16), C.iron); return h; });
   f.anim = o => { doors[0].rotation.y = -o * 1.0; doors[1].rotation.y = o * 1.8; };
   f.slots = list => { let h = 0, b = 0; return list.map(i => { const want = HANG.has(kindOf(i.name, i.cat)), rd = want ? h < 4 : b >= 3; return rd ? {x: -.72 + h * .48, y: 3.02, z: .2 - h++ * .13, s: .86, hang: 1} : {x: -.66 + b++ * .66, y: 1.232, z: .12, s: 1.1}; }); };
 }
-{ // makeup: pebble-topped vanity, oval mirror
-  const f = furn('makeup', -.55, -3.92, 0, 3.45, {y: 1.95, w: 2.5, h: 2.3}, 8), g = f.g;
-  put(g, plate('van', .06, s => { s.moveTo(-.95, -.44); s.lineTo(.95, -.44); s.bezierCurveTo(1.22, -.44, 1.26, .1, 1, .36); s.bezierCurveTo(.75, .54, .4, .4, 0, .42); s.bezierCurveTo(-.4, .4, -.75, .54, -1, .36); s.bezierCurveTo(-1.26, .1, -1.22, -.44, -.95, -.44); }), C.w1, 0, 1.23, 0, {r: FLAT}); put(g, rbox(1.7, .2, .62, .06), C.w2, 0, 1.1, -.06); for (const x of [-.85, .85]) for (const z of [-.28, .24]) slim(g, x, z, 1.2, C.w2);
-  const dr = [-.42, .42].map(x => { const d = group(g, x, 1.1, .25); put(d, rbox(.78, .16, .04, .018), C.w3); put(d, rod([[-.09, 0, .02], [-.07, -.02, .05], [.07, -.02, .05], [.09, 0, .02]], .011, .011, 12), C.iron); return d; });
-  put(g, plate('riser', .035, s => { s.moveTo(-.82, -.14); s.lineTo(.82, -.14); s.bezierCurveTo(.96, -.1, .92, .1, .7, .1); s.lineTo(-.7, .1); s.bezierCurveTo(-.92, .1, -.96, -.1, -.82, -.14); }), C.w3, 0, 1.463, -.26, {r: FLAT}); for (const x of [-.6, .6]) put(g, cyl(.03, .03, .2), C.iron, x, 1.355, -.27);
-  const mir = group(g, 0, 2.42, -.42), mw = .62, mh = .84; put(mir, cyl(1, 1, .03, 56), '#8f8f91', 0, 0, 0, {r: FLAT, s: [mw, 1, mh], bare: 1}); put(mir, ring(1, .04), C.iron, 0, 0, .01, {s: [mw, mh, .9]}); for (const [x, w] of [[-.24, .12], [-.06, .035]]) put(mir, cut([x - .1, -.36, x + w - .1, -.36, x + w + .2, .36, x + .2, .36], .004), '#a3a1a2', 0, 0, .02, {bare: 1, cast: false}); put(mir, box(.17, .2, .008), C.ivory, -.5, -.5, .06, {r: [0, 0, .12]}); put(mir, box(.13, .12, .004), C.plum, -.503, -.475, .067, {r: [0, 0, .12], bare: 1}); put(g, rod([[0, 1.26, -.42], [0, 1.4, -.44], [0, 1.58, -.42]], .03, .024, 8), C.iron);
-  { const c = group(g, .92, 1.262, -.16); put(c, lathe([.11, 0, .1, .015, .02, .03, .016, .2, .04, .22], 18), C.iron); taper(c, 0, .22, 0, .3, .028); } { const c = group(g, .76, 1.262, -.3); put(c, lathe([.08, 0, .07, .012, .018, .03, .015, .1, .036, .12], 18), C.iron); taper(c, 0, .12, 0, .24, .026); }
-  { const v = group(g, -.96, 1.262, -.16); put(v, lathe([.04, 0, .09, .06, .08, .14, .025, .22, .035, .27], 18), C.rose); put(v, rod([[0, .2, 0], [-.02, .4, 0], [.03, .56, .02]], .009, .007, 8), C.moss); rose(v, .03, .57, .03, 1.2, C.wine, [-.3, 0, -.2]); }
-  const st = group(g, .1, 0, 1.22); put(st, lathe([.02, .78, .28, .78, .37, .72, .38, .62, .35, .3, .33, .12], 32), C.rose); put(st, dot(.03), C.wine, 0, .78); put(st, cyl(.31, .31, .12), C.iron, 0, .06); for (let i = 0; i < 12; i++) { const a = i * .524; put(st, rod([[cos(a) * .375, .68, sin(a) * .375], [cos(a) * .37, .4, sin(a) * .37], [cos(a) * .335, .13, sin(a) * .335]], .006, .006, 6), '#836a6d', 0, 0, 0, {bare: 1}); }
-  f.anim = o => { st.position.x = .1 + o * .9; dr[0].position.z = .25 + o * .14; };
-  f.slots = list => list.map((_, i) => ({x: -.63 + i % 4 * .42, y: i < 4 ? 1.262 : 1.484, z: i < 4 ? .12 : -.18, s: .8}));
+{ // makeup: a Louis XV dressing table: a serpentine top over three drawers, slim cabriole legs, a shaped swing mirror
+  // with a carved crest standing on a little two-drawer riser, and a matching stool on cabriole legs
+  const f = furn('makeup', -.55, -3.92, 0, 3.45, {y: 1.95, w: 2.5, h: 2.3}, 8), g = f.g, W1 = C.w1, W2 = C.w2;
+  put(g, plate('van2', .06, q => serp(q, 2.0, .9, .08)), W1, 0, 1.23, 0, {r: FLAT}); put(g, plate('vapr', .17, q => serp(q, 1.86, .76, .07)), W2, 0, 1.2, -.02, {r: FLAT});
+  put(g, rod([[-.93, 1.05, .33], [-.5, 1.0, .37], [0, 1.06, .42], [.5, 1.0, .37], [.93, 1.05, .33]], .018, .018, 20), W1);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) cabriole(g, sx * .88, sz * .3 - .02, 1.06, sx, sz * .6, .045, W1, .12);
+  const dr = [-.62, .62].map(x => { const d = group(g, x, 1.11, .36); put(d, rbox(.5, .13, .03, .015), W2); put(d, ball(.025), C.iron, 0, 0, .025); return d; });
+  { const d = group(g, 0, 1.11, .4); put(d, rbox(.62, .13, .03, .015), W2); put(d, ball(.025), C.iron, 0, 0, .025); }
+  put(g, plate('riser2', .2, q => { q.moveTo(-.82, 0); q.lineTo(.82, 0); q.lineTo(.82, .2); q.bezierCurveTo(.5, .23, .3, .19, 0, .21); q.bezierCurveTo(-.3, .19, -.5, .23, -.82, .2); q.lineTo(-.82, 0); }), W2, 0, 1.262, -.37);
+  for (const s of [-1, 1]) { put(g, rbox(.34, .12, .03, .012), W1, s * .58, 1.36, -.26); put(g, ball(.018), C.iron, s * .58, 1.36, -.24); }
+  const mir = group(g, 0, 2.2, -.38), MW = .9, MH = 1.18, mshape = (q, w, h) => { q.moveTo(-w / 2, -h / 2 + .1); q.bezierCurveTo(-w / 2 - .04, -h / 4, -w / 2 + .03, h / 4, -w / 2, h / 2 - .14); q.bezierCurveTo(-w / 2 + .05, h / 2 + .02, -w * .2, h / 2 - .04, 0, h / 2 + .04); q.bezierCurveTo(w * .2, h / 2 - .04, w / 2 - .05, h / 2 + .02, w / 2, h / 2 - .14); q.bezierCurveTo(w / 2 - .03, h / 4, w / 2 + .04, -h / 4, w / 2, -h / 2 + .1); q.bezierCurveTo(w * .25, -h / 2 - .02, -w * .25, -h / 2 - .02, -w / 2, -h / 2 + .1); };
+  put(mir, loop('mfr', .05, q => mshape(q, MW, MH), q => mshape(q, MW - .14, MH - .14)), W1); put(mir, plate('mgl', .01, q => mshape(q, MW - .12, MH - .12)), '#8f8f91', 0, 0, -.01, {bare: 1});
+  for (const [x, w] of [[-.2, .1], [-.04, .03]]) put(mir, cut([x - .1, -.4, x + w - .1, -.4, x + w + .2, .4, x + .2, .4], .004), '#a3a1a2', 0, 0, .01, {bare: 1, cast: false});
+  put(mir, CREST_B, W1, 0, MH / 2 - .04, .01, {nolines: 1}); for (const s of [-1, 1]) { put(g, rod([[s * .5, 1.47, -.36], [s * .52, 1.9, -.37], [s * .48, 2.3, -.38]], .025, .02, 12), W1); put(mir, ball(.03), C.iron, s * .47, 0, 0); put(mir, rod([[s * .44, -.42, .03], [s * .48, -.5, .05], [s * .4, -.56, .04]], .012, .008, 8), W1); }
+  put(mir, box(.17, .2, .008), C.ivory, -.32, -.4, .05, {r: [0, 0, .12]});
+  { const c = group(g, .92, 1.262, -.12); put(c, lathe([.11, 0, .1, .015, .02, .03, .016, .2, .04, .22], 18), C.iron); taper(c, 0, .22, 0, .3, .028); }
+  { const v = group(g, -.96, 1.262, -.12); put(v, lathe([.04, 0, .09, .06, .08, .14, .025, .22, .035, .27], 18), C.rose); put(v, rod([[0, .2, 0], [-.02, .4, 0], [.03, .56, .02]], .009, .007, 8), C.moss); rose(v, .03, .57, .03, 1.2, C.wine, [-.3, 0, -.2]); }
+  const st = group(g, .1, 0, 1.22); put(st, plate('stool', .1, q => serp(q, .66, .56, .05)), W1, 0, .6, 0, {r: FLAT}); put(st, rbox(.62, .12, .5, .05), C.rose, 0, .65, -.01, {tex: KIND.fabric});
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) cabriole(st, sx * .27, sz * .22, .58, sx, sz, .035, W1, .08);
+  f.anim = o => { st.position.x = .1 + o * .9; dr[0].position.z = .36 + o * .14; };
+  f.slots = list => list.map((_, i) => ({x: -.63 + i % 4 * .42, y: i < 4 ? 1.262 : 1.484, z: i < 4 ? .12 : -.3, s: .8}));
 }
 { // food: a two-part buffet, glazed doors above, cupboards below
   const f = furn('food', 3.7, -4.06, 0, 3.75, {y: 1.75, w: 2.2, h: 2.9}, 9), g = f.g, PT = '#9a9c8c', PT2 = '#878a7a', IN = '#b9b3a6', SH = C.w3;
@@ -158,16 +190,26 @@ const loop = (key, d, out, inn) => plate(key, d, s => { out(s); const p = new TH
     f.anim = o => { doors[0].rotation.y = -o * 1.5; doors[1].rotation.y = o * 1.5; };
   f.slots = list => list.map((_, i) => ({x: -.52 + i % 3 * .52, y: [2.08, 1.5, 1.025][i / 3 | 0], z: i < 6 ? -.06 : -.03, s: i < 6 ? .82 : .7}));
 }
-{ // stationery: desk
-  const f = furn('stationery', -3.83, -.82, PI / 2, 3.1, {y: 1.8, w: 2.8, h: 2.1}, 8), g = f.g;
-  put(g, plate('desk', .06, s => { s.moveTo(-1.1, -.48); s.lineTo(1.1, -.48); s.bezierCurveTo(1.36, -.48, 1.4, 0, 1.26, .3); s.bezierCurveTo(1.1, .58, .6, .44, 0, .46); s.bezierCurveTo(-.6, .44, -1.1, .58, -1.26, .3); s.bezierCurveTo(-1.4, 0, -1.36, -.48, -1.1, -.48); }), C.w3, 0, 1.23, 0, {r: FLAT}); put(g, rbox(2, .18, .64, .06), C.w2, 0, 1.11, -.08); for (const x of [-1, 1]) for (const z of [-.32, .26]) slim(g, x, z, 1.2, C.w2, .045);
-  const dr = [-.5, .5].map(x => { const d = group(g, x, 1.11, .245); put(d, rbox(.92, .14, .04, .018), C.w3); put(d, rod([[-.1, 0, .02], [-.08, -.02, .05], [.08, -.02, .05], [.1, 0, .02]], .011, .011, 12), C.iron); return d; });
-  put(g, plate('hutch', .045, s => { s.moveTo(-1.1, -.16); s.lineTo(1.1, -.16); s.quadraticCurveTo(1.26, 0, 1.1, .16); s.lineTo(-1.1, .16); s.quadraticCurveTo(-1.26, 0, -1.1, -.16); }), C.w1, 0, 1.998, -.34, {r: FLAT}); for (const x of [-.95, .95]) put(g, rod([[0, 1.97, .12], [0, 1.86, 0], [0, 1.72, -.17]], .018, .018, 10), C.iron, x, 0, -.36);
-  books(g, -.6, -.15, 1.262, -.3); // the wall shelf is left clear for the things on the list put(g, rbox(.32, .07, .26, .02), C.plum, -.95, 1.298, -.28); put(g, rbox(.29, .06, .24, .02), C.ivory, -.95, 1.364, -.28, {r: [0, .15, 0]});
+{ // stationery: a writing desk in the Louis XV line: a long thin top, a slim apron with a reeded drawer, four tall
+  // cabriole legs flaring out at the corners; and a chair with a heart-shaped upholstered back
+  const f = furn('stationery', -3.83, -.82, PI / 2, 3.1, {y: 1.8, w: 2.8, h: 2.1}, 8), g = f.g, W1 = C.w1, W2 = C.w2;
+  put(g, rbox(2.5, .05, .84, .02), W1, 0, 1.237, -.06); put(g, rbox(2.26, .14, .7, .03), W2, 0, 1.145, -.06);
+  put(g, rod([[-1.1, 1.06, .3], [-.6, 1.04, .31], [0, 1.065, .315], [.6, 1.04, .31], [1.1, 1.06, .3]], .014, .014, 18), W1);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) cabriole(g, sx * 1.08, -.06 + sz * .3, 1.215, sx, sz * .45, .048, W1, .2);
+  const dr = [-.62, .0].map(x => { const d = group(g, x, 1.14, .29); if (x) { put(d, rbox(.42, .11, .025, .01), W2); return d; } put(d, rbox(.9, .11, .025, .01), W2); for (let k = 0; k < 22; k++) put(d, cyl(.007, .007, .09, 6), W1, -.42 + k * .04, 0, .016, {bare: 1}); put(d, ball(.02), C.iron, 0, 0, .03); return d; });
+  put(g, plate('hutch', .045, s => { s.moveTo(-1.1, -.16); s.lineTo(1.1, -.16); s.quadraticCurveTo(1.26, 0, 1.1, .16); s.lineTo(-1.1, .16); s.quadraticCurveTo(-1.26, 0, -1.1, -.16); }), W1, 0, 1.998, -.34, {r: FLAT}); for (const x of [-.95, .95]) put(g, rod([[0, 1.97, .12], [0, 1.86, 0], [0, 1.72, -.17]], .018, .018, 10), C.iron, x, 0, -.36);
+  books(g, -.6, -.15, 1.262, -.3);
   const arm = group(g, 1.02, 1.262, -.02); put(arm, cyl(.12, .13, .03, 28), C.iron, 0, .015); put(arm, rod([[0, .03, 0], [.06, .3, 0], [.02, .56, 0], [-.14, .62, .06], [-.24, .54, .1]], .016, .013, 22), C.iron); const hd = group(arm, -.24, .54, .1), bulb = new THREE.MeshBasicMaterial({color: '#b5a68f'}); put(hd, lathe([.02, .03, .07, .01, .13, -.06, .15, -.12], 24), C.rose); put(hd, dot(.05), bulb, 0, -.1, 0, {bare: 1, cast: false});
-  const st = group(g, -.2, 0, 1.1); put(st, cyl(.36, .34, .06, 32), C.w1, 0, .72); put(st, cyl(.3, .3, .07, 32), C.rose, 0, .725); for (let i = 0; i < 4; i++) { const a = i * PI / 2 + .78; put(st, rod([[cos(a) * .28, .7, sin(a) * .28], [cos(a) * .3, .35, sin(a) * .3], [cos(a) * .38, 0, sin(a) * .38]], .028, .02, 10), C.w2); } put(st, rod([[-.28, .72, .2], [-.34, 1.1, .31], [-.2, 1.42, .36], [0, 1.49, .37], [.2, 1.42, .36], [.34, 1.1, .31], [.28, .72, .2]], .027, .027, 32), C.w2);
+  // the heart-back chair: an upholstered serpentine seat on cabriole legs carved at the knee, back legs sweeping out,
+  // a moulded heart frame round a padded heart, scrolled where it meets the seat rail
+  const st = group(g, -.2, 0, 1.1);
+  put(st, plate('cseat', .08, q => serp(q, .64, .58, .06)), W1, 0, .7, 0, {r: FLAT}); put(st, rbox(.6, .1, .54, .05), C.rose, 0, .76, -.01, {tex: KIND.fabric});
+  for (const sx of [-1, 1]) { cabriole(st, sx * .27, -.22, .7, sx * .5, -1, .036, W1, .07); put(st, rod([[sx * .26, .7, .24], [sx * .28, .4, .28], [sx * .3, .14, .33], [sx * .31, 0, .37]], .034, .022, 14), W1); }
+  const bk = group(st, 0, .78, .27); bk.rotation.x = .14;
+  put(bk, loop('hfr', .05, q => heart(q, .6, .7, -.02), q => heart(q, .48, .58, .04)), W1, 0, 0, 0, {r: [0, PI, 0]}); put(bk, soft('hpad', .05, .03, q => heart(q, .5, .6, .03)), C.rose, 0, 0, .0, {r: [0, PI, 0], tex: KIND.fabric});
+  for (const s of [-1, 1]) put(st, rod([[s * .2, .74, .25], [s * .26, .84, .27], [s * .22, .92, .28], [s * .17, .86, .27]], .018, .012, 12), W1);
   const a = new THREE.Color('#b5a68f'), b = new THREE.Color('#ffe6bd');
-  f.anim = o => { bulb.color.lerpColors(a, b, max(o, lk)); st.position.x = -.2 - o * .15; st.position.z = 1.1 + o * .25; st.rotation.y = o * .25; dr[1].position.z = .245 + o * .16; };
+  f.anim = o => { bulb.color.lerpColors(a, b, max(o, lk)); st.position.x = -.2 - o * .15; st.position.z = 1.1 + o * .25; st.rotation.y = o * .25; dr[1].position.z = .29 + o * .16; };
   f.slots = list => list.map((_, i) => ({x: i < 4 ? -.64 + i * .4 : -.66 + i % 4 * .44, y: i < 4 ? 1.263 : 2.024, z: i < 4 ? .16 : -.28, s: i < 4 ? .78 : .82}));
 }
 { // etc: domed trunk
@@ -179,10 +221,14 @@ const loop = (key, d, out, inn) => plate(key, d, s => { out(s); const p = new TH
   f.anim = o => { lid.rotation.x = -o * 1.25; tray.position.y = .42 + o * .52; tray.visible = o > .05; };
   f.slots = list => list.map((_, i) => ({x: -.52 + i % 3 * .52, y: i < 3 ? .955 : 1.475, z: i < 3 ? .2 : -.1, s: .76, rise: 1}));
 }
-{ // paper bag
-  const f = furn('bag', -3.35, 3.85, PI / 2 + .35, 1.5, {y: .7, w: 2.2, h: 2}, 6), g = f.g, K1 = '#b09b98', K2 = '#9b8684', side = plate('bagw', .02, s => { s.moveTo(-.4, 0); s.lineTo(.4, 0); s.bezierCurveTo(.43, .3, .42, .6, .44, .82); s.lineTo(-.44, .82); s.bezierCurveTo(-.42, .6, -.43, .3, -.4, 0); });
-  for (const z of [-.2, .2]) { put(g, side, K1, 0, .01, z); put(g, rod([[-.17, .76, z * 1.1], [-.16, 1.0, z * 1.15], [0, 1.09, z * 1.2], [.16, 1.0, z * 1.15], [.17, .76, z * 1.1]], .018, .018, 22), C.wine); } for (const s of [-1, 1]) put(g, box(.02, .79, .38), K2, s * .405, .41); put(g, box(.78, .03, .38), K2, 0, .03); bow(g, 0, .5, .225, 1, C.wine);
-  f.slots = list => list.map((_, i) => ({x: -.22 + i % 3 * .22, y: .5 + (i > 2 ? .06 : 0), z: i < 3 ? .07 : -.09, s: .7, r: (i % 3 - 1) * -.16}));
+{ // a soft leather holdall: slumped body, zip across the top with two round medallion pulls, rolled handles, a side tab
+  const f = furn('bag', -3.35, 3.85, PI / 2 + .35, 1.5, {y: .7, w: 2.2, h: 2}, 6), g = f.g, LE = '#3b3436', MET = '#9b9a98';
+  put(g, HOLDALL, LE, 0, 0, 0, {tex: KIND.leather, nolines: 1});
+  put(g, rod([[-.48, .53, 0], [-.2, .57, 0], [0, .575, 0], [.2, .57, 0], [.48, .53, 0]], .012, .012, 24), MET, 0, 0, 0, {bare: 1});
+  for (const z of [-.05, .05]) put(g, rod([[-.17, .3, z * 3.2], [-.17, .56, z * 1.4], [-.15, .86, z], [0, .98, z], [.15, .86, z], [.17, .56, z * 1.4], [.17, .3, z * 3.2]], .022, .022, 30), LE, 0, 0, 0, {tex: KIND.leather});
+  for (const [x, z] of [[-.5, .02], [-.43, .05]]) { const p = group(g, x, .53, z); put(p, rbox(.03, .07, .012, .004), MET, 0, -.03, 0); put(p, cyl(.035, .035, .008, 20), MET, 0, -.1, 0, {r: FLAT}); put(p, ring(.03, .004), '#7d7c7a', 0, -.1, .005, {bare: 1}); }
+  put(g, rod([[.55, .5, 0], [.62, .52, .0], [.66, .47, .0]], .02, .018, 10), LE, 0, 0, 0, {tex: KIND.leather}); put(g, rbox(.05, .03, .03, .008), MET, .63, .5, 0);
+  f.slots = list => list.map((_, i) => ({x: -.22 + i % 3 * .22, y: .56 + (i > 2 ? .06 : 0), z: i < 3 ? .04 : -.05, s: .7, r: (i % 3 - 1) * -.16}));
 }
 
 /* European panelled walls: dado, boiserie frames, cornice */
@@ -252,18 +298,14 @@ const bulbs = new THREE.MeshBasicMaterial({color: '#c9b79b'}), sconces = []; for
   const MARBLE = '#d7d0c8', IRON = '#38312f', PLAST = '#e4ded3', STONE = '#b9b1a5';
   // the table
   const t = group(scene, .9, 0, 1.05); t.userData.keep = true;
-  put(t, rbox(2.7, .09, 1.25, .025), MARBLE, 0, .9, 0, {tex: KIND.marble});
-  for (const sx of [-1, 1]) { const x = sx * 1.08;
-    for (const sz of [-1, 1]) put(t, rod([[x, .86, sz * .42], [x, .66, sz * .3], [x, .42, sz * .3], [x, .22, sz * .44], [x, .06, sz * .58], [x - sx * .04, .015, sz * .64]], .022, .02, 24), IRON);
-    put(t, rod([[x, .62, -.3], [x, .52, -.16], [x, .58, 0], [x, .52, .16], [x, .62, .3]], .014, .014, 16), IRON);
-    for (const sz of [-1, 1]) put(t, rod([[x, .42, sz * .3], [x, .34, sz * .18], [x, .4, sz * .08], [x, .47, sz * .14], [x, .44, sz * .22]], .011, .01, 14), IRON);
-    put(t, cyl(.04, .04, .03, 16), IRON, x, .58, 0, {r: [0, 0, PI / 2]}); }
-  put(t, rod([[-1.08, .34, 0], [-.5, .3, 0], [0, .33, 0], [.5, .3, 0], [1.08, .34, 0]], .016, .016, 20), IRON);
-  // a plaster putto in the Baroque way: full, generous forms, a big head turned aside, plump cheeks and curls,
-  // contrapposto on one straight leg, a cloth slung over the hip, little wings fanning from the shoulder blades
-  const pu = group(t, .62, .945, .05, .35), PL2 = '#d9d2c5';
-  put(pu, cyl(.12, .135, .045, 8), PLAST, 0, .022, 0); put(pu, cyl(.112, .12, .02, 8), PL2, 0, .055, 0);
-  put(pu, PUTTO, PLAST, 0, 0, 0, {nolines: 1, tex: KIND.plaster});
+  // a long table with a thick rounded top, a slim apron, and four legs turned like the reference: a small foot,
+  // a long taper widening into a big bulb, a pinched neck and a square block under the top
+  put(t, rbox(2.7, .09, 1.25, .04), MARBLE, 0, .9, 0, {tex: KIND.marble}); put(t, rbox(2.36, .1, .96, .02), '#6f6a64', 0, .81, 0, {tex: KIND.wood});
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { put(t, lathe([.03, 0, .05, .02, .04, .05, .033, .12, .045, .3, .085, .44, .11, .53, .1, .6, .05, .66, .04, .7], 28), '#6f6a64', sx * 1.1, 0, sz * .44, {tex: KIND.wood}); put(t, box(.11, .14, .11), '#6f6a64', sx * 1.1, .77, sz * .44, {tex: KIND.wood}); }
+  // on the table, a plaster head and bust after the Renaissance: bowed, turned aside, under a mass of curls, set on a square block
+  const pu = group(t, .55, .945, .05, .5), PL2 = '#d9d2c5';
+  put(pu, box(.36, .2, .3), PLAST, 0, .1, 0, {tex: KIND.plaster}); put(pu, box(.38, .02, .32), PL2, 0, .01, 0);
+  put(pu, HEAD, PLAST, 0, .1, 0, {nolines: 1, tex: KIND.plaster});
   // a Baroque candelabra in black iron: three scroll feet, a turned stem with knops, two S-scroll arms, drip pans
   const cd = group(t, -.55, .945, -.12);
   for (let k = 0; k < 3; k++) { const a = k * 2.094; put(cd, rod([[0, .05, 0], [Math.cos(a) * .08, .035, Math.sin(a) * .08], [Math.cos(a) * .13, .01, Math.sin(a) * .13], [Math.cos(a) * .15, .03, Math.sin(a) * .15]], .012, .008, 12), IRON); }
@@ -289,31 +331,22 @@ const bulbs = new THREE.MeshBasicMaterial({color: '#c9b79b'}), sconces = []; for
     f.g.traverse(m => { if (!m.isMesh || !m.userData.part) return; m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld), sz = b.getSize(new THREE.Vector3());
       if (sz.y < .12 && Math.max(sz.x, sz.z) > .9 && Math.min(sz.x, sz.z) > .3 && b.max.y > by && b.max.y < 1.5) { by = b.max.y; best = m; } }); // table height, not a wall shelf
     if (best) best.userData.part = {color: '#d9d3cb', o: {...best.userData.part.o, tex: KIND.marble}}; }
-  // black iron: strap hinges and a lock plate on the armoire, studs along the trunk's bands
-  { const g = F.clothes.g, b = new THREE.Box3().setFromObject(g), inv = g.matrixWorld.clone().invert(), lo = b.min.clone().applyMatrix4(inv), hi = b.max.clone().applyMatrix4(inv), x0 = Math.min(lo.x, hi.x), x1 = Math.max(lo.x, hi.x), zf = Math.max(lo.z, hi.z) + .006, H = Math.max(lo.y, hi.y);
-    for (const s of [-1, 1]) for (const y of [H * .2, H * .5, H * .78]) { const x = s < 0 ? x0 + .14 : x1 - .14; put(g, box(.3, .045, .012), IRON, x - s * .1, y, zf, {tex: KIND.metal}); for (const k of [0, 1, 2]) put(g, dot(.014), IRON, x - s * (.02 + k * .1), y, zf + .008, {bare: 1}); put(g, ball(.026), IRON, x - s * .26, y, zf + .004, {bare: 1}); }
-    put(g, rbox(.12, .2, .012, .02), IRON, 0, H * .45, zf, {tex: KIND.metal}); put(g, box(.016, .05, .006), '#111', 0, H * .44, zf + .008, {bare: 1}); }
+  // black iron studs along the trunk's bands
   { const g = F.etc.g, b = new THREE.Box3().setFromObject(g), inv = g.matrixWorld.clone().invert(), lo = b.min.clone().applyMatrix4(inv), hi = b.max.clone().applyMatrix4(inv), x0 = Math.min(lo.x, hi.x), x1 = Math.max(lo.x, hi.x), zf = Math.max(lo.z, hi.z) + .004;
     for (const y of [.08, .5]) for (let x = x0 + .08; x < x1 - .05; x += .12) put(g, dot(.016), IRON, x, y, zf, {bare: 1}); }
   // the pieces made for this look keep their own colours
-  // a Gothic stone pedestal: chamfered shaft, moulded base and cap, a quatrefoil in a roundel over a blind pointed arch
-  const quatre = (q, cx, cy, rr) => { for (let k = 0; k < 4; k++) { const a = k * PI / 2; q.absarc(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, rr, a - PI / 2, a + PI / 2, false); } };
-  const garch = (q, w, h, y0 = 0) => { q.moveTo(-w / 2, y0); q.lineTo(-w / 2, y0 + h - w * .62); q.quadraticCurveTo(-w / 2, y0 + h - w * .08, 0, y0 + h); q.quadraticCurveTo(w / 2, y0 + h - w * .08, w / 2, y0 + h - w * .62); q.lineTo(w / 2, y0); q.lineTo(-w / 2, y0); };
-  const pl = group(scene, -2.45, 0, 1.55, PI / 2); pl.userData.keep = true; const ST2 = '#a9a196';
-  put(pl, box(.72, .1, .72), ST2, 0, .05, 0, {tex: KIND.plaster}); put(pl, box(.64, .06, .64), STONE, 0, .13, 0, {tex: KIND.plaster}); put(pl, cyl(.38, .44, .9, 8), STONE, 0, .61, 0, {r: [0, PI / 8, 0], tex: KIND.plaster});
-  put(pl, box(.62, .05, .62), STONE, 0, 1.08, 0, {tex: KIND.plaster}); put(pl, box(.7, .07, .7), ST2, 0, 1.135, 0, {tex: KIND.plaster});
-  for (const ry of [0, PI / 2, PI, -PI / 2]) { const f = group(pl, 0, 0, 0, ry); put(f, plate('gniche', .02, q => { q.moveTo(-.17, .3); q.lineTo(.17, .3); q.lineTo(.17, .62); q.quadraticCurveTo(.17, .84, 0, .9); q.quadraticCurveTo(-.17, .84, -.17, .62); q.lineTo(-.17, .3); const h = new THREE.Path(); garch(h, .24, .48, .34); q.holes.push(h); }), ST2, 0, 0, .405, {tex: KIND.plaster});
-    put(f, plate('groundel', .02, q => { q.absarc(0, .72, .1, 0, PI * 2, false); const h = new THREE.Path(); quatre(h, 0, .72, .042); q.holes.push(h); }), ST2, 0, 0, .42, {tex: KIND.plaster}); }
-  // on it, a marble bust after the antique: socle, truncated chest under a slung drape, long neck, head turned, hair drawn into a knot
-  const bu = group(pl, 0, 1.17, 0, -.4), MB3 = '#e8e4dc', MB4 = '#dcd6cc';
-  put(bu, lathe([.13, 0, .14, .03, .09, .06, .06, .1, .07, .12, .1, .14, .09, .17], 28), MB4, 0, 0, 0, {tex: KIND.marble});
-  put(bu, BUST, MB3, 0, 0, 0, {tex: KIND.marble, nolines: 1});
+  // the Winged Victory of Samothrace on a low stepped plinth, striding into the room with her wings raised behind
+  const pl = group(scene, -2.45, 0, 1.55, PI / 2 + .25); pl.userData.keep = true; const ST2 = '#a9a196';
+  put(pl, box(.95, .12, 1.25), ST2, 0, .06, 0, {tex: KIND.plaster}); put(pl, box(.85, .28, 1.12), STONE, 0, .26, 0, {tex: KIND.plaster}); put(pl, box(.9, .04, 1.18), ST2, 0, .42, 0, {tex: KIND.plaster});
+  put(pl, VICTORY, '#e4ded3', 0, .44, .12, {nolines: 1, tex: KIND.marble});
   // a pair of Gothic prickets in black iron at the fireplace: tripod feet, knopped stem, a wide drip pan, a fat church candle
   for (const z of [.62, 2.48]) { const pk = group(scene, -3.72, 0, z); pk.userData.keep = true;
     for (let k = 0; k < 3; k++) { const a = k * 2.094 + .5; put(pk, rod([[0, .14, 0], [Math.cos(a) * .12, .08, Math.sin(a) * .12], [Math.cos(a) * .2, .015, Math.sin(a) * .2], [Math.cos(a) * .23, .04, Math.sin(a) * .23]], .018, .012, 12), IRON); }
     put(pk, lathe([.05, .1, .07, .16, .03, .22, .02, .5, .045, .53, .02, .56, .018, .95, .05, .99, .02, 1.03, .02, 1.3, .035, 1.33], 18), IRON);
     put(pk, cyl(.13, .1, .025, 24), IRON, 0, 1.35, 0); for (let k = 0; k < 8; k++) { const a = k * PI / 4; put(pk, rod([[Math.cos(a) * .13, 1.36, Math.sin(a) * .13], [Math.cos(a) * .15, 1.4, Math.sin(a) * .15], [Math.cos(a) * .13, 1.43, Math.sin(a) * .13]], .006, .004, 6), IRON); }
     taper(pk, 0, 1.365, 0, .34, .048, '#e7dcc8'); }
+  const quatre = (q, cx, cy, rr) => { for (let k = 0; k < 4; k++) { const a = k * PI / 2; q.absarc(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, rr, a - PI / 2, a + PI / 2, false); } };
+  const garch = (q, w, h, y0 = 0) => { q.moveTo(-w / 2, y0); q.lineTo(-w / 2, y0 + h - w * .62); q.quadraticCurveTo(-w / 2, y0 + h - w * .08, 0, y0 + h); q.quadraticCurveTo(w / 2, y0 + h - w * .08, w / 2, y0 + h - w * .62); q.lineTo(w / 2, y0); q.lineTo(-w / 2, y0); };
   // a Gothic hall chair: a tall back of oak with two lancets and a quatrefoil, posts rising to crocketed pinnacles
   { const gc = group(scene, 3.55, 0, 2.7, -PI / 2 - .35); gc.userData.keep = true; const OAK = '#7b766f', OAK2 = '#68635d';
     put(gc, box(.6, .07, .52), OAK, 0, .5, 0, {tex: KIND.wood}); put(gc, box(.56, .1, .03), OAK2, 0, .42, .25, {tex: KIND.wood});
@@ -342,7 +375,7 @@ const PLATS = (() => { const rc = new THREE.Raycaster(), out = []; scene.updateM
   return out; })();
 const pet = makeCat(scene, calm, SOLID, {eye: '#141112', plats: PLATS}), walk = pet.walk;
 // street cats visit over the roofs; they land on the armoire or the dresser on the way down
-const topOf = o => new THREE.Box3().setFromObject(o, true).max.y, strays = makeStrays(scene, calm, pet, SOLID, {armoire: {y: topOf(F.clothes.g) + .02, z: -3.95}, buffet: {y: topOf(F.food.g) + .02, z: -4.12}}, roofY, stackAt);
+const topOf = o => new THREE.Box3().setFromObject(o, true).max.y, strays = makeStrays(scene, calm, pet, SOLID, {armoire: {y: 3.27, z: -3.95, x: -3.72}, buffet: {y: topOf(F.food.g) + .02, z: -4.12}}, roofY, stackAt);
 let gust = 0, nextGust = 2; const fc = [new THREE.Color('#c9b48c'), new THREE.Color('#ffd89a')];
 function alive(dt, t) { // breeze, cloth, stems, candles
   if ((nextGust -= dt) < 0) { nextGust = 5 + Math.random() * 6; gust = calm ? 0 : 1; } gust *= exp(-dt * .9); const air = calm ? 0 : sin(t * .7) * .35 + gust * .9;

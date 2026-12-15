@@ -24,9 +24,9 @@ export function makeStrays(scene, calm, home, solid, tops, roofY, stackAt = () =
     for (let i = 0; i <= n; i++) { const [x, y, z] = clear(lerp(x0, x1, i / n), lerp(z0, z1, i / n)); if (y === null) continue; pts.push([last !== null && abs(y - last) > .45 ? 'jump' : 'go', x, y + .02, z]); /* slopes up to about 50° are walked, steeper steps are leapt */ last = y; }
     if (pts.length) pts[0][0] = 'go'; return pts; };
   const routes = [
-    () => [...over(-17.0, 1.7, -4.72, 1.7), ['jump', -4.55, WT, 1.7], ['go', -4.55, WT, -4.55], ['go', -3.0, WT, -4.55], ['jump', -3.0, A.y, A.z], ['jump', -2.2, .03, -2.35]],
+    () => [...over(-17.0, 1.7, -4.72, 1.7), ['jump', -4.55, WT, 1.7], ['go', -4.55, WT, -4.55], ['go', A.x ?? -3.0, WT, -4.55], ['jump', A.x ?? -3.0, A.y, A.z], ['jump', -2.2, .03, -2.35]],
     () => [...over(3.1, -17.0, 3.1, -4.72), ['jump', 3.1, WT, -4.55], ['go', 3.75, WT, -4.55], ['jump', 3.75, D.y, D.z], ['jump', 3.15, .03, -2.4]],
-    () => [...over(-17.0, -1.9, -4.72, -1.9), ['jump', -4.55, WT, -1.9], ['go', -4.55, WT, -4.55], ['go', -3.0, WT, -4.55], ['jump', -3.0, A.y, A.z], ['jump', -2.2, .03, -2.35]],
+    () => [...over(-17.0, -1.9, -4.72, -1.9), ['jump', -4.55, WT, -1.9], ['go', -4.55, WT, -4.55], ['go', A.x ?? -3.0, WT, -4.55], ['jump', A.x ?? -3.0, A.y, A.z], ['jump', -2.2, .03, -2.35]],
   ];
   let next = 25 + R() * 20, v = null, force = null;
   // walk the route; a 'jump' node is reached with a real leap
