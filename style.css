@@ -72,3 +72,8 @@ canvas{animation:fade 1s ease-out}
 #tags button,#names button,#back{background:none;border:0;box-shadow:none;color:#f6f1ea;text-shadow:0 0 3px #2a2023,0 0 8px #2a2023cc,0 1px 2px #2a2023}
 #tags button:hover,#names button:hover,#back:hover,#tags .on,#tags button:active,#names button:active,#back:active{background:none;color:#fff;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 #names button{font-size:14px}
+#labelsBtn{margin-left:auto;padding:0 12px;display:flex;align-items:center}
+#labelsBtn .slash{display:none}
+body.nolabels #labelsBtn .slash{display:inline}
+body.nolabels #tags,body.nolabels #names{display:none}
+#labelsBtn+#bagBtn{margin-left:0}

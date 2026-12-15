@@ -4,6 +4,7 @@ import {makeCat, chain} from './cat.js';
 import {makeSky, makeFall} from './sky.js';
 import {makeCity, facadeMats} from './city.js';
 import {makeLife} from './life.js';
+import {makeStrays} from './strays.js';
 import {makeSync, syncReady} from './sync.js';
 const $ = id => document.getElementById(id), {sin, cos, PI, min, max, abs, exp} = Math;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -36,6 +37,14 @@ const C = {w1: '#66504c', w2: '#554340', w3: '#79625c', ivory: '#d0c7bc', rose: 
 let nk = 0, lk = 0;
 
 /* ---------- the room: romantic grunge, kept simple ---------- */
+// a small walnut bookshelf speaker on brass feet: tweeter above a paper cone that moves with the music
+const cones = [], WAL = '#5b3e33', WAL2 = '#4a3229';
+function spk(p, x, toe) { const g = new THREE.Group(); g.position.set(x, 1.262, -.24); g.rotation.y = toe; g.userData.deck = true; p.add(g);
+  for (const [a, b] of [[-.08, -.08], [.08, -.08], [-.08, .08], [.08, .08]]) put(g, cyl(.016, .012, .02, 8), '#97866a', a, .01, b, {bare: 1});
+  put(g, rbox(.22, .36, .24, .03), WAL, 0, .2, 0); put(g, rbox(.2, .34, .012, .01), '#2f2829', 0, .2, .118);
+  const c = new THREE.Group(); c.position.set(0, .14, .126); g.add(c); put(c, ring(.07, .008), '#82745b', 0, 0, 0, {bare: 1});
+  const cone = new THREE.Group(); c.add(cone); put(cone, lathe([.062, .003, .045, -.01, .018, -.018, 0, -.018], 20), '#cfc3b0', 0, 0, 0, {r: [-PI / 2, 0, 0], bare: 1}); put(cone, dot(.017), '#3a3233', 0, 0, -.01, {s: [1, 1, .45], bare: 1}); cones.push(cone);
+  put(g, ring(.03, .006), '#82745b', 0, .285, .126, {bare: 1}); put(g, dot(.022), '#d7cfc4', 0, .285, .126, {s: [1, 1, .5], bare: 1}); put(g, rbox(.05, .012, .004, .002), '#97866a', 0, .05, .126, {bare: 1}); }
 const FLAT = [PI / 2, 0, 0], SIDE = [0, 0, PI / 2], MB0 = '#d7d0c8', glassMat = new THREE.MeshBasicMaterial({color: '#d4dad9', transparent: true, opacity: .14, depthWrite: false});
 const picture = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 const sheet = (p, tex, w, h, x, y, z, r, o = {}) => { const m = new THREE.Mesh(o.geo || new THREE.PlaneGeometry(w, h), o.flat ? new THREE.MeshBasicMaterial({map: tex}) : toon({map: tex, ...(o.lace && {alphaTest: .5, side: THREE.DoubleSide})})); m.position.set(x, y, z); if (r) m.rotation.set(...r); m.receiveShadow = !o.flat; p.add(m); return m; };
@@ -48,7 +57,7 @@ function rose(p, x, y, z, k, c = C.wine, r = [0, 0, 0]) { const g = group(p, x, 
   const base = new THREE.Color(c), deep = '#' + base.clone().multiplyScalar(.72).getHexString(), soft = '#' + base.clone().lerp(new THREE.Color(C.rose), .28).getHexString();
   put(g, dot(.026), deep, 0, 0, .04, {s: [1, 1, 1.3]});
   [[3, .18, .62, deep, .0], [5, .62, .9, c, .4], [7, 1.12, 1.12, soft, .9]].forEach(([n, tilt, sz, col, off]) => { for (let i = 0; i < n; i++) { const h = new THREE.Group(); h.rotation.z = (i + off) * PI * 2 / n + (Math.random() - .5) * .3; g.add(h);
-      put(h, petalGeo, col, 0, 0, .012, {r: [PI / 2 - tilt - (Math.random() - .5) * .15, 0, 0], s: [sz, sz * (.9 + Math.random() * .2), sz], bare: 1, cast: false}); } });
+      put(h, petalGeo, col, 0, 0, .012, {r: [PI / 2 - tilt - (Math.random() - .5) * .15, 0, 0], s: [sz, sz * (.9 + Math.random() * .2), sz], cast: false}); } }); // each petal gets its own ink outline
   for (const a of [.5, 2.5]) put(g, leafGeo, leafMat, cos(a) * .07, sin(a) * .07, -.012, {r: [0, 0, a], bare: 1, cast: false}); return g; }
 // one light leaf shape shared by every plant
 const leafMat = toon({color: '#747a66', side: THREE.DoubleSide}), oliveMats = ['#8a9078', '#7c836b', '#959b84', '#6f765f'].map(c => toon({color: c, side: THREE.DoubleSide}));
@@ -124,7 +133,7 @@ const loop = (key, d, out, inn) => plate(key, d, s => { out(s); const p = new TH
   put(g, plate('desk', .06, s => { s.moveTo(-1.1, -.48); s.lineTo(1.1, -.48); s.bezierCurveTo(1.36, -.48, 1.4, 0, 1.26, .3); s.bezierCurveTo(1.1, .58, .6, .44, 0, .46); s.bezierCurveTo(-.6, .44, -1.1, .58, -1.26, .3); s.bezierCurveTo(-1.4, 0, -1.36, -.48, -1.1, -.48); }), C.w3, 0, 1.23, 0, {r: FLAT}); put(g, rbox(2, .18, .64, .06), C.w2, 0, 1.11, -.08); for (const x of [-1, 1]) for (const z of [-.32, .26]) slim(g, x, z, 1.2, C.w2, .045);
   const dr = [-.5, .5].map(x => { const d = group(g, x, 1.11, .245); put(d, rbox(.92, .14, .04, .018), C.w3); put(d, rod([[-.1, 0, .02], [-.08, -.02, .05], [.08, -.02, .05], [.1, 0, .02]], .011, .011, 12), C.iron); return d; });
   put(g, plate('hutch', .045, s => { s.moveTo(-1.1, -.16); s.lineTo(1.1, -.16); s.quadraticCurveTo(1.26, 0, 1.1, .16); s.lineTo(-1.1, .16); s.quadraticCurveTo(-1.26, 0, -1.1, -.16); }), C.w1, 0, 1.998, -.34, {r: FLAT}); for (const x of [-.95, .95]) put(g, rod([[0, 1.97, .12], [0, 1.86, 0], [0, 1.72, -.17]], .018, .018, 10), C.iron, x, 0, -.36);
-  books(g, .5, .95, 1.262, -.3); // the wall shelf is left clear for the things on the list put(g, rbox(.32, .07, .26, .02), C.plum, -.95, 1.298, -.28); put(g, rbox(.29, .06, .24, .02), C.ivory, -.95, 1.364, -.28, {r: [0, .15, 0]});
+  books(g, -.6, -.15, 1.262, -.3); spk(g, -1.0, .12); spk(g, .55, -.12); // the wall shelf is left clear for the things on the list put(g, rbox(.32, .07, .26, .02), C.plum, -.95, 1.298, -.28); put(g, rbox(.29, .06, .24, .02), C.ivory, -.95, 1.364, -.28, {r: [0, .15, 0]});
   const arm = group(g, 1.02, 1.262, -.02); put(arm, cyl(.12, .13, .03, 28), C.iron, 0, .015); put(arm, rod([[0, .03, 0], [.06, .3, 0], [.02, .56, 0], [-.14, .62, .06], [-.24, .54, .1]], .016, .013, 22), C.iron); const hd = group(arm, -.24, .54, .1), bulb = new THREE.MeshBasicMaterial({color: '#b5a68f'}); put(hd, lathe([.02, .03, .07, .01, .13, -.06, .15, -.12], 24), C.rose); put(hd, dot(.05), bulb, 0, -.1, 0, {bare: 1, cast: false});
   const st = group(g, -.2, 0, 1.1); put(st, cyl(.36, .34, .06, 32), C.w1, 0, .72); put(st, cyl(.3, .3, .07, 32), C.rose, 0, .725); for (let i = 0; i < 4; i++) { const a = i * PI / 2 + .78; put(st, rod([[cos(a) * .28, .7, sin(a) * .28], [cos(a) * .3, .35, sin(a) * .3], [cos(a) * .38, 0, sin(a) * .38]], .028, .02, 10), C.w2); } put(st, rod([[-.28, .72, .2], [-.34, 1.1, .31], [-.2, 1.42, .36], [0, 1.49, .37], [.2, 1.42, .36], [.34, 1.1, .31], [.28, .72, .2]], .027, .027, 32), C.w2);
   const a = new THREE.Color('#b5a68f'), b = new THREE.Color('#ffe6bd');
@@ -132,13 +141,13 @@ const loop = (key, d, out, inn) => plate(key, d, s => { out(s); const p = new TH
   f.slots = list => list.map((_, i) => ({x: i < 4 ? -.64 + i * .4 : -.66 + i % 4 * .44, y: i < 4 ? 1.263 : 2.024, z: i < 4 ? .16 : -.28, s: i < 4 ? .78 : .82}));
 }
 { // etc: domed trunk
-  const f = furn('etc', 1.69, -3.45, 0, 1.75, {y: 1.25, w: 2.6, h: 2.5}, 4), g = f.g; g.scale.x = .5; // a narrow window-seat trunk between the speakers
+  const f = furn('etc', 1.75, -3.45, 0, 1.75, {y: 1.25, w: 2.6, h: 2.5}, 6), g = f.g; g.scale.x = .82; // fits inside the window's casing
   const L1 = '#6b494d', L2 = '#5a3d41', ST = '#463a39';
   put(g, box(1.72, .06, .96), L2, 0, .11); for (const s of [-1, 1]) { put(g, box(1.78, .74, .06), L1, 0, .5, s * .47); put(g, box(.06, .74, .88), L1, s * .86, .5); for (const x of [-.55, .55]) put(g, box(.1, .75, .08), ST, x, .5, s * .475); for (const z of [-.34, .34]) put(g, cyl(.05, .04, .1), C.iron, s * .74, .05, z); put(g, rod([[s * .89, .6, -.16], [s * .95, .54, -.1], [s * .95, .54, .1], [s * .89, .6, .16]], .02, .02, 14), ST); } put(g, rbox(.16, .2, .04, .018), C.brass, 0, .79, .51); put(g, box(1.64, .03, .86), '#4b3f3f', 0, .34);
   const tray = group(g, 0, .5, 0); put(tray, rbox(1.58, .1, .42, .03), '#857071', 0, -.04, .2); put(tray, rbox(1.58, .1, .38, .03), '#857071', 0, .48, -.22); for (const s of [-1, 1]) put(tray, rod([[s * .72, 0, -.22], [s * .72, .25, -.26], [s * .72, .46, -.22]], .016, .016, 8), C.iron);
   const dome = (w, r, d) => plate('dome' + [w, r], d, s => { s.moveTo(-w, 0); s.bezierCurveTo(-w, r, -w * .62, r * 1.32, 0, r * 1.32); s.bezierCurveTo(w * .62, r * 1.32, w, r, w, 0); }), lid = group(g, 0, .88, -.5); put(lid, dome(.5, .3, 1.78), L1, 0, 0, .5, {r: [0, PI / 2, 0]}); for (const s of [-1, 1]) put(lid, dome(.515, .315, .1), ST, s * .55, 0, .5, {r: [0, PI / 2, 0]}); put(lid, box(1.62, .02, .84), '#9c8785', 0, -.008, .5, {bare: 1});
   f.anim = o => { lid.rotation.x = -o * 1.25; tray.position.y = .42 + o * .52; tray.visible = o > .05; };
-  f.slots = list => list.map((_, i) => ({x: -.4 + i % 2 * .8, y: i < 2 ? .955 : 1.475, z: i < 2 ? .2 : -.1, s: .74, rise: 1}));
+  f.slots = list => list.map((_, i) => ({x: -.52 + i % 3 * .52, y: i < 3 ? .955 : 1.475, z: i < 3 ? .2 : -.1, s: .76, rise: 1}));
 }
 { // paper bag
   const f = furn('bag', -3.35, 3.85, PI / 2 + .35, 1.5, {y: .7, w: 2.2, h: 2}, 6), g = f.g, K1 = '#b09b98', K2 = '#9b8684', side = plate('bagw', .02, s => { s.moveTo(-.4, 0); s.lineTo(.4, 0); s.bezierCurveTo(.43, .3, .42, .6, .44, .82); s.lineTo(-.44, .82); s.bezierCurveTo(-.42, .6, -.43, .3, -.4, 0); });
@@ -261,24 +270,14 @@ const bulbs = new THREE.MeshBasicMaterial({color: '#c9b79b'}), sconces = []; for
 function bistro(x, z, r) { const g = group(scene, x, 0, z, r), W = '#4d3d3a'; g.scale.set(1.1, 1.3, 1.1); put(g, cyl(.22, .22, .04, 28), W, 0, .48); put(g, cyl(.2, .2, .03, 28), C.rose, 0, .505); for (let i = 0; i < 4; i++) { const a = i * PI / 2 + PI / 4; put(g, rod([[cos(a) * .16, .47, sin(a) * .16], [cos(a) * .19, .2, sin(a) * .19], [cos(a) * .24, 0, sin(a) * .24]], .016, .014, 8), W); } put(g, ring(.18, .01), W, 0, .2, 0, {r: FLAT}); put(g, rod([[-.17, .47, -.15], [-.19, .8, -.2], [-.12, 1.0, -.22], [0, 1.02, -.23], [.12, 1.0, -.22], [.19, .8, -.2], [.17, .47, -.15]], .016, .016, 24), W); put(g, rod([[-.12, .62, -.19], [0, .72, -.21], [.12, .62, -.19]], .012, .012, 10), W); return g; }
 { const g = group(scene, 3.05, 0, 2.3); g.scale.set(1, 1.36, 1); put(g, cyl(.45, .45, .04, 40), MB0, 0, .74); put(g, lathe([.26, 0, .24, .03, .06, .08, .045, .4, .07, .66, .16, .72], 22), C.iron); { const v = group(g, 0, .76, 0); v.scale.y = 1 / 1.36; put(v, lathe([.04, 0, .07, .05, .06, .14, .03, .2, .04, .22], 16), C.ivory); for (let i = 0; i < 3; i++) { const a = i * 2.1; put(v, rod([[0, .2, 0], [sin(a) * .03, .3, cos(a) * .03], [sin(a) * .08, .38, cos(a) * .08]], .006, .005, 6), C.moss); rose(v, sin(a) * .08, .39, cos(a) * .08, .75, [C.wine, C.rose, '#8a7470'][i], [-.4, sin(a), 0]); } } { const u = group(g, 0, .765, 0); u.scale.y = 1 / 1.36; for (const [a, r] of [[-.9, 1], [2.2, 0]]) { put(u, cyl(.11, .1, .012, 24), C.ivory, cos(a) * .26, 0, sin(a) * .26); put(u, lathe([.03, 0, .05, .04, .052, .065], 16), C.ivory, cos(a) * .26, .005, sin(a) * .26); } } }
 bistro(3.05, 3.05, PI); bistro(3.8, 2.15, -PI / 2);
-/* a pair of walnut floor speakers either side of the window, facing the room; tap to play */
-const cones = [], WAL = '#5b3e33', WAL2 = '#4a3229';
-for (const [x, z, r] of [[.9, -3.7, 0], [2.47, -3.7, 0]]) { const g = group(scene, x, 0, z, r); g.userData.deck = true; g.scale.setScalar(.98);
-  put(g, rbox(.5, .05, .46, .02), '#2d2627', 0, .07); for (const [a, b] of [[-.2, -.18], [.2, -.18], [-.2, .18], [.2, .18]]) put(g, lathe([.025, 0, .02, .03, .006, .045], 10), C.brass, a, 0, b, {bare: 1});
-  put(g, soft('spk', .4, .045, q => { q.moveTo(-.2, 0); q.lineTo(.2, 0); q.lineTo(.2, 1.02); q.quadraticCurveTo(.2, 1.1, .12, 1.1); q.lineTo(-.12, 1.1); q.quadraticCurveTo(-.2, 1.1, -.2, 1.02); q.lineTo(-.2, 0); }), WAL, 0, .1, -.2);
-  put(g, rbox(.33, 1.0, .02, .02), '#2f2829', 0, .64, .225);
-  for (let k = 0; k < 7; k++) put(g, rbox(.012, 1.04, .004, .002), WAL2, -.17 + k * .057, .62, -.205, {bare: 1, cast: false});
-  const dr = (y, r) => { const c = group(g, 0, y, .238); put(c, ring(r + .012, .012), C.brass2, 0, 0, 0, {bare: 1}); put(c, ring(r - .006, .014), '#2a2425', 0, 0, .002, {bare: 1}); const cone = group(c); put(cone, lathe([r - .012, .004, r * .7, -.018, r * .25, -.03, 0, -.03], 24), '#cfc3b0', 0, 0, 0, {r: [-PI / 2, 0, 0], bare: 1}); put(cone, dot(r * .28), '#3a3233', 0, 0, -.018, {s: [1, 1, .45], bare: 1}); cones.push(cone); };
-  { const tw = group(g, 0, 1.02, .238); put(tw, ring(.05, .01), C.brass2, 0, 0, 0, {bare: 1}); put(tw, dot(.035), '#d7cfc4', 0, 0, 0, {s: [1, 1, .5], bare: 1}); }
-  dr(.78, .11); dr(.47, .13); put(g, cyl(.035, .035, .03, 16), '#1f1a1b', 0, .22, .24, {r: FLAT, bare: 1}); put(g, ring(.035, .007), C.brass2, 0, .22, .243, {bare: 1});
-  put(g, rbox(.08, .018, .006, .004), C.brass, 0, .17, .24, {bare: 1});
-  put(g, rod([[-.13, 1.1, .2], [.0, 1.15, .2], [.13, 1.1, .2]], .006, .006, 6), WAL2, 0, .045, 0, {bare: 1});
-}
+/* walnut bookshelf speakers on the desk (built with the desk); tap either to play */
 
 bake(scene);
 const cityRoot = makeCity(scene), life = makeLife(scene, cityRoot.userData.streets); const fall = makeFall(scene), sky = makeSky($('sky')); scene.fog = new THREE.Fog('#c9c6c2', 40, 120); const nightTint = new THREE.Color('#4f587a'), greyTint = new THREE.Color('#9a9aa0');
 // things on the floor the cat walks around: x, z, radius
-const pet = makeCat(scene, calm, [[-3.35, 3.85, .6], [.9, -3.7, .32], [2.47, -3.7, .32], [-.35, -3.0, .85], [1.2, -3.0, .8], [1.69, -3.45, .65], [3.7, -3.9, 1.1], [4.48, -2.3, .35], [-2.8, -.82, 1.05], [-3.3, -.27, .9], [-.95, 3.3, .3], [-3.9, 1.55, .55], [-2.45, .6, .62], [-2.45, 2.5, .62], [-2.45, 1.55, .5], [-3.0, -3.9, 1.3], [-4.0, 2.9, .35], [3.05, 2.3, .55], [3.05, 3.05, .3], [3.8, 2.15, .3]]), walk = pet.walk; let spin = 0, play = !calm;
+const SOLID = [[-3.35, 3.85, .6], [-.35, -3.0, .85], [1.2, -3.0, .8], [1.75, -3.45, .8], [3.7, -3.9, 1.1], [4.48, -2.3, .35], [-2.8, -.82, 1.05], [-3.3, -.27, .9], [-.95, 3.3, .3], [-3.9, 1.55, .55], [-2.45, .6, .62], [-2.45, 2.5, .62], [-2.45, 1.55, .5], [-3.0, -3.9, 1.3], [-4.0, 2.9, .35], [3.05, 2.3, .55], [3.05, 3.05, .3], [3.8, 2.15, .3]], pet = makeCat(scene, calm, SOLID), walk = pet.walk; let spin = 0, play = !calm;
+// street cats visit over the roofs; they land on the armoire or the dresser on the way down
+const topOf = o => new THREE.Box3().setFromObject(o, true).max.y, strays = makeStrays(scene, calm, pet, SOLID, {armoire: {y: topOf(F.clothes.g) + .02, z: -3.95}, buffet: {y: topOf(F.food.g) + .02, z: -4.12}});
 let gust = 0, nextGust = 2; const fc = [new THREE.Color('#c9b48c'), new THREE.Color('#ffd89a')];
 function alive(dt, t) { // breeze, cloth, stems, candles
   if ((nextGust -= dt) < 0) { nextGust = 5 + Math.random() * 6; gust = calm ? 0 : 1; } gust *= exp(-dt * .9); const air = calm ? 0 : sin(t * .7) * .35 + gust * .9;
@@ -347,6 +346,11 @@ function unpick() { edited(); picked = null; dock(); }
 $('cName').onchange = $('cPrice').onchange = edited;
 $('back').onclick = () => go(null); $('bagBtn').onclick = () => { const p = $('listPanel'); p.hidden = !p.hidden; if (!p.hidden) { unpick(); listPanel(); } };
 $('listClose').onclick = () => $('listPanel').hidden = true;
+// a tap anywhere outside the list closes it, and that tap does nothing else
+addEventListener('pointerdown', e => { const p = $('listPanel'); if (p.hidden || e.target.closest('#listPanel, #bagBtn')) return; p.hidden = true; e.stopPropagation(); e.preventDefault(); }, true);
+// labels on or off, remembered on this device
+{ const set = off => { document.body.classList.toggle('nolabels', off); $('labelsBtn').setAttribute('aria-pressed', off); $('labelsBtn').setAttribute('aria-label', off ? 'Show labels' : 'Hide labels'); try { localStorage.setItem('room.labels', off ? 'off' : 'on'); } catch {} };
+  let off = false; try { off = localStorage.getItem('room.labels') === 'off'; } catch {} set(off); $('labelsBtn').onclick = () => set(!document.body.classList.contains('nolabels')); }
 // the whole list at a glance, kind by kind; ticking a thing off puts it in the bag
 function listPanel() {
   const body = $('listBody'), row = (it, done) => { const li = document.createElement('li'), l = document.createElement('label'), c = document.createElement('input'), t = document.createElement('span'); c.type = 'checkbox'; c.checked = done; c.onchange = () => { it.got = c.checked; S.demo = false; save(); layout(); if (c.checked) pet.look(); }; t.textContent = it.name; l.append(c, t); li.append(l); if (it.price) { const p = document.createElement('span'); p.className = 'pr'; p.textContent = '₩' + it.price.toLocaleString('ko-KR'); li.append(p); } if (done) li.className = 'done'; return li; };
@@ -467,7 +471,7 @@ function frame(now) {
   skyMat.color.setRGB(1, 1, 1).lerp(nightTint, sk.dark).lerp(greyTint, sk.cover * .35); nightMat.opacity = sk.dark; for (const m of facadeMats) m.emissiveIntensity = sk.dark * .9 * (m.userData.k ?? 1);
   scene.fog.color.copy(sk.hor); scene.fog.near = V.d + 30 - sk.fog * 24 - sk.wet * 10 - sk.snow * 10; scene.fog.far = V.d + 190 - sk.fog * 150 - sk.wet * 80 - sk.snow * 70; fall(dt, t, sk, calm); life(dt, t, sk, calm);
   WX.uSnow.value = sk.snow; WX.uWet.value = sk.wet; dropMat.opacity = sk.wet * .9; if (!calm) dropTex.offset.y += dt * .015 * sk.wet; snowCap.visible = sk.snow > .05; snowCap.scale.y = sk.snow; skyMat.opacity = .1 + sk.snow * .12 + sk.wet * .06;
-  pet.update(dt, t, cam.position);
+  pet.update(dt, t, cam.position); strays(dt, t, cam.position);
   // camera
   const asp = W / H, tall = asp < .9, v = here && F[here].view; let gaz, gel, gd;
   if (v) { const f = F[here]; goal.set(0, v.y - v.h * .1, 0).applyMatrix4(tmpM.makeRotationY(f.face)).add(tmp.set(f.g.position.x, 0, f.g.position.z)); gaz = f.face + (f.turn || 0); gel = here === 'bag' ? .5 : .2; gd = max(v.h * 1.25 / 2 / tanF, v.w / 2 / (tanF * asp)) + .5; }
@@ -482,7 +486,7 @@ function frame(now) {
 }
 const tmpM = new THREE.Matrix4();
 layout(); save(); requestAnimationFrame(frame);
-if (location.hostname === 'localhost') window.__room = {sky, cam, scene, pet, R, go, pick, setNight, objs, get S() { return S; }, V};
+if (location.hostname === 'localhost') window.__room = {sky, cam, scene, pet, strays, R, go, pick, setNight, objs, get S() { return S; }, V};
 
 /* new versions load by themselves: check now and then, and swap in when nothing is in progress */
 { let mine = null, waiting = false;

@@ -50,17 +50,19 @@ function skin(names) { // turn the flesh into a single mesh
   const geo = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', pos, 3], ['normal', nor, 3], ['color', col, 3], ['skinWeight', sw, 4]]) geo.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); geo.setIndex(idx); return geo;
 }
 
-export function makeCat(scene, calm, solid = []) {
+let GEO = null; // the body is grown once; every cat shares its shape and paints its own coat
+export function makeCat(scene, calm, solid = [], o = {}) {
   const root = new THREE.Group(), names = Object.keys(J), B = {};
   for (const n of names) { const [p, x, y, z] = J[n], b = B[n] = new THREE.Bone(), q = p ? at(p) : [0, 0, 0]; b.position.set(x - q[0], y - q[1], z - q[2]); (p ? B[p] : root).add(b); }
-  root.updateMatrixWorld(true); const bones = new THREE.Skeleton(names.map(n => B[n])), geo = skin(names);
+  root.updateMatrixWorld(true); const bones = new THREE.Skeleton(names.map(n => B[n])), geo = (GEO ||= skin(names)).clone();
+  if (o.coat) { const p = geo.attributes.position, col = geo.attributes.color.clone(), cc = new THREE.Color(); for (let i = 0; i < p.count; i++) { cc.set(o.coat(p.getX(i), p.getY(i), p.getZ(i))); col.setXYZ(i, cc.r, cc.g, cc.b); } geo.setAttribute('color', col); }
   for (const m of [toon({vertexColors: true}), ink]) { const s = new THREE.SkinnedMesh(geo, m); s.bind(bones, new THREE.Matrix4()); s.frustumCulled = false; s.raycast = () => {}; s.castShadow = m !== ink; s.receiveShadow = m !== ink; root.add(s); }
   // face
   const H = at('head'), front = (x, y) => { let z = .9; while (body(x, y, z) > 0 && z > .3) z -= .002; return z; }, dab = (x, y, r, c, sx = 1, sy = 1, dz = 0) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), new THREE.MeshBasicMaterial({color: c})); m.position.set(x, y - H[1], front(x, y) - H[2] + dz); m.scale.set(sx, sy, .4); m.raycast = () => {}; B.head.add(m); return m; };
   const eyes = [-1, 1].map(s => dab(s * .112, .675, .031, '#2f2829', 1, 1.1)); const eyeY = 1.1;
-  dab(0, .615, .022, '#94696b', 1.2, .8);
-  const hit = new THREE.Mesh(new THREE.BoxGeometry(.5, .95, 1.3), new THREE.MeshBasicMaterial({visible: false})); hit.position.set(0, .45, 0); root.add(hit);
-  root.userData.cat = true; root.scale.setScalar(.76); root.position.set(.6, .03, 1); root.rotation.y = .6; scene.add(root);
+  dab(0, .615, .022, o.nose || '#94696b', 1.2, .8);
+  if (!o.stray) { const hit = new THREE.Mesh(new THREE.BoxGeometry(.5, .95, 1.3), new THREE.MeshBasicMaterial({visible: false})); hit.position.set(0, .45, 0); root.add(hit); root.userData.cat = true; }
+  root.scale.setScalar(o.scale || .76); root.position.set(.6, .03, 1); root.rotation.y = .6; scene.add(root);
 
   const LEGS = [['b', 'L', 0], ['f', 'L', .25], ['b', 'R', .5], ['f', 'R', .75]].map(([e, k, ph]) => { const a = at(e + '0' + k), b = at(e + '1' + k), c = at(e + '2' + k), v = (p, q) => [q[1] - p[1], q[2] - p[2]], u = v(a, b), l = v(b, c), d = v(a, c); const A = w => atan2(w[1], w[0]);
     return {hind: e === 'b', ph, up: B[e + '0' + k], lo: B[e + '1' + k], paw: B[e + '2' + k], rest: c, lu: hypot(...u), ll: hypot(...l), au: A(u), al: A(l), bend: Math.sign(sin(A(u) - A(d)))}; });
@@ -68,21 +70,21 @@ export function makeCat(scene, calm, solid = []) {
   const bend = chain(5, 90, 13), wag = chain(TN, 110, 13), lift = chain(TN, 90, 11), nod = chain(1, 60, 10), ear = chain(1, 130, 9), pose = {sit: chain(1, 26, 8.5), lie: chain(1, 18, 7.5)};
   function update(dt, t, cam) {
     let want = 0, turn = 0; const sit = pose.sit.step(K.mode === 'sit' ? 1 : 0, dt)[0], lie = pose.lie.step(K.mode === 'lie' ? 1 : 0, dt)[0];
-    if (K.to) {
+    if (K.free) { /* driven from outside */ } else if (K.to) {
       const dx = K.to.x - root.position.x, dz = K.to.z - root.position.z, D = hypot(dx, dz); let a = atan2(dx, dz) - root.rotation.y; a = atan2(sin(a), cos(a)); K.mode = 'stand';
       if (D < .12) { K.to = null; K.wait = 1.5; if (K.music) { K.mode = 'sit'; K.wait = 25; } } else if (sit + lie < .3) { turn = clamp(a * 2.4, -1.9, 1.9); want = min(.85, .2 + D) * clamp(1.25 - abs(a) * .7, .3, 1); }
     } else if (K.face > 0 || K.purr > 0) { // turn the whole body round to you
       K.face -= dt; K.purr -= dt; if (K.mode === 'lie' && K.purr <= 0 && K.taps < 3) K.mode = 'sit';
-      let a = atan2(cam.x - root.position.x, cam.z - root.position.z) - root.rotation.y; a = atan2(sin(a), cos(a)); if (abs(a) > .3 && sit + lie < .3) turn = clamp(a * 2.2, -1.6, 1.6); else if (K.mode === 'stand' && K.face > 1) K.mode = 'sit';
+      const tp = K.meet || cam; let a = atan2(tp.x - root.position.x, tp.z - root.position.z) - root.rotation.y; a = atan2(sin(a), cos(a)); if (abs(a) > .3 && sit + lie < .3) turn = clamp(a * 2.2, -1.6, 1.6); if (K.face <= 0 && K.purr <= 0) K.meet = null; else if (K.mode === 'stand' && K.face > 1) K.mode = 'sit';
       K.gy = clamp(a, -1.1, 1.1); K.gp = K.purr > 0 ? -.2 : -.38; K.wait = max(K.wait, 3);
-    } else if (!calm && K.music && hypot(root.position.x - 1.75, root.position.z - 2.2) > .9 && (K.wait -= dt) < 0) { go(1.5 + Math.random() * .5, 2.0 - 4.4 + Math.random() * .4); // sits in front of the speakers
+    } else if (!calm && K.music && hypot(root.position.x + 2.6, root.position.z + 1.8) > .9 && (K.wait -= dt) < 0) { go(-2.7 + Math.random() * .4, -1.9 + Math.random() * .4); // sits by the desk, near the speakers
     } else if (!calm && (K.wait -= dt) < 0) {
       if (K.mode === 'stand') { K.mode = Math.random() < .6 ? 'sit' : 'lie'; K.wait = 7 + Math.random() * 8; } else if (K.mode === 'sit' && Math.random() < .3) { K.mode = 'lie'; K.wait = 14; } else go(Math.random() * 4.6 - 1.8, Math.random() * 4.6 - 1.2);
     }
-    const before = K.speed; K.speed += clamp(want - K.speed, -1.7 * dt, 1.3 * dt); K.turn += (turn - K.turn) * (1 - Math.exp(-5 * dt)); root.rotation.y += K.turn * dt;
+    const before = K.speed; if (!K.free) { K.speed += clamp(want - K.speed, -1.7 * dt, 1.3 * dt); K.turn += (turn - K.turn) * (1 - Math.exp(-5 * dt)); root.rotation.y += K.turn * dt;
     root.position.x += sin(root.rotation.y) * K.speed * dt; root.position.z += cos(root.rotation.y) * K.speed * dt;
     for (const [x, z, R] of solid) { const ox = root.position.x - x, oz = root.position.z - z, D = hypot(ox, oz) || .01; if (D < R) { root.position.x = x + ox / D * R; root.position.z = z + oz / D * R; const side = Math.sign(ox * cos(root.rotation.y) - oz * sin(root.rotation.y)) || 1; if (K.to) K.turn += side * 5 * dt; } }
-    root.position.x = clamp(root.position.x, -2.6, 4); root.position.z = clamp(root.position.z, -2.4, 4); if (K.to && (K.tired = (K.tired || 0) + dt) > 9) K.to = null;
+    root.position.x = clamp(root.position.x, -2.6, 4); root.position.z = clamp(root.position.z, -2.4, 4); if (K.to && (K.tired = (K.tired || 0) + dt) > 9) K.to = null; } else K.turn *= .9;
     const sp = K.speed / .92, w = min(1, sp / .5), stir = min(1, abs(K.turn)) * (1 - w) * .6, freq = .8 + 1.9 * sp, L = .64 * sp / freq; if (sp > .02 || stir > .05) K.cyc += freq * dt; const P = K.cyc * 2 * PI;
     // where the head wants to look; the rest of the body follows joint by joint
     if ((K.look -= dt) < 0) { K.look = 2 + Math.random() * 3.5; K.gy = w > .2 ? 0 : (Math.random() - .5) * 1.1; K.gp = (Math.random() - .5) * .2; }
@@ -118,5 +120,7 @@ export function makeCat(scene, calm, solid = []) {
     if (K.taps === 1) { K.slow = 2.4; if (K.mode === 'lie') K.mode = 'sit'; } else if (K.taps === 2) { if (!K.hop && !calm) { K.mode = 'stand'; K.hop = 1; } } else { K.mode = 'lie'; K.slow = 2; } }
   // a long press or a stroke: eyes shut, purring breath, head tipped into your hand
   function pet() { K.to = null; K.purr = 4; K.face = 4; K.see = 0; if (K.mode === 'stand') K.mode = 'sit'; K.wait = max(K.wait, 6); }
-  return {root, update, walk: go, tap, pet, music(on) { K.music = on ? 1 : 0; K.wait = on ? .5 : K.wait; if (!on && K.mode === 'sit') K.wait = 2; }, look() { K.see = 2.2; if (!K.hop && !calm && K.mode === 'stand') K.hop = 1; if (K.mode === 'lie') K.mode = 'sit'; K.wait = max(K.wait, 4); }, K};
+  // another cat has come: turn to it and sit for a while
+  function meet(x, z, d) { K.to = null; K.meet = {x, z}; K.face = d; K.see = 0; K.wait = max(K.wait, d + 1); if (K.mode === 'lie') K.mode = 'sit'; }
+  return {root, update, walk: go, tap, pet, meet, music(on) { K.music = on ? 1 : 0; K.wait = on ? .5 : K.wait; if (!on && K.mode === 'sit') K.wait = 2; }, look() { K.see = 2.2; if (!K.hop && !calm && K.mode === 'stand') K.hop = 1; if (K.mode === 'lie') K.mode = 'sit'; K.wait = max(K.wait, 4); }, K};
 }
