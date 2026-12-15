@@ -320,7 +320,7 @@ bistro(3.05, 3.05, PI); bistro(3.8, 2.15, -PI / 2);
 
 // ?look=brutal: a pared-back draft. The clutter goes; a few big, heavy things stay: a marble table on wrought-iron
 // trestles with a plaster putto, an iron candelabra and a stone mortar; a stone plinth with a sphere; a tall stone jar.
-const LOOK = new URLSearchParams(location.search).get('look');
+const LOOK = new URLSearchParams(location.search).get('look') || 'brutal'; // ?look=classic for the old room
 if (LOOK === 'brutal') {
   const near = (o, x, z, e = .12) => Math.abs(o.position.x - x) < e && Math.abs(o.position.z - z) < e;
   const drop = test => scene.children.filter(o => o.isGroup && !o.userData.go && o !== shell && test(o)).forEach(o => scene.remove(o));
@@ -328,7 +328,7 @@ if (LOOK === 'brutal') {
   clock.parent?.remove(clock); F.stationery.g.traverse(o => { if (o.userData.deck) o.visible = false; });
   const MARBLE = '#d7d0c8', IRON = '#38312f', PLAST = '#e4ded3', STONE = '#b9b1a5';
   // the table
-  const t = group(scene, .9, 0, 1.05);
+  const t = group(scene, .9, 0, 1.05); t.userData.keep = true;
   put(t, rbox(2.7, .09, 1.25, .025), MARBLE, 0, .9, 0, {tex: KIND.marble});
   for (const sx of [-1, 1]) { const x = sx * 1.08;
     for (const sz of [-1, 1]) put(t, rod([[x, .86, sz * .42], [x, .66, sz * .3], [x, .42, sz * .3], [x, .22, sz * .44], [x, .06, sz * .58], [x - sx * .04, .015, sz * .64]], .022, .02, 24), IRON);
@@ -341,6 +341,9 @@ if (LOOK === 'brutal') {
   put(pu, lathe([.075, 0, .1, .06, .11, .16, .095, .26, .07, .33, .05, .36], 22), PLAST, 0, .06, 0); put(pu, ball(.085), PLAST, 0, .5, .01);
   for (const s of [-1, 1]) { put(pu, pill(.026, .14), PLAST, s * .1, .32, .02, {r: [.3, 0, s * .5]}); put(pu, pill(.033, .1), PLAST, s * .05, .12, .05, {r: [-.4, 0, 0]}); }
   put(pu, rod([[-.1, .36, -.05], [-.02, .3, -.09], [.08, .22, -.07], [.12, .14, -.02]], .03, .015, 12), PLAST);
+  for (const s of [-1, 1]) { const wg = group(pu, s * .05, .36, -.08, s * .5); put(wg, ball(.07), PLAST, 0, 0, 0, {s: [.35, 1.2, .9]}); put(wg, ball(.05), PLAST, s * .02, -.06, -.04, {s: [.3, 1.1, .8]}); }   // little wings
+  for (let i = 0; i < 9; i++) { const a = i / 9 * PI * 2; put(pu, dot(.022), PLAST, Math.cos(a) * .065, .55 + Math.sin(a * 2) * .012, Math.sin(a) * .065 - .005, {bare: 1}); } // curls
+  put(pu, dot(.012), '#cfc7ba', -.03, .5, .08, {bare: 1}); put(pu, dot(.012), '#cfc7ba', .03, .5, .08, {bare: 1});
   // an iron candelabra with three amber candles
   const cd = group(t, -.55, .945, -.12); put(cd, lathe([.11, 0, .1, .02, .03, .05, .02, .12], 22), IRON); put(cd, cyl(.016, .016, .55, 10), IRON, 0, .38, 0);
   for (const s of [-1, 1]) put(cd, rod([[0, .5, 0], [s * .08, .47, 0], [s * .17, .53, 0], [s * .19, .64, 0]], .012, .012, 12), IRON);
@@ -348,9 +351,31 @@ if (LOOK === 'brutal') {
   // a stone mortar with two lugs
   const mo = group(t, -1.0, .945, .3); put(mo, lathe([.08, 0, .17, .04, .21, .14, .2, .2, .17, .2, .16, .06, .0, .06], 32), '#e9e5dd', 0, 0, 0, {tex: KIND.marble}); for (const s of [-1, 1]) put(mo, rbox(.06, .05, .09, .015), '#e9e5dd', s * .22, .14, 0);
   // a stone plinth and a sphere where the armchairs were
-  const pl = group(scene, -2.45, 0, 1.55); put(pl, box(.62, 1.05, .62), STONE, 0, .525, 0, {tex: KIND.plaster}); put(pl, box(.7, .05, .7), STONE, 0, 1.075, 0, {tex: KIND.plaster}); put(pl, ball(.32), '#d9d4cb', 0, 1.42, 0, {tex: KIND.marble});
+  // every piece of furniture in the same hand: limewashed grey oak, raw linen, dark leather, black iron, and marble on top
+  const hsl = {}, BC = new THREE.Color(), sw = (h, s, l) => '#' + BC.setHSL(h / 360, s, l).getHexString();
+  const recast = hex => { BC.set(hex).getHSL(hsl); const h = hsl.h * 360, s = hsl.s, l = hsl.l;
+    if (l > .72 || s < .07) return null;                                                                    // whites, greys, blacks stay
+    if (h < 22 || h > 320) return l > .55 ? [sw(38, .14, .76 + (l - .55) * .2), KIND.fabric] : [sw(24, .1, l * .8 + .04), KIND.leather]; // linen, old leather
+    if (h < 56 && s > .22 && l > .38) return [sw(30, .04, .36), KIND.metal];                              // brass becomes dark iron
+    return [sw(36, .05, Math.min(.66, l * 1.12 + .1)), KIND.wood];                                         // oak and paint, washed grey
+  };
+  const kit = [...Object.values(F).map(f => f.g), fire, ...scene.children.filter(o => o.isGroup && !o.userData.go && o !== shell && o !== fire && !o.userData.keep)];
+  for (const g of new Set(kit)) g.traverse(m => { const p = m.userData.part; if (!p || typeof p.color !== 'string') return; const k = recast(p.color); if (k) m.userData.part = {color: k[0], o: {...p.o, tex: k[1]}}; });
+  // tops: the thin wide board that crowns each piece becomes a marble slab
+  for (const f of Object.values(F)) { if (f.id === 'bag' || f.id === 'clothes') continue; f.g.updateMatrixWorld(true); let best = null, by = -1;
+    f.g.traverse(m => { if (!m.isMesh || !m.userData.part) return; m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld), sz = b.getSize(new THREE.Vector3());
+      if (sz.y < .12 && Math.max(sz.x, sz.z) > .9 && Math.min(sz.x, sz.z) > .3 && b.max.y > by && b.max.y < 1.5) { by = b.max.y; best = m; } }); // table height, not a wall shelf
+    if (best) best.userData.part = {color: '#d9d3cb', o: {...best.userData.part.o, tex: KIND.marble}}; }
+  // black iron: strap hinges and a lock plate on the armoire, studs along the trunk's bands
+  { const g = F.clothes.g, b = new THREE.Box3().setFromObject(g), inv = g.matrixWorld.clone().invert(), lo = b.min.clone().applyMatrix4(inv), hi = b.max.clone().applyMatrix4(inv), x0 = Math.min(lo.x, hi.x), x1 = Math.max(lo.x, hi.x), zf = Math.max(lo.z, hi.z) + .006, H = Math.max(lo.y, hi.y);
+    for (const s of [-1, 1]) for (const y of [H * .2, H * .5, H * .78]) { const x = s < 0 ? x0 + .14 : x1 - .14; put(g, box(.3, .045, .012), IRON, x - s * .1, y, zf, {tex: KIND.metal}); for (const k of [0, 1, 2]) put(g, dot(.014), IRON, x - s * (.02 + k * .1), y, zf + .008, {bare: 1}); put(g, ball(.026), IRON, x - s * .26, y, zf + .004, {bare: 1}); }
+    put(g, rbox(.12, .2, .012, .02), IRON, 0, H * .45, zf, {tex: KIND.metal}); put(g, box(.016, .05, .006), '#111', 0, H * .44, zf + .008, {bare: 1}); }
+  { const g = F.etc.g, b = new THREE.Box3().setFromObject(g), inv = g.matrixWorld.clone().invert(), lo = b.min.clone().applyMatrix4(inv), hi = b.max.clone().applyMatrix4(inv), x0 = Math.min(lo.x, hi.x), x1 = Math.max(lo.x, hi.x), zf = Math.max(lo.z, hi.z) + .004;
+    for (const y of [.08, .5]) for (let x = x0 + .08; x < x1 - .05; x += .12) put(g, dot(.016), IRON, x, y, zf, {bare: 1}); }
+  // the pieces made for this look keep their own colours
+  const pl = group(scene, -2.45, 0, 1.55); pl.userData.keep = true; put(pl, box(.62, 1.05, .62), STONE, 0, .525, 0, {tex: KIND.plaster}); put(pl, box(.7, .05, .7), STONE, 0, 1.075, 0, {tex: KIND.plaster}); put(pl, ball(.32), '#d9d4cb', 0, 1.42, 0, {tex: KIND.marble});
   // a tall stone jar
-  const jar = group(scene, 4.15, 0, 1.4); put(jar, lathe([.16, 0, .28, .12, .36, .45, .34, .8, .22, 1.02, .16, 1.08, .19, 1.14], 32), '#a59a8c', 0, 0, 0, {tex: KIND.ceramic});
+  const jar = group(scene, 4.15, 0, 1.4); jar.userData.keep = true; put(jar, lathe([.16, 0, .28, .12, .36, .45, .34, .8, .22, 1.02, .16, 1.08, .19, 1.14], 32), '#a59a8c', 0, 0, 0, {tex: KIND.ceramic});
 }
 
 bake(scene);
