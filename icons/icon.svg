@@ -29,8 +29,14 @@
    <path d="M397 236 C 401 258, 406 280, 405 296" stroke="#5a2a30" stroke-width="6"/>
    <path d="M390 236 C 386 256, 392 280, 399 296" stroke="#a5636a" stroke-width="2" stroke-dasharray="4 5"/>
    <path d="M397 236 C 401 258, 406 280, 405 296" stroke="#a5636a" stroke-width="2" stroke-dasharray="4 5"/>
-   <ellipse cx="402.5" cy="300" rx="6.5" ry="9" stroke="#5a2a30" stroke-width="5"/>
   </g>
+  <!-- both strands disappear into the eyelet: the cord threads through the hole -->
+  <g fill="none" stroke-linecap="round">
+   <path d="M399 296 C 400 299, 401 301, 402 302.5" stroke="#5a2a30" stroke-width="6"/>
+   <path d="M405 296 C 404.5 299, 403.5 301, 403 302.5" stroke="#5a2a30" stroke-width="6"/>
+  </g>
+  <path d="M394.6 303.4 A8 8 0 0 0 410.4 303.4" fill="none" stroke="#b58a44" stroke-width="3.2"/>
+  <path d="M398.6 303 A3.9 3.9 0 0 0 406.4 303" fill="none" stroke="#2a1014" stroke-width="2.2"/>
   <!-- the key -->
   <g transform="rotate(42 256 256)">
    <!-- bow: a ring with a quatrefoil pierced through -->

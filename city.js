@@ -1,5 +1,6 @@
 // The room is the top floor of a Paris building; the neighbours stand around it.
 import * as THREE from 'three';
+import {mergeGeometries} from './vendor/BufferGeometryUtils.js';
 import {put, box, rbox, cyl, dot, ring, rod, lathe, soft, plate, toon, bake} from './models.js';
 const {sin, cos, PI, floor, abs} = Math;
 const bxs = {}, bx = (w, h, d) => bxs[[w, h, d]] ||= new THREE.BoxGeometry(w, h, d);
@@ -58,6 +59,11 @@ export const facadeMats = STONE.flatMap(c => glows.map((gl, i) => { const m = to
 
 // a box whose windows are the right size on every side
 // pull every part up into one group so the whole street draws in a few calls
+// many copies of the same baked tree become one mesh per material: a few draw calls instead of thousands
+function fuse(p) { p.updateMatrixWorld(true); const inv = p.matrixWorld.clone().invert(), by = new Map();
+  p.traverse(o => { if (!(o.isMesh || o.isLineSegments) || !o.geometry.attributes.position) return; const k = o.material.uuid + (o.isLineSegments ? 'L' : 'M'); if (!by.has(k)) by.set(k, {o, list: []}); by.get(k).list.push(o.geometry.clone().applyMatrix4(inv.clone().multiply(o.matrixWorld))); });
+  for (const c of [...p.children]) c.removeFromParent();
+  for (const {o, list} of by.values()) { const g = mergeGeometries(list); if (!g) continue; const m = o.isLineSegments ? new THREE.LineSegments(g, o.material) : new THREE.Mesh(g, o.material); m.castShadow = false; m.receiveShadow = false; m.raycast = () => {}; p.add(m); } }
 function flat(p) { p.updateMatrixWorld(true); const inv = p.matrixWorld.clone().invert(), parts = []; p.traverse(o => { if (o.isMesh && o.userData.part) parts.push(o); }); for (const m of parts) { const M = inv.clone().multiply(m.matrixWorld); m.removeFromParent(); m.matrix.copy(M); m.matrix.decompose(m.position, m.quaternion, m.scale); p.add(m); } for (const c of [...p.children]) if (c.isGroup) c.removeFromParent(); }
 function block(w, H, d) { const g = new THREE.BoxGeometry(w, H, d), uv = g.attributes.uv; for (let f = 0; f < 6; f++) { const across = f < 2 ? d : w, up = f === 2 || f === 3 ? .01 : H, ou = Math.floor(Math.random() * NB) / NB, ov = Math.floor(Math.random() * NF) / NF; for (let i = f * 4; i < f * 4 + 4; i++) uv.setXY(i, uv.getX(i) * across / (BAY * NB) + ou, uv.getY(i) * up / (FLOOR * NF) + ov); } return g; }
 // a mansard roof: two slopes (street and courtyard), hipped only where the house turns a corner
@@ -77,8 +83,8 @@ function building(root, x, z, w, d, top, k, o = {}) {
   if (!o.plain && !o.nolip) for (let j = Math.round((top - GROUND) / FLOOR) - 1; j > Math.round((top - GROUND) / FLOOR) - 5 && j > 0; j--) lip(.1, GROUND + FLOOR * j + .05, .08, '#d6ccc0');
   put(g, block(w, H, d), m, 0, GROUND + H / 2, 0, {cast: false});
   if (!o.nolip) { lip(.15, top - .25, .2, STONE[k % NS]); lip(.22, top - .08, .14, STONE[(k + 1) % NS]); } if (o.flat) return g;
-  lip(.05, top + .06, .12, '#3c3638', 1);
-  const rh = o.rh ?? 1.5, run = D * .19, i0 = hip[0] ? Math.min(run, L / 2 - .05) : 0, i1 = hip[1] ? Math.min(run, L / 2 - .05) : 0;
+  lip(.05, top + .067, .104, '#55525e', 1); // the zinc gutter: lifted off the stone below and tucked under the roof, so no two faces meet
+  const rh = o.rh ?? 1.5, run = D * .19; HOUSES.push({x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, top, rh, ax, hip, run, L, D}); const _u = 0, i0 = hip[0] ? Math.min(run, L / 2 - .05) : 0, i1 = hip[1] ? Math.min(run, L / 2 - .05) : 0;
   const rf = mansard(L, D, rh, i0, i1); if (ax === 'z') rf.rotateY(PI / 2); put(g, rf, ZINC, 0, top + .12, 0, {cast: false});
   { const tw = L - i0 - i1, td = D * .62, cx = (i0 - i1) / 2; put(g, ax === 'x' ? bx(tw - .04, .06, td - .04) : bx(td - .04, .06, tw - .04), '#6f6d78', ax === 'x' ? cx : 0, top + .14 + rh, ax === 'x' ? 0 : cx, {cast: false}); }
   if (o.simple) return g;
@@ -95,7 +101,12 @@ function building(root, x, z, w, d, top, k, o = {}) {
   return g;
 }
 
-const POTS = [];
+const POTS = [], HOUSES = [];
+// the height of the roof surface at a point, for cats walking over the city; null over a street or courtyard
+export function roofY(x, z) { let best = null; for (const h of HOUSES) { if (x < h.x0 || x > h.x1 || z < h.z0 || z > h.z1) continue;
+  const across = h.ax === 'x' ? Math.min(z - h.z0, h.z1 - z) : Math.min(x - h.x0, h.x1 - x), along = h.ax === 'x' ? [x - h.x0, h.x1 - x] : [z - h.z0, h.z1 - z];
+  let k = Math.min(1, across / h.run); if (h.hip[0]) k = Math.min(k, along[0] / h.run); if (h.hip[1]) k = Math.min(k, along[1] / h.run);
+  const y = h.top + .12 + k * h.rh + (k >= 1 ? .06 : 0); if (best === null || y > best) best = y; } return best; }
 const AWN = ['#5e6b5d', '#8a342f', '#37445e', '#b0874d', '#6b4a5a'];
 // our own facade, built for real: recessed windows, carved surrounds, balconies
 // our own lit windows get the same room-behind-the-glass light, tinted by each lamp
@@ -160,16 +171,18 @@ export function makeCity(scene) {
   building(root, .12, .12, 9.5, 9.5, -.31, 0, {flat: true, plain: true, nolip: true});
   { const m = facadeMats[1]; const p = new THREE.Mesh(block(9.5, -.31 - GROUND, .04), m); p.position.set(.12, (GROUND - .31) / 2, -4.66); root.add(p); }
   facade(root, .12, 4.87, 0, 9.5, {l: 0, r: .22}); facade(root, 4.87, .12, PI / 2, 9.5, {door: 2, l: 0, r: 0});
-  const TOP = 4.75 - .12 + .31; // the flat's mansard rises to meet the top of our walls
+  // the rest of our flat is the same height as the room, so the door opens into the next room, not into a roof
+const UP = 4.62, band = (w, x, z, r) => { const p = new THREE.Mesh(block(w, UP + .31, .04), facadeMats[1]); p.position.set(x, (UP - .31) / 2, z); p.rotation.y = r; root.add(p); };
   // boulevard wing: our flat continues west for two bays, then the neighbours
-  const wx = -4.72 - 4.2; house(near, wx, -4.64, -4.63, 4.87, -.31, 'x', [false, false], {rh: TOP, plain: true, nolip: true, stack: [true, false]}); facade(root, (wx - 4.63) / 2, 4.87, 0, -4.63 - wx, {l: .15, r: 0, door: 1});
+  const wx = -4.72 - 4.2; house(near, wx, -4.64, -4.63, 4.87, UP, 'x', [false, false], {rh: 1.7, plain: true, nolip: true, stack: [true, false]}); facade(root, (wx - 4.63) / 2, 4.87, 0, -4.63 - wx, {l: .15, r: 0, door: 1});
   // our wings show windows to the courtyard as well
   const yard = (w, x, z, r) => { const p = new THREE.Mesh(block(w, -.31 - GROUND, .04), facadeMats[1]); p.position.set(x, (GROUND - .31) / 2, z); p.rotation.y = r; root.add(p); };
   yard(-4.66 - wx, (wx - 4.64) / 2, -4.65, 0); yard(CY - CN - .02, EW - .03, (CN + CY) / 2, PI / 2);
-  { const B = X.s[OX]; for (const [a, b] of split(B[0], wx)) house(near, a, b, -4.63, 4.87, storey(), 'x', [a === B[0], false], {front: 1}); }
+  band(-4.66 - wx, (wx - 4.64) / 2, 4.9, 0); band(-4.66 - wx, (wx - 4.64) / 2, -4.65, 0); band(CY - CN - .02, 4.9, (CN + CY) / 2, PI / 2); band(CY - CN - .02, EW - .03, (CN + CY) / 2, PI / 2);
+  { const B = X.s[OX]; for (const [a, b] of split(B[0], wx)) house(near, a, b, -4.63, 4.87, 2.69, 'x', [a === B[0], false], {front: 1}); } // our row keeps one cornice line, a storey below our flat's
   // rue wing behind our back wall, then the next houses up the rue
-  house(near, EW, 4.87, CN, CY, -.31, 'z', [false, false], {rh: TOP, plain: true, nolip: true, stack: [true, false]}); facade(root, 4.87, (CN - 4.63) / 2, PI / 2, -4.63 - CN, {l: 0, r: .15});
-  { const B = Z.s[OZ]; for (const [a, b] of split(B[0], CN)) house(near, EW - 4, 4.87, a, b, storey(), 'z', [a === B[0], false], b === CN ? {stack: [true, false], front: 1} : {front: 1}); }
+  house(near, EW, 4.87, CN, CY, UP, 'z', [false, false], {rh: 1.7, plain: true, nolip: true, stack: [true, false]}); facade(root, 4.87, (CN - 4.63) / 2, PI / 2, -4.63 - CN, {l: 0, r: .15});
+  { const B = Z.s[OZ]; for (const [a, b] of split(B[0], CN)) house(near, EW - 4, 4.87, a, b, 2.69, 'z', [a === B[0], false], b === CN ? {stack: [true, false], front: 1} : {front: 1}); }
   // the far side of the courtyard: a deep house on the next street, and a low wing closing it to the west
   { const B = X.s[OX], Bz = Z.s[OZ]; for (const [a, b] of split(B[0], EW - 4)) house(near, a, b, Bz[0], CN, storey(), 'x', [a === B[0], false], {front: -1});
     house(near, B[0], -4.72 - 8, CN, -4.63, storey() - FLOOR, 'z', [false, false], {front: -1}); }
@@ -183,10 +196,9 @@ export function makeCity(scene) {
     for (const [a, b] of close ? split(x0, x1) : [[x0, x1]]) { house(into, a, b, z0, z0 + D1, t + (rnd() < .3 ? FLOOR * (rnd() < .5 ? -1 : 1) : 0), 'x', [a === x0, b === x1], {...opt, front: -1}); house(into, a, b, z1 - D2, z1, t + (rnd() < .3 ? FLOOR * (rnd() < .5 ? -1 : 1) : 0), 'x', [a === x0, b === x1], {...opt, front: 1}); }
     for (const [a, b] of close ? split(z0 + D1, z1 - D2) : [[z0 + D1, z1 - D2]]) { const d = Math.min(6.5 + rnd() * 2, (x1 - x0) / 2 - 1.5); house(into, x0, x0 + d, a, b, t, 'z', [false, false], {...opt, front: -1}); house(into, x1 - d, x1, a, b, t, 'z', [false, false], {...opt, front: 1}); }
   }
-  // far houses are drawn without ink outlines or pencil lines: at that size they only crawl and flicker
-  far.traverse(o => { if (o.userData.part) o.userData.part.o = {...o.userData.part.o, bare: 1}; });
-  // near houses keep their pencil edges but lose the thick ink hull: where two houses meet, the hull of one bled through the other
-  near.traverse(o => { if (o.userData.part) o.userData.part.o = {...o.userData.part.o, nohull: 1}; }); root.traverse(o => { if (o.userData.part && o.parent !== near && !o.userData.part.o.bare) o.userData.part.o = {...o.userData.part.o, nohull: 1}; });
+  // far houses keep their outline but drop the pencil lines, which only crawl at that size
+  far.traverse(o => { if (o.userData.part) o.userData.part.o = {...o.userData.part.o, nolines: 1}; });
+
   flat(near); flat(far);
   // street below, dimly seen
   // the street: asphalt road, stone pavements with a granite kerb, wider ones along the boulevards
@@ -204,18 +216,18 @@ export function makeCity(scene) {
     const zz = (x, z, along, road) => { const n = Math.floor(road / .8 / 2); for (let k = -n; k <= n; k++) put(walks, along === 'z' ? bx(.42, .02, 2.2) : bx(2.2, .02, .42), '#e6e1da', x + (along === 'z' ? k * .8 : 0), GROUND + .01, z + (along === 'z' ? 0 : k * .8), {cast: false}); };
     const ex = X.s[OX][1], sz = Z.s[OZ][1]; const pv = w => w >= 8 ? 2.6 : 1.4;
     // a zebra on every arm of every crossing in sight
-    for (let i = 0; i < X.w.length; i++) for (let j = 0; j < Z.w.length; j++) { const xa = X.s[i][1], xb = X.s[i + 1][0], za = Z.s[j][1], zb = Z.s[j + 1][0], cx = (xa + xb) / 2, cz = (za + zb) / 2; if (Math.hypot(cx, cz) > 80) continue;
-      const rx = xb - xa - 2 * pv(X.w[i]), rz = zb - za - 2 * pv(Z.w[j]); zz(cx, za - 1.5, 'z', rx); zz(cx, zb + 1.5, 'z', rx); zz(xa - 1.5, cz, 'x', rz); zz(xb + 1.5, cz, 'x', rz); }
+    for (let i = 0; i < X.w.length; i++) for (let j = 0; j < Z.w.length; j++) { const xa = X.s[i][1], xb = X.s[i + 1][0], za = Z.s[j][1], zb = Z.s[j + 1][0], cx = (xa + xb) / 2, cz = (za + zb) / 2; if (Math.hypot(cx, cz) > 150) continue;
+      const rx = xb - xa - 2 * pv(X.w[i]), rz = zb - za - 2 * pv(Z.w[j]); zz(cx, (i + j) % 2 ? za - 1.5 : zb + 1.5, 'z', rx); zz((i + j) % 2 ? xb + 1.5 : xa - 1.5, cz, 'x', rz); } // one zebra across each street at a crossing
     const mc = new THREE.Group(); mc.position.set(ex + 1.2, GROUND, sz + 1.6); walks.add(mc); put(mc, cyl(.55, .6, .3, 20), '#3f5244', 0, .3, 0); put(mc, cyl(.5, .5, 2.6, 20), '#e4d8c4', 0, 1.75, 0); for (let k = 0; k < 6; k++) put(mc, rbox(.36, .9 + (k % 3) * .3, .02, .01), ['#964e46', '#546877', '#c7a45a'][k % 3], cos(k) * .5, 1.75, sin(k) * .5, {r: [0, -k + PI / 2, 0], bare: 1}); put(mc, cyl(.58, .5, .18, 20), '#3f5244', 0, 3.1, 0); put(mc, lathe([.56, 0, .45, .3, .12, .55, .04, .8], 20), '#3f5244', 0, 3.2, 0); }
   const lump = [0, 1, 2].map(v => { const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position, q = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { q.fromBufferAttribute(p, i); const n = 1 + .18 * sin(q.x * 4 + v) * cos(q.y * 5 - v) + .12 * sin(q.z * 7 + v * 2); p.setXYZ(i, q.x * n, q.y * n * .8, q.z * n); } g.computeVertexNormals(); return g; });
   const trees = [0, 1, 2].map(v => { const g = new THREE.Group(), P = (x, y, z) => [x, y, z]; put(g, rod([P(0, 0, 0), P(.15, 1.6, 0), P(-.1, 3.2, .1)], .32, .2, 8), '#6f6359', 0, 0, 0, {cast: false}); for (let k = 0; k < 4; k++) { const a = k * 1.6 + v, r = 1.2 + rnd() * .6; put(g, rod([P(-.1, 3.1, .1), P(cos(a) * r * .5, 4 + rnd(), sin(a) * r * .5), P(cos(a) * r, 5 + rnd() * .8, sin(a) * r)], .16, .07, 8), '#6f6359', 0, 0, 0, {cast: false}); } for (let k = 0; k < 5; k++) { const a = k * 2.4 + v, r = k ? 1.4 + rnd() * .5 : 0; put(g, lump[(k + v) % 3], ['#6f775f', '#7a826a', '#687058', '#838b72'][k % 4], cos(a) * r, 5.6 + (k ? rnd() * 1.2 : 1.1), sin(a) * r, {s: [1.5 + rnd() * .5, 1.3 + rnd() * .4, 1.5 + rnd() * .5], r: [rnd(), rnd() * 6, rnd()], cast: false}); } bake(g); return g; });
   // plane trees line the boulevards on both pavements; the rues stay bare
   // plane trees on both pavements of the boulevards, a thinner single row along the rues
-  const avenue = (S, W, ax) => { for (let i = 0; i < W.length; i++) { const a = S[i][1], b = S[i + 1][0], wide = W[i] >= 8; for (const s0 of wide ? [a + 1.3, b - 1.3] : [b - .7]) for (let t = -75; t < 75; t += (wide ? 6 : 8) + rnd() * 1.5) { const [x, z] = ax ? [s0, t] : [t, s0]; if (Math.hypot(x, z) > 75) continue;
+  const avenue = (S, W, ax) => { for (let i = 0; i < W.length; i++) { const a = S[i][1], b = S[i + 1][0], wide = W[i] >= 8, reach = wide ? 125 : 80; for (const s0 of wide ? [a + 1.3, b - 1.3] : [b - .7]) for (let t = -reach; t < reach; t += (wide ? 7 : 9) + rnd() * 1.5) { const [x, z] = ax ? [s0, t] : [t, s0]; if (Math.hypot(x, z) > reach) continue;
       // keep the crossings and their zebras clear
       if (!(ax ? Z.s : X.s).some(([p, q]) => t > p + 1.5 && t < q - 1.5)) continue;
-      const tr = trees[floor(rnd() * 3)].clone(); tr.position.set(x, GROUND, z); tr.rotation.y = rnd() * 6; tr.scale.setScalar(wide ? .85 + rnd() * .3 : .6 + rnd() * .15); root.add(tr); } } };
-  avenue(X.s, X.w, 1); avenue(Z.s, Z.w, 0);
+      const tr = trees[floor(rnd() * 3)].clone(); tr.position.set(x, GROUND, z); tr.rotation.y = rnd() * 6; tr.scale.setScalar(wide ? .85 + rnd() * .3 : .6 + rnd() * .15); const key = Math.floor(x / 40) + ',' + Math.floor(z / 40); if (!groves.has(key)) { const g = new THREE.Group(); root.add(g); groves.set(key, g); } groves.get(key).add(tr); } } };
+  const groves = new Map(); avenue(X.s, X.w, 1); avenue(Z.s, Z.w, 0); groves.forEach(fuse); // in tiles, so the ones out of view are skipped
   root.traverse(o => { if (o.isMesh) o.frustumCulled = true; });
   bake(root); root.traverse(o => { if (o.isMesh) o.receiveShadow = false; }); // no shadow-map acne on the stone
   root.userData.streets = {X, Z, OX, OZ, GROUND, pots: POTS};

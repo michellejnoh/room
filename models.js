@@ -3,20 +3,48 @@ import * as THREE from 'three';
 import {RoundedBoxGeometry} from './vendor/RoundedBoxGeometry.js';
 import {mergeVertices, mergeGeometries} from './vendor/BufferGeometryUtils.js';
 
-const ramp = new THREE.DataTexture(new Uint8Array([165, 215, 255]), 3, 1, THREE.RedFormat);
+const ramp = new THREE.DataTexture(new Uint8Array([128, 200, 255]), 3, 1, THREE.RedFormat);
 ramp.minFilter = ramp.magFilter = THREE.NearestFilter; ramp.needsUpdate = true;
-export const toon = o => new THREE.MeshToonMaterial({gradientMap: ramp, polygonOffset: true, polygonOffsetFactor: .6, polygonOffsetUnits: 1, ...o});
+const RICH = '\n  { float l = dot(diffuseColor.rgb, vec3(.299, .587, .114)); diffuseColor.rgb = clamp(mix(vec3(l), diffuseColor.rgb, 1.22) * .94, 0., 1.); }';
+export const toon = o => { const m = new THREE.MeshToonMaterial({gradientMap: ramp, polygonOffset: true, polygonOffsetFactor: .6, polygonOffsetUnits: 1, ...o}); m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>' + RICH); }; return m; };
+// What each surface is made of, so it can be shaded like it: guessed from its colour, or named with o.tex
+export const TEX = new Map(), KIND = {plain: 0, wood: 1, fabric: 2, marble: 3, metal: 4, wax: 5, paper: 6, leather: 7, mirror: 8, ceramic: 9, plaster: 10};
+function kindOfColor(hex) { if (TEX.has(hex)) return TEX.get(hex); const c = new THREE.Color(hex), h = {}; c.getHSL(h); const d = h.h * 360;
+  if (h.l < .22 && h.s < .2) return KIND.metal; if (d >= 30 && d <= 52 && h.s > .14 && h.l > .38 && h.l < .7) return KIND.metal;
+  if ((d < 42 || d > 345) && h.s > .08 && h.s < .5 && h.l > .16 && h.l < .5) return KIND.wood;
+  if (h.s < .09 && h.l > .45 && h.l < .8) return KIND.plaster; if (h.l >= .8) return KIND.ceramic;
+  if (h.s > .1 && h.l > .25 && h.l < .72) return KIND.fabric; return KIND.plain; }
 const paint = toon({vertexColors: true});
 export const WX = {uSnow: {value: 0}, uWet: {value: 0}};
 paint.onBeforeCompile = sh => {
   Object.assign(sh.uniforms, WX);
-  sh.vertexShader = 'varying vec3 vWP; varying vec3 vWN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWP = (modelMatrix * vec4(transformed, 1.)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);');
-  sh.fragmentShader = `varying vec3 vWP; varying vec3 vWN; uniform float uSnow, uWet;
+  sh.vertexShader = 'attribute float kt; varying float vKt; varying vec3 vWP; varying vec3 vWN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vKt = kt; vWP = (modelMatrix * vec4(transformed, 1.)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);');
+  sh.fragmentShader = `varying float vKt; varying vec3 vWP; varying vec3 vWN; uniform float uSnow, uWet;
   float h3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
   float vn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
   ` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
   float gr = vn(vWP * 26.) * .55 + vn(vWP * 83.) * .3 + vn(vWP * 5.) * .15;
-  diffuseColor.rgb *= .92 + .13 * gr;
+  vec3 P = vWP; int K = int(vKt + .5); float aa = clamp(1.5 - length(fwidth(P)) * 60., 0., 1.); // fine detail fades out where it would shimmer
+  #define FBM(q) (vn(q) * .5 + vn((q) * 2.03) * .25 + vn((q) * 4.07) * .125 + vn((q) * 8.1) * .0625)
+  if (K == 1) { // wood: long fibres along the board, darker late-wood streaks, knots now and then
+    bool hz = abs(vWN.y) > .7; vec3 q = hz ? vec3(P.x * 2.5, P.y, P.z * 40.) : vec3(P.x * 3., P.y * 40., P.z * 3.); if (hz && abs(vWN.x) < .01) q = vec3(P.x * 40., P.y, P.z * 2.5);
+    float g = FBM(q * .35), streak = smoothstep(.35, .8, fract(g * 9.)), fib = vn(q * 3.) * aa;
+    diffuseColor.rgb *= .84 + .2 * g - .1 * streak + .06 * fib; }
+  else if (K == 2) { // cloth: a woven grid of threads, slubs, a soft nap
+    float w = (sin(P.x * 420.) * sin(P.y * 420.) + sin(P.z * 420.) * sin(P.y * 420.)) * aa, slub = FBM(P * vec3(60., 8., 60.));
+    diffuseColor.rgb *= .9 + .07 * w + .13 * slub; }
+  else if (K == 3) { // marble: soft clouds crossed by thin grey veins
+    float v = FBM(P * 2.2), vein = 1. - smoothstep(.0, .045, abs(sin(P.x * 3.1 + P.y * 2.3 + P.z * 1.7 + v * 9.))), vein2 = 1. - smoothstep(.0, .02, abs(sin(P.x * 7. - P.z * 5. + v * 14.)));
+    diffuseColor.rgb = mix(diffuseColor.rgb * (.95 + .08 * FBM(P * 9.)), diffuseColor.rgb * .58, vein * .65 + vein2 * .3 * aa); }
+  else if (K == 4) { // metal: brushed lines and a bright edge where it turns to the light
+    diffuseColor.rgb *= .86 + .2 * vn(vec3(P.x * 3., P.y * 160., P.z * 3.)) * aa + .1 * FBM(P * 6.); diffuseColor.rgb += .12 * pow(max(0., vWN.y), 6.); }
+  else if (K == 5) { diffuseColor.rgb *= 1.05 + .05 * FBM(P * 18.); diffuseColor.rgb += vec3(.03, .02, 0.); } // wax
+  else if (K == 6) { diffuseColor.rgb *= .94 + .06 * vn(P * 160.) * aa + .05 * FBM(P * 25.); } // paper and card
+  else if (K == 7) { float c = vn(P * 110.); diffuseColor.rgb *= .88 + .14 * smoothstep(.25, .75, c) * aa + .1 * FBM(P * 7.); } // leather grain
+  else if (K == 8) { float s = sin((P.x - P.y + P.z) * 5.) * .5 + .5, band = smoothstep(.82, .9, fract((P.x + P.y * .6 - P.z) * 1.3)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .88, .9), .18 + .2 * s + .35 * band); } // mirror
+  else if (K == 9) { diffuseColor.rgb *= .97 + .06 * FBM(P * 6.) + .04 * pow(max(0., vWN.y), 8.); } // glaze
+  else if (K == 10) { diffuseColor.rgb *= .9 + .12 * FBM(P * 7.) + .04 * vn(P * 120.) * aa - .05 * step(.86, vn(P * 60.)) * aa; } // plaster and stone
+  else diffuseColor.rgb *= .92 + .13 * gr;` + RICH + `
   if (abs(vWP.x - .12) > 4.86 || abs(vWP.z - .12) > 4.86 || vWP.y < -.36) {
     float up = smoothstep(.45, .8, vWN.y);
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.92, .92, .94), uSnow * up * (.7 + .3 * gr));
@@ -25,7 +53,8 @@ paint.onBeforeCompile = sh => {
 };
 // Outline: a fixed number of pixels everywhere, so it never flickers.
 export const ink = new THREE.ShaderMaterial({
-  side: THREE.BackSide, fog: true, uniforms: {...THREE.UniformsLib.fog, res: {value: new THREE.Vector2(1, 1)}, w: {value: 1.5}, col: {value: new THREE.Color('#2f2829')}},
+  // pushed back in depth so an outline never shows through a neighbouring surface, only round silhouettes
+  side: THREE.BackSide, fog: true, polygonOffset: true, polygonOffsetFactor: 2.5, polygonOffsetUnits: 6, uniforms: {...THREE.UniformsLib.fog, res: {value: new THREE.Vector2(1, 1)}, w: {value: 1.5}, col: {value: new THREE.Color('#2f2829')}},
   vertexShader: `#include <common>
   #include <skinning_pars_vertex>
   #include <fog_pars_vertex>
@@ -35,6 +64,9 @@ export const ink = new THREE.ShaderMaterial({
   #include <skinnormal_vertex>
   #include <begin_vertex>
   #include <skinning_vertex>
+  #ifdef USE_INSTANCING
+  transformed=(instanceMatrix*vec4(transformed,1.)).xyz;objectNormal=mat3(instanceMatrix)*objectNormal;
+  #endif
   vec4 mvPosition=modelViewMatrix*vec4(transformed,1.);mvPosition.xyz*=1.+.02/length(mvPosition.xyz);vec4 p=projectionMatrix*mvPosition;vec3 n=normalMatrix*objectNormal;n/=max(length(n),1e-4);p.xy+=n.xy/max(length(n.xy),.3)*w*2.*p.w/res;gl_Position=p;
   #include <fog_vertex>
   }`,
@@ -69,11 +101,11 @@ export function bake(root) {
     const other = new Map(), solid = [[], []], outs = [], lines = [];
     for (const p of parts) {
       const {color, o} = p.userData.part, M = inv.clone().multiply(p.matrixWorld);
-      if (!o.bare) { if (!o.nohull) outs.push(hull(p.geometry).clone().applyMatrix4(M)); const e = rim(p.geometry); if (e.attributes.position.count) lines.push(e.clone().applyMatrix4(M)); }
+      if (!o.bare) { if (!o.nohull) outs.push(hull(p.geometry).clone().applyMatrix4(M)); if (!o.nolines) { const e = rim(p.geometry); if (e.attributes.position.count) lines.push(e.clone().applyMatrix4(M)); } }
       if (typeof color !== 'string') { const q = (p.geometry.index ? p.geometry.toNonIndexed() : p.geometry.clone()).applyMatrix4(M); q.clearGroups(); if (!other.has(color)) other.set(color, []); other.get(color).push(q); continue; }
       const q = p.geometry.index ? p.geometry.toNonIndexed() : p.geometry.clone(); q.deleteAttribute('uv'); q.applyMatrix4(M); q.clearGroups();
       const c = new THREE.Color(color), n = q.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3);
-      q.setAttribute('color', new THREE.BufferAttribute(a, 3)); solid[p.castShadow ? 1 : 0].push(q);
+      q.setAttribute('color', new THREE.BufferAttribute(a, 3)); q.setAttribute('kt', new THREE.BufferAttribute(new Float32Array(n).fill(o.tex ?? kindOfColor(color.toLowerCase())), 1)); solid[p.castShadow ? 1 : 0].push(q);
     }
     parts.forEach(p => p.removeFromParent());
     for (const [m, list] of other) { const k = new THREE.Mesh(mergeGeometries(list), m); k.castShadow = !m.isMeshBasicMaterial; k.receiveShadow = true; g.add(k); }

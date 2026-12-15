@@ -18,9 +18,10 @@ for (const [k, s] of [['L', 1], ['R', -1]]) {
 }
 const at = n => J[n].slice(1);
 // Flesh around each bone: bone, from, to, thickness at each end
-const FLESH = [['spine', [0, .42, -.2], [0, .42, .2], .238, .235], ['head', [-.045, .665, .42], [.045, .665, .42], .245, .245], ['earL', [.165, .83, .42], [.205, .975, .415], .08, .014], ['earR', [-.165, .83, .42], [-.205, .975, .415], .08, .014]];
-for (let i = 0; i < TN; i++) FLESH.push(['tail' + i, [0, ...TAIL[i]], [0, ...TAIL[i + 1]], .068 - i * .0018, .0662 - i * .0018]);
-for (const k of ['L', 'R']) for (const e of ['f', 'b']) FLESH.push([e + '0' + k, at(e + '0' + k), at(e + '1' + k), .08, .072], [e + '1' + k, at(e + '1' + k), at(e + '2' + k), .072, .069], [e + '2' + k, at(e + '2' + k), toes[e + k], .069, .07]);
+const FLESH = [['spine', [0, .42, -.2], [0, .42, .2], .272, .268], ['head', [-.045, .665, .42], [.045, .665, .42], .252, .252], ['chest', [-.07, .52, .27], [.07, .52, .27], .2, .2], ['head', [-.1, .6, .4], [.1, .6, .4], .15, .15], ['earL', [.165, .83, .42], [.21, .99, .415], .088, .016], ['earR', [-.165, .83, .42], [-.21, .99, .415], .088, .016]];
+const tr = i => .072 + .05 * Math.sin(Math.min(1, (i + .5) / TN) * PI * .85); // a plume: thin at the root, full in the middle
+for (let i = 0; i < TN; i++) FLESH.push(['tail' + i, [0, ...TAIL[i]], [0, ...TAIL[i + 1]], tr(i), tr(i + 1)]);
+for (const k of ['L', 'R']) for (const e of ['f', 'b']) FLESH.push([e + '0' + k, at(e + '0' + k), at(e + '1' + k), .094, .08], [e + '1' + k, at(e + '1' + k), at(e + '2' + k), .078, .07], [e + '2' + k, at(e + '2' + k), toes[e + k], .069, .07]);
 function dist(f, x, y, z) {
   const [, a, b, r, q] = f, bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], px = x - a[0], py = y - a[1], pz = z - a[2];
   const h = clamp((px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz), 0, 1); return hypot(px - bx * h, py - by * h, pz - bz * h) - r - (q - r) * h;
@@ -51,35 +52,62 @@ function skin(names) { // turn the flesh into a single mesh
 }
 
 let GEO = null; // the body is grown once; every cat shares its shape and paints its own coat
-export function makeCat(scene, calm, solid = [], o = {}) {
+function furMat() { const m = toon({vertexColors: true}); m.onBeforeCompile = sh => {
+  sh.vertexShader = 'varying vec3 vObj;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vObj = position;');
+  sh.fragmentShader = `varying vec3 vObj;
+  float fh(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+  float fn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(fh(i), fh(i + vec3(1, 0, 0)), f.x), mix(fh(i + vec3(0, 1, 0)), fh(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(fh(i + vec3(0, 0, 1)), fh(i + vec3(1, 0, 1)), f.x), mix(fh(i + vec3(0, 1, 1)), fh(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+  ` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+  { vec3 q = vObj; float aa = clamp(1.6 - length(fwidth(q)) * 90., 0., 1.);
+    float strand = fn(vec3(q.x * 150., q.y * 150., q.z * 14.)) * .6 + fn(vec3(q.x * 300., q.y * 300., q.z * 30.)) * .4;
+    float clump = fn(q * 16.) * .6 + fn(q * 34.) * .4;
+    diffuseColor.rgb *= .8 + .2 * mix(.5, strand, aa) + .16 * clump; }`).replace('#include <opaque_fragment>', `{ float rim = pow(1. - abs(dot(normalize(normal), vec3(0., 0., 1.))), 2.2); outgoingLight += rim * .14 * diffuseColor.rgb; }
+  #include <opaque_fragment>`);
+}; return m; }
+// the outline of a long coat is never a clean line: each point of the silhouette pushes out a little more or less
+const furInk = ink.clone(); furInk.uniforms = ink.uniforms; furInk.vertexShader = ink.vertexShader.replace('w*2.*p.w/res', 'w*2.6*p.w/res*(.35+1.9*fract(sin(dot(position,vec3(91.3,47.1,23.7)))*43758.5))');
+export function makeCat(scene, calm, solid = [], o = {}) { const PL = o.plats || [];
   const root = new THREE.Group(), names = Object.keys(J), B = {};
   for (const n of names) { const [p, x, y, z] = J[n], b = B[n] = new THREE.Bone(), q = p ? at(p) : [0, 0, 0]; b.position.set(x - q[0], y - q[1], z - q[2]); (p ? B[p] : root).add(b); }
   root.updateMatrixWorld(true); const bones = new THREE.Skeleton(names.map(n => B[n])), geo = (GEO ||= skin(names)).clone();
   if (o.coat) { const p = geo.attributes.position, col = geo.attributes.color.clone(), cc = new THREE.Color(); for (let i = 0; i < p.count; i++) { cc.set(o.coat(p.getX(i), p.getY(i), p.getZ(i))); col.setXYZ(i, cc.r, cc.g, cc.b); } geo.setAttribute('color', col); }
-  for (const m of [toon({vertexColors: true}), ink]) { const s = new THREE.SkinnedMesh(geo, m); s.bind(bones, new THREE.Matrix4()); s.frustumCulled = false; s.raycast = () => {}; s.castShadow = m !== ink; s.receiveShadow = m !== ink; root.add(s); }
+  for (const m of [furMat(), furInk]) { const s = new THREE.SkinnedMesh(geo, m); s.bind(bones, new THREE.Matrix4()); s.frustumCulled = false; s.raycast = () => {}; s.castShadow = m !== furInk; s.receiveShadow = m !== furInk; root.add(s); }
   // face
   const H = at('head'), front = (x, y) => { let z = .9; while (body(x, y, z) > 0 && z > .3) z -= .002; return z; }, dab = (x, y, r, c, sx = 1, sy = 1, dz = 0) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), new THREE.MeshBasicMaterial({color: c})); m.position.set(x, y - H[1], front(x, y) - H[2] + dz); m.scale.set(sx, sy, .4); m.raycast = () => {}; B.head.add(m); return m; };
-  const eyes = [-1, 1].map(s => dab(s * .112, .675, .031, '#2f2829', 1, 1.1)); const eyeY = 1.1;
+  const eyeG = new THREE.SphereGeometry(1, 16, 12), eyes = [-1, 1].map(s => { const x = s * .112, y = .675, g = new THREE.Group(); g.position.set(x, y - H[1], front(x, y) - H[2]); B.head.add(g);
+    const mk = (col, sx, sy, sz, px, py, pz) => { const m = new THREE.Mesh(eyeG, new THREE.MeshBasicMaterial({color: col})); m.scale.set(sx, sy, sz); m.position.set(px, py, pz); m.raycast = () => {}; g.add(m); };
+    mk('#2a2425', .034, .037, .012, 0, 0, -.001); mk(o.eye || '#8aa6c9', .03, .033, .0125, 0, 0, .001); mk('#1b1718', .01, .027, .009, 0, 0, .006); mk('#ffffff', .0075, .0075, .004, -.009, .012, .011); return g; }); const eyeY = 1;
   dab(0, .615, .022, o.nose || '#94696b', 1.2, .8);
   if (!o.stray) { const hit = new THREE.Mesh(new THREE.BoxGeometry(.5, .95, 1.3), new THREE.MeshBasicMaterial({visible: false})); hit.position.set(0, .45, 0); root.add(hit); root.userData.cat = true; }
   root.scale.setScalar(o.scale || .76); root.position.set(.6, .03, 1); root.rotation.y = .6; scene.add(root);
 
   const LEGS = [['b', 'L', 0], ['f', 'L', .25], ['b', 'R', .5], ['f', 'R', .75]].map(([e, k, ph]) => { const a = at(e + '0' + k), b = at(e + '1' + k), c = at(e + '2' + k), v = (p, q) => [q[1] - p[1], q[2] - p[2]], u = v(a, b), l = v(b, c), d = v(a, c); const A = w => atan2(w[1], w[0]);
     return {hind: e === 'b', ph, up: B[e + '0' + k], lo: B[e + '1' + k], paw: B[e + '2' + k], rest: c, lu: hypot(...u), ll: hypot(...l), au: A(u), al: A(l), bend: Math.sign(sin(A(u) - A(d)))}; });
-  const K = {to: null, wait: 3, speed: 0, turn: 0, cyc: 0, mode: 'stand', yaw: 0, gy: 0, gp: 0, look: 0, blink: 3, see: 0, hop: 0, face: 0, slow: 0, purr: 0, music: 0, taps: 0, tapAt: -9, head: root.rotation.y}, T = new THREE.Vector3(), M = new THREE.Matrix4();
+  const K = {to: null, wait: 3, speed: 0, turn: 0, cyc: 0, mode: 'stand', yaw: 0, gy: 0, gp: 0, look: 0, blink: 3, see: 0, hop: 0, jumpU: -1, jumpP: 0, leap: null, perch: null, plan: null, face: 0, slow: 0, purr: 0, music: 0, taps: 0, tapAt: -9, head: root.rotation.y}, T = new THREE.Vector3(), M = new THREE.Matrix4();
   const bend = chain(5, 90, 13), wag = chain(TN, 110, 13), lift = chain(TN, 90, 11), nod = chain(1, 60, 10), ear = chain(1, 130, 9), pose = {sit: chain(1, 26, 8.5), lie: chain(1, 18, 7.5)};
+  const ease = u => u * u * (3 - 2 * u);
+  function leapStep(dt) { const L = K.leap; L.u += dt / L.dur; const u = min(1, L.u), air = clamp((u - .22) / .6, 0, 1), d = hypot(L.b.x - L.a.x, L.b.z - L.a.z);
+    root.position.lerpVectors(L.a, L.b, ease(air)); root.position.y += sin(air * PI) * (.22 + max(0, L.b.y - L.a.y) * .3 + d * .1);
+    if (d > .05) { let a = atan2(L.b.x - L.a.x, L.b.z - L.a.z) - root.rotation.y; a = atan2(sin(a), cos(a)); root.rotation.y += a * min(1, dt * 10); }
+    K.jumpU = u; K.jumpP = clamp(-(L.b.y - L.a.y) * .28, -.5, .5); K.speed = 0; K.mode = 'stand';
+    if (u >= 1) { K.leap = null; K.jumpU = -1; K.free = !!K.perch || !!L.keepFree; L.then?.(); } }
+  function jumpTo(x, y, z, then, keepFree) { const a = root.position.clone(), b = new THREE.Vector3(x, y, z); K.leap = {a, b, u: 0, dur: .62 + a.distanceTo(b) * .1, then, keepFree}; K.free = true; K.to = null; }
   function update(dt, t, cam) {
-    let want = 0, turn = 0; const sit = pose.sit.step(K.mode === 'sit' ? 1 : 0, dt)[0], lie = pose.lie.step(K.mode === 'lie' ? 1 : 0, dt)[0];
+    let want = 0, turn = 0; if (K.leap) leapStep(dt);
+    else if (K.perch && K.free && !calm && (K.wait -= dt) < 0) { // down off the furniture, onto a clear bit of floor
+      const p = K.perch, dx = -p.x * .3 + (Math.random() - .5), dz = 1.2 - p.z * .3, d = hypot(dx, dz) || 1, x = clamp(p.x + dx / d * (p.r + .55), -2.4, 3.8), z = clamp(p.z + dz / d * (p.r + .55), -2.2, 3.4);
+      jumpTo(x, .03, z, () => { K.perch = null; K.free = false; K.wait = 2 + Math.random() * 3; }); } const sit = pose.sit.step(K.mode === 'sit' ? 1 : 0, dt)[0], lie = pose.lie.step(K.mode === 'lie' ? 1 : 0, dt)[0];
     if (K.free) { /* driven from outside */ } else if (K.to) {
       const dx = K.to.x - root.position.x, dz = K.to.z - root.position.z, D = hypot(dx, dz); let a = atan2(dx, dz) - root.rotation.y; a = atan2(sin(a), cos(a)); K.mode = 'stand';
-      if (D < .12) { K.to = null; K.wait = 1.5; if (K.music) { K.mode = 'sit'; K.wait = 25; } } else if (sit + lie < .3) { turn = clamp(a * 2.4, -1.9, 1.9); want = min(.85, .2 + D) * clamp(1.25 - abs(a) * .7, .3, 1); }
+      if (D < .12) { K.to = null; K.wait = 1.5; if (K.music) { K.mode = 'sit'; K.wait = 25; } if (K.plan) { const p = K.plan; K.plan = null; jumpTo(p.x, p.y, p.z, () => { K.perch = p; K.free = true; K.mode = Math.random() < .5 ? 'sit' : 'lie'; K.wait = 10 + Math.random() * 14; }); } } else if (sit + lie < .3) { turn = clamp(a * 2.4, -1.9, 1.9); want = min(.85, .2 + D) * clamp(1.25 - abs(a) * .7, .3, 1); }
     } else if (K.face > 0 || K.purr > 0) { // turn the whole body round to you
       K.face -= dt; K.purr -= dt; if (K.mode === 'lie' && K.purr <= 0 && K.taps < 3) K.mode = 'sit';
       const tp = K.meet || cam; let a = atan2(tp.x - root.position.x, tp.z - root.position.z) - root.rotation.y; a = atan2(sin(a), cos(a)); if (abs(a) > .3 && sit + lie < .3) turn = clamp(a * 2.2, -1.6, 1.6); if (K.face <= 0 && K.purr <= 0) K.meet = null; else if (K.mode === 'stand' && K.face > 1) K.mode = 'sit';
       K.gy = clamp(a, -1.1, 1.1); K.gp = K.purr > 0 ? -.2 : -.38; K.wait = max(K.wait, 3);
     } else if (!calm && K.music && hypot(root.position.x + 2.6, root.position.z + 1.8) > .9 && (K.wait -= dt) < 0) { go(-2.7 + Math.random() * .4, -1.9 + Math.random() * .4); // sits by the desk, near the speakers
     } else if (!calm && (K.wait -= dt) < 0) {
-      if (K.mode === 'stand') { K.mode = Math.random() < .6 ? 'sit' : 'lie'; K.wait = 7 + Math.random() * 8; } else if (K.mode === 'sit' && Math.random() < .3) { K.mode = 'lie'; K.wait = 14; } else go(Math.random() * 4.6 - 1.8, Math.random() * 4.6 - 1.2);
+      if (PL.length && !K.perch && Math.random() < .3) { const p = PL[Math.floor(Math.random() * PL.length)], dx = .3 - p.x * .2, dz = 1 - p.z * .2, d = hypot(dx, dz) || 1; K.plan = p; go(p.x + dx / d * (p.r + .45), p.z + dz / d * (p.r + .45)); }
+      else if (K.mode === 'stand') { K.mode = Math.random() < .6 ? 'sit' : 'lie'; K.wait = 7 + Math.random() * 8; } else if (K.mode === 'sit' && Math.random() < .3) { K.mode = 'lie'; K.wait = 14; } else go(Math.random() * 4.6 - 1.8, Math.random() * 4.6 - 1.2);
     }
     const before = K.speed; if (!K.free) { K.speed += clamp(want - K.speed, -1.7 * dt, 1.3 * dt); K.turn += (turn - K.turn) * (1 - Math.exp(-5 * dt)); root.rotation.y += K.turn * dt;
     root.position.x += sin(root.rotation.y) * K.speed * dt; root.position.z += cos(root.rotation.y) * K.speed * dt;
@@ -92,24 +120,28 @@ export function makeCat(scene, calm, solid = [], o = {}) {
     const gaze = calm ? 0 : K.gy * (1 - lie * .85) + K.turn * .45, b = bend.step(gaze, dt); // b[0] head ... b[4] hips
     nod.step(K.gp * (1 - lie) + lie * .3, dt);
     // a small, smooth hop when tapped
+    // a leap in four beats: crouch and gather, spring out long, reach the forepaws for the landing, sink into it
+    const JU = K.jumpU, crouch = JU < 0 ? 0 : JU < .22 ? ease(JU / .22) : JU > .84 ? (1 - JU) / .16 * .85 : 0, fly = JU < .22 || JU > .84 ? 0 : sin((JU - .22) / .62 * PI), late = JU < 0 ? 0 : clamp((JU - .5) / .34, 0, 1);
+    const jp = JU < 0 ? 0 : K.jumpP * (JU < .22 ? JU / .22 : JU > .84 ? (1 - JU) / .16 : cos((JU - .22) / .62 * PI));
     let up = 0, tip = 0; if (K.hop > 0) { K.hop = max(0, K.hop - dt / .75); const u = 1 - K.hop; up = u < .22 ? -sin(u / .22 * PI) * .045 : sin((u - .22) / .78 * PI) * .3; tip = u < .22 ? 0 : -cos((u - .22) / .78 * PI) * .22; }
     const sway = sin(P) * .06 * w, breathe = sin(t * (K.purr > 0 ? 3.2 : 1.8)), groove = K.music && !K.to ? K.music * sin(t * 6.8) * .06 * (1 - lie) : 0, cuddle = K.purr > 0 ? min(1, K.purr) : 0;
-    B.hips.position.set(0, .42 + sin(P * 2) * .007 * w - sit * .14 - lie * .175 + up + breathe * .004, SZ[0]);
-    B.hips.rotation.set(-sit * .5 + tip, -b[4] * .3 + sway - K.turn * .1, sway * .5); const part = (n, k, s) => B[n].rotation.set(sit * k - lie * .0 - tip * .12, (b[4 - s] - b[min(4, 5 - s)]) * .22 + K.turn * .075 - sway * .5, -sway * .12);
+    B.hips.position.set(0, .42 + sin(P * 2) * .012 * w - sit * .14 - lie * .175 + up + breathe * .004 - crouch * .13, SZ[0]);
+    B.hips.rotation.set(-sit * .5 + tip + jp - crouch * .12 * (JU < .5 ? 1 : -1), -b[4] * .3 + sway - K.turn * .1, sway * .5); const part = (n, k, s) => B[n].rotation.set(sit * k - lie * .0 - tip * .12, (b[4 - s] - b[min(4, 5 - s)]) * .22 + K.turn * .075 - sway * .5, -sway * .12);
     part('s1', -.05, 1); part('s2', .0, 2); part('s3', .04, 3); part('chest', .06, 4);
     // the head holds steady while the body sways under it, as cats do
-    B.head.rotation.set(sit * .45 + lie * .18 + nod.a[0] - tip * .5 + groove, b[0] * .75 + sway, -sway * .02 - b[0] * .08 + cuddle * .22 * sin(t * .8) + groove * .6);
-    const e = ear.step(clamp(bend.v[0] * .05, -.3, .3), dt)[0]; B.earL.rotation.set(nod.v[0] * .04 + up * .5, 0, e); B.earR.rotation.set(nod.v[0] * .04 + up * .5, 0, e);
+    B.head.rotation.set(sit * .45 + lie * .18 + nod.a[0] - tip * .5 + groove - jp * .6 + sin(P * 2) * .025 * w, b[0] * .75 + sway, -sway * .02 - b[0] * .08 + cuddle * .22 * sin(t * .8) + groove * .6);
+    const e = ear.step(clamp(bend.v[0] * .05, -.3, .3), dt)[0]; if (!calm && Math.random() < dt * .3) K.tw = [.3, Math.random() < .5 ? 1 : -1]; let tw = 0; if (K.tw && (K.tw[0] -= dt) > 0) tw = sin(K.tw[0] * 42) * .28; // an ear flicks now and then
+    B.earL.rotation.set(nod.v[0] * .04 + up * .5 - fly * .3, 0, e + (K.tw?.[1] > 0 ? tw : 0)); B.earR.rotation.set(nod.v[0] * .04 + up * .5 - fly * .3, 0, e + (K.tw?.[1] < 0 ? tw : 0));
     if ((K.blink -= dt) < -.18) K.blink = 2.5 + Math.random() * 4; if (K.slow > 0) K.slow -= dt; const slowShut = K.slow > 0 && K.slow < 1.1 ? sin((1.1 - K.slow) / 1.1 * PI) : 0; const shut = K.purr > 0 ? .9 : lie > .75 && K.see <= 0 && K.face <= 0 ? 1 : max(slowShut, K.blink < 0 ? sin(-K.blink / .18 * PI) : 0); eyes.forEach(q => q.scale.y = eyeY * max(.12, 1 - shut));
     // tail: each joint a beat later than the last; the tip swings past once and settles
-    const g = wag.step(sin(t * (K.purr > 0 ? .5 : K.music ? 3.4 : .9)) * (K.music ? .35 : .2) - K.turn * .5 - b[4] * .25 + sway * 1.5, dt), h = lift.step(clamp((K.speed - before) / max(dt, .004) * -.12, -.3, .3) + w * .12 - sit * .3 - lie * .55 - up * .9, dt);
+    const g = wag.step(sin(t * (K.purr > 0 ? .5 : K.music ? 3.4 : .9)) * (K.music ? .35 : .2) - K.turn * .5 - b[4] * .25 + sway * 1.5, dt), h = lift.step(clamp((K.speed - before) / max(dt, .004) * -.12, -.3, .3) + w * .12 - sit * .3 - lie * .55 - up * .9 - fly * .45 + crouch * .2, dt);
     for (let i = 0; i < TN; i++) B['tail' + i].rotation.set((i ? h[i] - h[i - 1] * .55 : h[0]) * .35 + (i ? 0 : sit * .5), (i ? g[i] * .22 : g[0] * .5) + (sit * .1 + lie * .2), 0);
     // feet reach for their footprints
     root.updateMatrixWorld(true); M.copy(root.matrixWorld).invert(); const flat = min(1, sit + lie);
     for (const q of LEGS) {
       const ph = ((K.cyc + q.ph) % 1 + 1) % 1; let z = 0, hi = 0; if (ph < .64) z = L * (.5 - ph / .64); else { const u = (ph - .64) / .36; z = L * (u * u * (3 - 2 * u) - .5); hi = sin(u * PI) * max(w * .065, stir * .05); }
       T.setFromMatrixPosition(q.up.matrixWorld).applyMatrix4(M);
-      const ty = q.rest[1] + hi + max(0, up) * .85, tz = q.rest[2] + z + (q.hind ? flat * .1 : lie * .16 - sit * .05), dy = ty - T.y, dz = tz - T.z, d = clamp(hypot(dy, dz), .06, q.lu + q.ll - .002), a = atan2(dz, dy);
+      const ty = q.rest[1] + hi + max(0, up) * .85 + fly * (q.hind ? .04 : .1 - late * .1) + crouch * .1, tz = q.rest[2] + z + (q.hind ? flat * .1 - fly * .17 : lie * .16 - sit * .05 + fly * (.1 + late * .08)), dy = ty - T.y, dz = tz - T.z, d = clamp(hypot(dy, dz), .06, q.lu + q.ll - .002), a = atan2(dz, dy);
       const A = a + q.bend * acos(clamp((q.lu * q.lu + d * d - q.ll * q.ll) / (2 * q.lu * d), -1, 1)), ky = cos(A) * q.lu, kz = sin(A) * q.lu, l = atan2(sin(a) * d - kz, cos(a) * d - ky), pitch = q.hind ? B.hips.rotation.x : SPINE.reduce((s, n) => s + B[n].rotation.x, 0);
       const U = A - q.au, W = l - q.al; q.up.rotation.x = U - pitch; q.lo.rotation.x = W - U; q.paw.rotation.x = hi * 4 - W;
     }
@@ -122,5 +154,5 @@ export function makeCat(scene, calm, solid = [], o = {}) {
   function pet() { K.to = null; K.purr = 4; K.face = 4; K.see = 0; if (K.mode === 'stand') K.mode = 'sit'; K.wait = max(K.wait, 6); }
   // another cat has come: turn to it and sit for a while
   function meet(x, z, d) { K.to = null; K.meet = {x, z}; K.face = d; K.see = 0; K.wait = max(K.wait, d + 1); if (K.mode === 'lie') K.mode = 'sit'; }
-  return {root, update, walk: go, tap, pet, meet, music(on) { K.music = on ? 1 : 0; K.wait = on ? .5 : K.wait; if (!on && K.mode === 'sit') K.wait = 2; }, look() { K.see = 2.2; if (!K.hop && !calm && K.mode === 'stand') K.hop = 1; if (K.mode === 'lie') K.mode = 'sit'; K.wait = max(K.wait, 4); }, K};
+  return {root, update, walk: go, jumpTo, tap, pet, meet, music(on) { K.music = on ? 1 : 0; K.wait = on ? .5 : K.wait; if (!on && K.mode === 'sit') K.wait = 2; }, look() { K.see = 2.2; if (!K.hop && !calm && K.mode === 'stand') K.hop = 1; if (K.mode === 'lie') K.mode = 'sit'; K.wait = max(K.wait, 4); }, K};
 }
