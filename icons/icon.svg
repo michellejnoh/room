@@ -1,9 +1,64 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<rect width="512" height="512" fill="#e9e1d8"/>
-<g transform="translate(0,-20)">
-<path d="M136 440V236a120 120 0 0 1 240 0v204z" fill="#6b4147"/>
-<path d="M164 440V240a92 92 0 0 1 184 0v200" fill="none" stroke="#e9e1d8" stroke-width="4" opacity=".55"/>
-<path d="M125 10 115 11Q125 62 138.5 115.5Q152 169 168.5 219.0Q185 269 205.0 308.5Q225 348 247.5 371.5Q270 395 294 395Q309 395 325.0 387.0Q341 379 351.0 365.5Q361 352 358 336Q356 323 345.5 311.0Q335 299 318 299Q303 299 293.5 307.0Q284 315 275.5 323.0Q267 331 257 331Q245 331 230.0 308.5Q215 286 199.0 250.0Q183 214 168.5 171.0Q154 128 143.0 85.5Q132 43 125 10ZM78 -8Q60 -8 54.0 -6.0Q48 -4 48 -1Q48 3 54.0 26.0Q60 49 64 74L102 284Q107 309 105.5 323.0Q104 337 99.0 343.0Q94 349 86 349Q75 349 60.0 338.5Q45 328 27 310Q24 307 20.0 311.0Q16 315 19 319Q53 359 81.0 377.0Q109 395 136 395Q157 395 167.5 384.5Q178 374 180.0 351.5Q182 329 176 292L125 10Q123 -8 78 -8Z" transform="translate(183.07,364.98) scale(0.38750,-0.38750)" fill="#efe6dc"/>
-<path d="M112 440h288" stroke="#6b4147" stroke-width="10" stroke-linecap="round"/>
+<defs>
+  <radialGradient id="bg" cx=".45" cy=".38" r=".8"><stop offset="0" stop-color="#f3ece2"/><stop offset=".7" stop-color="#e3d7c7"/><stop offset="1" stop-color="#cdbda9"/></radialGradient>
+  <filter id="paper" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" seed="4"/><feColorMatrix values="0 0 0 0 .45  0 0 0 0 .38  0 0 0 0 .3  0 0 0 .09 0"/></filter>
+  <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4dc9a"/><stop offset=".35" stop-color="#c99a4b"/><stop offset=".62" stop-color="#8f6428"/><stop offset=".8" stop-color="#d3a95c"/><stop offset="1" stop-color="#7a521e"/></linearGradient>
+  <linearGradient id="brassS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6e2a8"/><stop offset=".45" stop-color="#c89646"/><stop offset=".55" stop-color="#94692b"/><stop offset="1" stop-color="#6f4a1b"/></linearGradient>
+  <linearGradient id="leather" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a3e45"/><stop offset=".6" stop-color="#5e2730"/><stop offset="1" stop-color="#461c23"/></linearGradient>
+  <filter id="drop" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceAlpha" stdDeviation="7"/><feOffset dx="6" dy="12"/><feColorMatrix values="0 0 0 0 .2  0 0 0 0 .13  0 0 0 0 .08  0 0 0 .42 0"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <filter id="emboss"><feGaussianBlur in="SourceAlpha" stdDeviation="1.2" result="b"/><feSpecularLighting in="b" surfaceScale="3" specularConstant=".8" specularExponent="18" lighting-color="#fff4d8" result="s"><feDistantLight azimuth="225" elevation="40"/></feSpecularLighting><feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/><feComposite in="SourceGraphic" in2="s2" operator="arithmetic" k1="0" k2="1" k3=".55" k4="0"/></filter>
+</defs>
+<rect width="512" height="512" fill="url(#bg)"/>
+<rect width="512" height="512" filter="url(#paper)"/>
+<g id="art" transform="translate(-31.3 10.6)">
+ <g filter="url(#drop)">
+  <!-- cord from bow to tag -->
+  <!-- cord: looped through the bow, tied in a knot, down to the tag's eyelet -->
+  <path d="M379 222 C 370 204, 380 186, 398 184" fill="none" stroke="#4a2228" stroke-width="7" stroke-linecap="round"/>
+  <!-- leather tag -->
+  <g transform="translate(248 -50) rotate(8 150 384)">
+   <path d="M118 334 h64 a10 10 0 0 1 10 10 v86 l-42 26 l-42 -26 v-86 a10 10 0 0 1 10 -10z" fill="url(#leather)" filter="url(#emboss)"/>
+   <path d="M122 344 h56 v80 l-28 18 l-28 -18z" fill="none" stroke="#c9878c" stroke-width="2" stroke-dasharray="5 4" opacity=".8"/>
+   <circle cx="150" cy="352" r="8" fill="url(#brassS)" stroke="#6f4a1b" stroke-width="2"/><circle cx="150" cy="352" r="3.4" fill="#461c23"/>
+   <!-- an embossed little house, the room -->
+   <path d="M134 410 v-22 l16 -13 l16 13 v22z" fill="none" stroke="#d9a0a4" stroke-width="2.6" stroke-linejoin="round" opacity=".9"/>
+   <path d="M146 410 v-10 h8 v10" fill="none" stroke="#d9a0a4" stroke-width="2.2" opacity=".9"/>
+  </g>
+  <g fill="none" stroke-linecap="round">
+   <path d="M390 236 C 386 256, 392 280, 399 296" stroke="#5a2a30" stroke-width="6"/>
+   <path d="M397 236 C 401 258, 406 280, 405 296" stroke="#5a2a30" stroke-width="6"/>
+   <path d="M390 236 C 386 256, 392 280, 399 296" stroke="#a5636a" stroke-width="2" stroke-dasharray="4 5"/>
+   <path d="M397 236 C 401 258, 406 280, 405 296" stroke="#a5636a" stroke-width="2" stroke-dasharray="4 5"/>
+   <ellipse cx="402.5" cy="300" rx="6.5" ry="9" stroke="#5a2a30" stroke-width="5"/>
+  </g>
+  <!-- the key -->
+  <g transform="rotate(42 256 256)">
+   <!-- bow: a ring with a quatrefoil pierced through -->
+   <circle cx="256" cy="128" r="66" fill="url(#brass)" filter="url(#emboss)"/>
+   <circle cx="256" cy="128" r="66" fill="none" stroke="#6f4a1b" stroke-width="2.5"/>
+   <circle cx="256" cy="128" r="54" fill="none" stroke="#f3dca0" stroke-width="2" opacity=".7"/>
+   <g fill="#e3d7c7" stroke="#7a521e" stroke-width="2.5">
+    <path d="M256 84 c18 0 24 22 12 32 c10 -12 32 -6 32 12 c0 18 -22 24 -32 12 c12 10 6 32 -12 32 c-18 0 -24 -22 -12 -32 c-10 12 -32 6 -32 -12 c0 -18 22 -24 32 -12 c-12 -10 -6 -32 12 -32z"/>
+   </g>
+   <circle cx="256" cy="128" r="7" fill="url(#brassS)" stroke="#6f4a1b" stroke-width="2"/>
+   <!-- collar rings -->
+   <rect x="238" y="192" width="36" height="14" rx="5" fill="url(#brassS)" stroke="#6f4a1b" stroke-width="2"/>
+   <rect x="242" y="210" width="28" height="10" rx="4" fill="url(#brassS)" stroke="#6f4a1b" stroke-width="2"/>
+   <!-- shaft -->
+   <rect x="246" y="218" width="20" height="150" rx="6" fill="url(#brassS)" stroke="#6f4a1b" stroke-width="2.5"/>
+   <path d="M250 224 v138" stroke="#f8e7b4" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+   <rect x="242" y="300" width="28" height="9" rx="4" fill="url(#brassS)" stroke="#6f4a1b" stroke-width="2"/>
+   <!-- bit -->
+   <path d="M266 330 h40 v14 h-12 v10 h12 v14 h-24 v-10 h-16z" fill="url(#brass)" stroke="#6f4a1b" stroke-width="2.5" stroke-linejoin="round" filter="url(#emboss)"/>
+   <circle cx="256" cy="372" r="11" fill="url(#brassS)" stroke="#6f4a1b" stroke-width="2.5"/>
+  </g>
+  <!-- front of the loop over the ring, and the knot -->
+  <path d="M384 192 C 398 190, 406 208, 395 228" fill="none" stroke="#5a2a30" stroke-width="7" stroke-linecap="round"/>
+  <path d="M384 192 C 398 190, 406 208, 395 228" fill="none" stroke="#a5636a" stroke-width="2" stroke-dasharray="4 5" stroke-linecap="round"/>
+  <path d="M379 222 C 382 228, 387 231, 392 230" fill="none" stroke="#5a2a30" stroke-width="7" stroke-linecap="round"/>
+  <ellipse cx="393" cy="233" rx="10" ry="8.5" fill="#5a2a30"/>
+  <path d="M385 231 q8 -5 16 0 M385 236 q8 5 16 0" fill="none" stroke="#a5636a" stroke-width="1.8" stroke-linecap="round"/>
+  <ellipse cx="390" cy="230" rx="3" ry="2" fill="#b77a80" opacity=".8"/>
+ </g>
 </g>
 </svg>
