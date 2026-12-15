@@ -131,7 +131,7 @@ export function makeCat(scene, calm, solid = [], o = {}) { const PL = o.plats ||
 
   const LEGS = [['b', 'L', 0], ['f', 'L', .25], ['b', 'R', .5], ['f', 'R', .75]].map(([e, k, ph]) => { const a = at(e + '0' + k), b = at(e + '1' + k), c = at(e + '2' + k), v = (p, q) => [q[1] - p[1], q[2] - p[2]], u = v(a, b), l = v(b, c), d = v(a, c); const A = w => atan2(w[1], w[0]);
     return {hind: e === 'b', ph, up: B[e + '0' + k], lo: B[e + '1' + k], paw: B[e + '2' + k], rest: c, lu: hypot(...u), ll: hypot(...l), au: A(u), al: A(l), bend: Math.sign(sin(A(u) - A(d)))}; });
-  const K = {to: null, wait: 3, speed: 0, turn: 0, cyc: 0, mode: 'stand', yaw: 0, gy: 0, gp: 0, look: 0, blink: 3, see: 0, hop: 0, jumpU: -1, jumpP: 0, leap: null, perch: null, plan: null, face: 0, slow: 0, purr: 0, music: 0, taps: 0, tapAt: -9, head: root.rotation.y}, T = new THREE.Vector3(), M = new THREE.Matrix4();
+  const K = {to: null, wait: 3, speed: 0, turn: 0, cyc: 0, mode: 'stand', yaw: 0, gy: 0, gp: 0, look: 0, blink: 3, see: 0, hop: 0, jumpU: -1, jumpP: 0, leap: null, perch: null, plan: null, face: 0, slow: 0, purr: 0, taps: 0, tapAt: -9, head: root.rotation.y}, T = new THREE.Vector3(), M = new THREE.Matrix4();
   const bend = chain(5, 90, 13), wag = chain(TN, 110, 13), lift = chain(TN, 90, 11), nod = chain(1, 60, 10), ear = chain(1, 130, 9), pose = {sit: chain(1, 26, 8.5), lie: chain(1, 18, 7.5)};
   const ease = u => u * u * (3 - 2 * u);
   function leapStep(dt) { const L = K.leap; L.u += dt / L.dur; const u = min(1, L.u), air = clamp((u - .22) / .6, 0, 1), d = hypot(L.b.x - L.a.x, L.b.z - L.a.z);
@@ -147,12 +147,11 @@ export function makeCat(scene, calm, solid = [], o = {}) { const PL = o.plats ||
       jumpTo(x, .03, z, () => { K.perch = null; K.free = false; K.wait = 2 + Math.random() * 3; }); } const sit = pose.sit.step(K.mode === 'sit' ? 1 : 0, dt)[0], lie = pose.lie.step(K.mode === 'lie' ? 1 : 0, dt)[0];
     if (K.free) { /* driven from outside */ } else if (K.to) {
       const dx = K.to.x - root.position.x, dz = K.to.z - root.position.z, D = hypot(dx, dz); let a = atan2(dx, dz) - root.rotation.y; a = atan2(sin(a), cos(a)); K.mode = 'stand';
-      if (D < .12) { K.to = null; K.wait = 1.5; if (K.music) { K.mode = 'sit'; K.wait = 25; } if (K.plan) { const p = K.plan; K.plan = null; jumpTo(p.x, p.y, p.z, () => { K.perch = p; K.free = true; K.mode = Math.random() < .5 ? 'sit' : 'lie'; K.wait = 10 + Math.random() * 14; }); } } else if (sit + lie < .3) { turn = clamp(a * 2.4, -1.9, 1.9); want = min(.85, .2 + D) * clamp(1.25 - abs(a) * .7, .3, 1); }
+      if (D < .12) { K.to = null; K.wait = 1.5; if (K.plan) { const p = K.plan; K.plan = null; jumpTo(p.x, p.y, p.z, () => { K.perch = p; K.free = true; K.mode = Math.random() < .5 ? 'sit' : 'lie'; K.wait = 10 + Math.random() * 14; }); } } else if (sit + lie < .3) { turn = clamp(a * 2.4, -1.9, 1.9); want = min(.85, .2 + D) * clamp(1.25 - abs(a) * .7, .3, 1); }
     } else if (K.face > 0 || K.purr > 0) { // turn the whole body round to you
       K.face -= dt; K.purr -= dt; if (K.mode === 'lie' && K.purr <= 0 && K.taps < 3) K.mode = 'sit';
       const tp = K.meet || cam; let a = atan2(tp.x - root.position.x, tp.z - root.position.z) - root.rotation.y; a = atan2(sin(a), cos(a)); if (abs(a) > .3 && sit + lie < .3) turn = clamp(a * 2.2, -1.6, 1.6); if (K.face <= 0 && K.purr <= 0) K.meet = null; else if (K.mode === 'stand' && K.face > 1) K.mode = 'sit';
       K.gy = clamp(a, -1.1, 1.1); K.gp = K.purr > 0 ? -.2 : -.38; K.wait = max(K.wait, 3);
-    } else if (!calm && K.music && hypot(root.position.x + 2.6, root.position.z + 1.8) > .9 && (K.wait -= dt) < 0) { go(-2.7 + Math.random() * .4, -1.9 + Math.random() * .4); // sits by the desk, near the speakers
     } else if (!calm && (K.wait -= dt) < 0) {
       if (PL.length && !K.perch && Math.random() < .3) { const p = PL[Math.floor(Math.random() * PL.length)], dx = .3 - p.x * .2, dz = 1 - p.z * .2, d = hypot(dx, dz) || 1; K.plan = p; go(p.x + dx / d * (p.r + .45), p.z + dz / d * (p.r + .45)); }
       else if (K.mode === 'stand') { K.mode = Math.random() < .6 ? 'sit' : 'lie'; K.wait = 7 + Math.random() * 8; } else if (K.mode === 'sit' && Math.random() < .3) { K.mode = 'lie'; K.wait = 14; } else go(Math.random() * 4.6 - 1.8, Math.random() * 4.6 - 1.2);
@@ -172,7 +171,7 @@ export function makeCat(scene, calm, solid = [], o = {}) { const PL = o.plats ||
     const JU = K.jumpU, crouch = JU < 0 ? 0 : JU < .22 ? ease(JU / .22) : JU > .84 ? (1 - JU) / .16 * .85 : 0, fly = JU < .22 || JU > .84 ? 0 : sin((JU - .22) / .62 * PI), late = JU < 0 ? 0 : clamp((JU - .5) / .34, 0, 1);
     const jp = JU < 0 ? 0 : K.jumpP * (JU < .22 ? JU / .22 : JU > .84 ? (1 - JU) / .16 : cos((JU - .22) / .62 * PI));
     let up = 0, tip = 0; if (K.hop > 0) { K.hop = max(0, K.hop - dt / .75); const u = 1 - K.hop; up = u < .22 ? -sin(u / .22 * PI) * .045 : sin((u - .22) / .78 * PI) * .3; tip = u < .22 ? 0 : -cos((u - .22) / .78 * PI) * .22; }
-    const sway = sin(P) * .06 * w, breathe = sin(t * (K.purr > 0 ? 3.2 : 1.8)), groove = K.music && !K.to ? K.music * sin(t * 6.8) * .06 * (1 - lie) : 0, cuddle = K.purr > 0 ? min(1, K.purr) : 0;
+    const sway = sin(P) * .06 * w, breathe = sin(t * (K.purr > 0 ? 3.2 : 1.8)), groove = 0, cuddle = K.purr > 0 ? min(1, K.purr) : 0;
     B.hips.position.set(0, .42 + sin(P * 2) * .007 * w - sit * .14 - lie * .175 + up + breathe * .004 - crouch * .13, SZ[0]);
     B.hips.rotation.set(-sit * .5 + tip + jp - crouch * .12 * (JU < .5 ? 1 : -1), -b[4] * .3 + sway - K.turn * .1, sway * .5); const part = (n, k, s) => B[n].rotation.set(sit * k - lie * .0 - tip * .12, (b[4 - s] - b[min(4, 5 - s)]) * .22 + K.turn * .075 - sway * .5, -sway * .12);
     part('s1', -.05, 1); part('s2', .0, 2); part('s3', .04, 3); part('chest', .06, 4);
@@ -182,7 +181,7 @@ export function makeCat(scene, calm, solid = [], o = {}) { const PL = o.plats ||
     B.earL.rotation.set(nod.v[0] * .04 + up * .5 - fly * .3, 0, e + (K.tw?.[1] > 0 ? tw : 0)); B.earR.rotation.set(nod.v[0] * .04 + up * .5 - fly * .3, 0, e + (K.tw?.[1] < 0 ? tw : 0));
     if ((K.blink -= dt) < -.18) K.blink = 2.5 + Math.random() * 4; if (K.slow > 0) K.slow -= dt; const slowShut = K.slow > 0 && K.slow < 1.1 ? sin((1.1 - K.slow) / 1.1 * PI) : 0; const shut = K.purr > 0 ? .9 : lie > .75 && K.see <= 0 && K.face <= 0 ? 1 : max(slowShut, K.blink < 0 ? sin(-K.blink / .18 * PI) : 0); eyes.forEach(q => q.scale.y = eyeY * max(.12, 1 - shut));
     // tail: each joint a beat later than the last; the tip swings past once and settles
-    const g = wag.step(sin(t * (K.purr > 0 ? .5 : K.music ? 3.4 : .9)) * (K.music ? .35 : .2) - K.turn * .5 - b[4] * .25 + sway * 1.5, dt), h = lift.step(clamp((K.speed - before) / max(dt, .004) * -.12, -.3, .3) + w * .12 - sit * .3 - lie * .55 - up * .9 - fly * .45 + crouch * .2, dt);
+    const g = wag.step(sin(t * (K.purr > 0 ? .5 : .9)) * .2 - K.turn * .5 - b[4] * .25 + sway * 1.5, dt), h = lift.step(clamp((K.speed - before) / max(dt, .004) * -.12, -.3, .3) + w * .12 - sit * .3 - lie * .55 - up * .9 - fly * .45 + crouch * .2, dt);
     for (let i = 0; i < TN; i++) B['tail' + i].rotation.set((i ? h[i] - h[i - 1] * .55 : h[0]) * .35 + (i ? 0 : sit * .5), (i ? g[i] * .22 : g[0] * .5) + (sit * .1 + lie * .2), 0);
     // feet reach for their footprints
     root.updateMatrixWorld(true); M.copy(root.matrixWorld).invert(); const flat = min(1, sit + lie);
@@ -202,5 +201,5 @@ export function makeCat(scene, calm, solid = [], o = {}) { const PL = o.plats ||
   function pet() { K.to = null; K.purr = 4; K.face = 4; K.see = 0; if (K.mode === 'stand') K.mode = 'sit'; K.wait = max(K.wait, 6); }
   // another cat has come: turn to it and sit for a while
   function meet(x, z, d) { K.to = null; K.meet = {x, z}; K.face = d; K.see = 0; K.wait = max(K.wait, d + 1); if (K.mode === 'lie') K.mode = 'sit'; }
-  return {root, update, walk: go, jumpTo, tap, pet, meet, music(on) { K.music = on ? 1 : 0; K.wait = on ? .5 : K.wait; if (!on && K.mode === 'sit') K.wait = 2; }, look() { K.see = 2.2; if (!K.hop && !calm && K.mode === 'stand') K.hop = 1; if (K.mode === 'lie') K.mode = 'sit'; K.wait = max(K.wait, 4); }, K};
+  return {root, update, walk: go, jumpTo, tap, pet, meet, look() { K.see = 2.2; if (!K.hop && !calm && K.mode === 'stand') K.hop = 1; if (K.mode === 'lie') K.mode = 'sit'; K.wait = max(K.wait, 4); }, K};
 }
