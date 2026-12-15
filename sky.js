@@ -61,7 +61,7 @@ export function makeSky(cvs) {
     const n = Math.round(2 + s.cover * s.cover * 14 + s.cover * 8), cc = s.hor.clone().lerp(C('#f4efe9'), .5 * s.day + .1).lerp(s.top, s.wet * .35);
     x.fillStyle = '#' + cc.getHexString();
     const lite = cc.clone().lerp(C('#fbf6ef'), .55 * s.day + .1).lerp(C('#f2c9b4'), clamp(1 - abs(s.day - .5) * 2.2, 0, 1) * .5), shade = cc.clone().lerp(s.top, .4).lerp(C('#6b6470'), s.wet * .35), key = [lite, cc, shade].map(c => c.getHexString().replace(/(.)./g, '$1')).join('');
-    if (key !== paintKey && performance.now() - paintAt > 2500) { paintKey = key; paintAt = performance.now(); paint(lite, cc, shade); }
+    if (key !== paintKey && performance.now() - paintAt > (paintKey ? 9000 : 0)) /* repainting the cloud sprites is costly: at most every 9 s */ { paintKey = key; paintAt = performance.now(); paint(lite, cc, shade); }
     for (let i = 0; i < n; i++) { const c = clouds[i % clouds.length]; c.x = (c.x + c.v * dt * 3 * (1 + s.storm * 1.5)) % 1.3; /* clouds drift slowly; a storm hurries them */ const k = c.k * min(w, ht) / SW * (.72 + s.cover * .5), cx = (c.x - .15) * w, cy = (c.y + s.cover * .06) * ht; x.globalAlpha = (.55 + s.cover * .45) * (1 - s.fog * .5); x.drawImage(c.img, cx - SW * k / 2, cy - SH * k / 2, SW * k, SH * k); }
     x.fillStyle = '#' + cc.getHexString();
     x.globalAlpha = s.cover * .35 + s.fog * .4; x.fillStyle = '#' + s.hor.getHexString(); x.fillRect(0, 0, w, ht);

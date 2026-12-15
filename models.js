@@ -92,6 +92,7 @@ export function put(parent, geo, color, x = 0, y = 0, z = 0, o = {}) {
   parent.add(m); return m;
 }
 // Joins all the parts in each group into one shape plus its lines, which keeps phones fast.
+const JC = new THREE.Vector3(), JM = new THREE.Matrix4(), JS = new THREE.Matrix4();
 export function bake(root) {
   root.updateMatrixWorld(true); const groups = []; root.traverse(o => o.isGroup && groups.push(o));
   for (const g of groups) {
@@ -101,6 +102,9 @@ export function bake(root) {
     const other = new Map(), solid = [[], []], outs = [], lines = [];
     for (const p of parts) {
       const {color, o} = p.userData.part, M = inv.clone().multiply(p.matrixWorld);
+      // two parts of one piece that share a face would flicker against each other once merged into a single mesh; each
+      // part is grown by its own hair's breadth (well under a millimetre) about its middle, so no two faces stay coplanar
+      { const k = parts.indexOf(p), s = 1 + (k % 7) * .0007 + (k % 3) * .0002; if (!p.geometry.boundingBox) p.geometry.computeBoundingBox(); const c = p.geometry.boundingBox.getCenter(JC); M.multiply(JM.makeTranslation(c.x, c.y, c.z)).multiply(JS.makeScale(s, s, s)).multiply(JM.makeTranslation(-c.x, -c.y, -c.z)); }
       if (!o.bare) { if (!o.nohull) outs.push(hull(p.geometry).clone().applyMatrix4(M)); if (!o.nolines) { const e = rim(p.geometry); if (e.attributes.position.count) lines.push(e.clone().applyMatrix4(M)); } }
       if (typeof color !== 'string') { const q = (p.geometry.index ? p.geometry.toNonIndexed() : p.geometry.clone()).applyMatrix4(M); q.clearGroups(); if (!other.has(color)) other.set(color, []); other.get(color).push(q); continue; }
       const q = p.geometry.index ? p.geometry.toNonIndexed() : p.geometry.clone(); q.deleteAttribute('uv'); q.applyMatrix4(M); q.clearGroups();

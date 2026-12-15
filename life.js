@@ -15,14 +15,14 @@ export function makeLife(scene, {X, Z, OX, OZ, GROUND, pots}) {
 
   // ---- cars: one-way traffic in the rues, both ways on the boulevards ----
   const shell = new RoundedBoxGeometry(1.9, .55, .85, 2, .14); shell.translate(0, .42, 0); const cab = new RoundedBoxGeometry(1.0, .44, .76, 2, .16); cab.translate(-.1, .86, 0); for (const g of [shell, cab]) { g.deleteAttribute('uv'); }
-  const wheels = [[-.6, .38], [.6, .38], [-.6, -.38], [.6, -.38]].map(([x, z]) => new THREE.CylinderGeometry(.2, .2, .12, 8).rotateX(PI / 2).translate(x, .2, z));
+  const wheels = [[-.6, .38], [.6, .38], [-.6, -.38], [.6, -.38]].map(([x, z]) => new THREE.CylinderGeometry(.2, .2, .12, 6).rotateX(PI / 2).translate(x, .2, z));
   const carBody = mergeGeometries([shell, cab]), carWheel = mergeGeometries(wheels), glassG = new RoundedBoxGeometry(1.03, .26, .79, 1, .08).translate(-.1, .9, 0);
   const lanes = []; const road = (S, W, k, axis) => { const a = S[k][1] + pave(W, k), b = S[k + 1][0] - pave(W, k), mid = (a + b) / 2; if (W[k] >= 8) { lanes.push({axis, c: mid - .9, dir: 1}, {axis, c: mid + .9, dir: -1}); } else lanes.push({axis, c: mid, dir: R() < .5 ? 1 : -1}); };
   for (let k = 0; k < X.w.length; k++) road(X.s, X.w, k, 'z'); for (let k = 0; k < Z.w.length; k++) road(Z.s, Z.w, k, 'x'); // traffic on every street out to the haze
   const NC = 110, cars = inst(carBody, toon({}), NC), tyres = inst(carWheel, toon({color: '#1d1b1c'}), NC), glass = inst(glassG, toon({color: '#4d5560'}), NC); root.add(cars, tyres, glass);
   // the same ink outline as everything else
   const hullOf = g => { let h = g.clone(); for (const k of Object.keys(h.attributes)) if (k !== 'position') h.deleteAttribute(k); h = mergeVertices(h, 1e-3); h.computeVertexNormals(); return h; };
-  const carInk = inst(hullOf(carBody), ink, NC), tyreInk = inst(hullOf(carWheel), ink, NC); root.add(carInk, tyreInk);
+  const carInk = inst(hullOf(carBody), ink, NC); root.add(carInk); // tyres need no outline of their own: the body's covers them
   const drivers = [];
   for (let n = 0; n < NC; n++) { const ln = lanes[n % lanes.length]; drivers.push({ln, t: R() * 300 - 150, v: 5 + R() * 4}); cars.setColorAt(n, col.set(CARS[floor(R() * CARS.length)])); }
 
@@ -47,8 +47,8 @@ export function makeLife(scene, {X, Z, OX, OZ, GROUND, pots}) {
     const go = calm ? 0 : dt;
     // cars: along their lane, wrapping round far beyond the fog
     drivers.forEach((d, n) => { d.t += d.v * d.ln.dir * go; if (d.t > 150) d.t -= 300; if (d.t < -150) d.t += 300; const {axis, c, dir} = d.ln;
-      P.set(axis === 'x' ? d.t : c, GROUND, axis === 'x' ? c : d.t); Q.setFromAxisAngle(up, axis === 'x' ? (dir > 0 ? 0 : PI) : (dir > 0 ? -PI / 2 : PI / 2)); S.setScalar(1.9); M.compose(P, Q, S); cars.setMatrixAt(n, M); tyres.setMatrixAt(n, M); glass.setMatrixAt(n, M); carInk.setMatrixAt(n, M); tyreInk.setMatrixAt(n, M); });
-    cars.instanceMatrix.needsUpdate = tyres.instanceMatrix.needsUpdate = glass.instanceMatrix.needsUpdate = carInk.instanceMatrix.needsUpdate = tyreInk.instanceMatrix.needsUpdate = true;
+      P.set(axis === 'x' ? d.t : c, GROUND, axis === 'x' ? c : d.t); Q.setFromAxisAngle(up, axis === 'x' ? (dir > 0 ? 0 : PI) : (dir > 0 ? -PI / 2 : PI / 2)); S.setScalar(1.9); M.compose(P, Q, S); cars.setMatrixAt(n, M); tyres.setMatrixAt(n, M); glass.setMatrixAt(n, M); carInk.setMatrixAt(n, M); });
+    cars.instanceMatrix.needsUpdate = tyres.instanceMatrix.needsUpdate = glass.instanceMatrix.needsUpdate = carInk.instanceMatrix.needsUpdate = true;
     // smoke: thicker when it is cold or dark, gone in heavy rain
     const thick = (.35 + sk.dark * .3 + sk.snow * .4) * (1 - sk.wet * .7), wind = 1 + sk.storm * 2;
     for (const s of smoke) { const u = s.userData; u.t = (u.t + go * .09) % 1; const T = u.t, rise = 1 - (1 - T) ** 2;

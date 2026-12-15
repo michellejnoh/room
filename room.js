@@ -165,7 +165,7 @@ const loop = (key, d, out, inn) => plate(key, d, s => { out(s); const p = new TH
   const dr = [-.62, .62].map(x => { const d = group(g, x, 1.11, .36); put(d, rbox(.5, .13, .03, .015), W2); put(d, ball(.025), C.iron, 0, 0, .025); return d; });
   { const d = group(g, 0, 1.11, .4); put(d, rbox(.62, .13, .03, .015), W2); put(d, ball(.025), C.iron, 0, 0, .025); }
   put(g, plate('riser2', .2, q => { q.moveTo(-.82, 0); q.lineTo(.82, 0); q.lineTo(.82, .2); q.bezierCurveTo(.5, .23, .3, .19, 0, .21); q.bezierCurveTo(-.3, .19, -.5, .23, -.82, .2); q.lineTo(-.82, 0); }), W2, 0, 1.262, -.37);
-  for (const s of [-1, 1]) { put(g, rbox(.34, .12, .03, .012), W1, s * .58, 1.36, -.26); put(g, ball(.018), C.iron, s * .58, 1.36, -.24); }
+  for (const s of [-1, 1]) { put(g, rbox(.34, .12, .03, .012), W1, s * .58, 1.36, -.245); put(g, ball(.018), C.iron, s * .58, 1.36, -.222); }
   const mir = group(g, 0, 2.2, -.38), MW = .9, MH = 1.18, mshape = (q, w, h) => { q.moveTo(-w / 2, -h / 2 + .1); q.bezierCurveTo(-w / 2 - .04, -h / 4, -w / 2 + .03, h / 4, -w / 2, h / 2 - .14); q.bezierCurveTo(-w / 2 + .05, h / 2 + .02, -w * .2, h / 2 - .04, 0, h / 2 + .04); q.bezierCurveTo(w * .2, h / 2 - .04, w / 2 - .05, h / 2 + .02, w / 2, h / 2 - .14); q.bezierCurveTo(w / 2 - .03, h / 4, w / 2 + .04, -h / 4, w / 2, -h / 2 + .1); q.bezierCurveTo(w * .25, -h / 2 - .02, -w * .25, -h / 2 - .02, -w / 2, -h / 2 + .1); };
   put(mir, loop('mfr', .05, q => mshape(q, MW, MH), q => mshape(q, MW - .14, MH - .14)), W1); put(mir, plate('mgl', .01, q => mshape(q, MW - .12, MH - .12)), '#8f8f91', 0, 0, -.01, {bare: 1});
   for (const [x, w] of [[-.2, .1], [-.04, .03]]) put(mir, cut([x - .1, -.4, x + w - .1, -.4, x + w + .2, .4, x + .2, .4], .004), '#a3a1a2', 0, 0, .01, {bare: 1, cast: false});
@@ -179,7 +179,7 @@ const loop = (key, d, out, inn) => plate(key, d, s => { out(s); const p = new TH
   f.slots = list => list.map((_, i) => ({x: -.63 + i % 4 * .42, y: i < 4 ? 1.262 : 1.484, z: i < 4 ? .12 : -.3, s: .8}));
 }
 { // food: a two-part buffet, glazed doors above, cupboards below
-  const f = furn('food', 3.7, -4.06, 0, 3.75, {y: 1.75, w: 2.2, h: 2.9}, 9), g = f.g, PT = '#9a9c8c', PT2 = '#878a7a', IN = '#b9b3a6', SH = C.w3;
+  const f = furn('food', 3.7, -4.06, 0, 3.75, {y: 1.75, w: 2.2, h: 2.9}, 9), g = f.g, PT = C.w1, PT2 = C.w2, IN = '#b9b3a6', SH = C.w3;
   put(g, rbox(1.84, .92, .62, .04), PT, 0, .5, .06); put(g, rbox(1.96, .06, .7, .025), MB0, 0, .99, .08); put(g, rbox(1.8, .1, .58, .03), PT2, 0, .07, .06);
   for (const x of [-.82, .82]) for (const z of [-.2, .32]) put(g, cyl(.04, .03, .07, 12), C.w2, x, .02, z);
   for (const s2 of [-1, 1]) { const d = group(g, s2 * .45, .52, .38); put(d, panel(.8, .7, .06, .06), PT2); put(d, field(.62, .52, .05), PT); put(d, dot(.03), C.brass, -s2 * .32, .05, .04); }
@@ -225,7 +225,7 @@ const loop = (key, d, out, inn) => plate(key, d, s => { out(s); const p = new TH
   const f = furn('bag', -3.35, 3.85, PI / 2 + .35, 1.5, {y: .7, w: 2.2, h: 2}, 6), g = f.g, LE = '#3b3436', MET = '#9b9a98';
   put(g, HOLDALL, LE, 0, 0, 0, {tex: KIND.leather, nolines: 1});
   put(g, rod([[-.48, .53, 0], [-.2, .57, 0], [0, .575, 0], [.2, .57, 0], [.48, .53, 0]], .012, .012, 24), MET, 0, 0, 0, {bare: 1});
-  for (const z of [-.05, .05]) put(g, rod([[-.17, .3, z * 3.2], [-.17, .56, z * 1.4], [-.15, .86, z], [0, .98, z], [.15, .86, z], [.17, .56, z * 1.4], [.17, .3, z * 3.2]], .022, .022, 30), LE, 0, 0, 0, {tex: KIND.leather});
+  for (const z of [-.05, .05]) put(g, rod([[-.17, .3, z * 3.2], [-.17, .56, z * 1.4], [-.15, .82, z + .06], [0, .9, z + .1], [.15, .82, z + .06], [.17, .56, z * 1.4], [.17, .3, z * 3.2]], .022, .022, 30), LE, 0, 0, 0, {tex: KIND.leather});
   for (const [x, z] of [[-.5, .02], [-.43, .05]]) { const p = group(g, x, .53, z); put(p, rbox(.03, .07, .012, .004), MET, 0, -.03, 0); put(p, cyl(.035, .035, .008, 20), MET, 0, -.1, 0, {r: FLAT}); put(p, ring(.03, .004), '#7d7c7a', 0, -.1, .005, {bare: 1}); }
   put(g, rod([[.55, .5, 0], [.62, .52, .0], [.66, .47, .0]], .02, .018, 10), LE, 0, 0, 0, {tex: KIND.leather}); put(g, rbox(.05, .03, .03, .008), MET, .63, .5, 0);
   f.slots = list => list.map((_, i) => ({x: -.22 + i % 3 * .22, y: .56 + (i > 2 ? .06 : 0), z: i < 3 ? .04 : -.05, s: .7, r: (i % 3 - 1) * -.16}));
@@ -336,7 +336,7 @@ const bulbs = new THREE.MeshBasicMaterial({color: '#c9b79b'}), sconces = []; for
     for (const y of [.08, .5]) for (let x = x0 + .08; x < x1 - .05; x += .12) put(g, dot(.016), IRON, x, y, zf, {bare: 1}); }
   // the pieces made for this look keep their own colours
   // the Winged Victory of Samothrace on a low stepped plinth, striding into the room with her wings raised behind
-  const pl = group(scene, -2.45, 0, 1.55, PI / 2 + .25); pl.userData.keep = true; const ST2 = '#a9a196';
+  const pl = group(scene, -2.45, 0, 1.55, .75); pl.userData.keep = true; const ST2 = '#a9a196';
   put(pl, box(.95, .12, 1.25), ST2, 0, .06, 0, {tex: KIND.plaster}); put(pl, box(.85, .28, 1.12), STONE, 0, .26, 0, {tex: KIND.plaster}); put(pl, box(.9, .04, 1.18), ST2, 0, .42, 0, {tex: KIND.plaster});
   put(pl, VICTORY, '#e4ded3', 0, .44, .12, {nolines: 1, tex: KIND.marble});
   // a pair of Gothic prickets in black iron at the fireplace: tripod feet, knopped stem, a wide drip pan, a fat church candle

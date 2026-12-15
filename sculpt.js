@@ -83,7 +83,7 @@ export function victory() {
   const body = join(parts);
   // the figure ends at the broken neck
   // (the cut only crosses the neck and shoulders, never the wings behind)
-  return carve((x, y, z) => { const d = body(x, y, z); return abs(x) < .26 && z > -.16 ? smax(d, y - 1.28 + z * .2, .015) : d; }, [-.36, 0, -1.15], [.36, 1.86, .42], .0125);
+  return carve((x, y, z) => { const d = body(x, y, z); return abs(x) < .26 && z > -.16 ? smax(d, y - 1.28 + z * .2, .015) : d; }, [-.36, 0, -1.15], [.36, 1.86, .42], .016);
 }
 
 // A Renaissance head and bust in plaster: the head bowed and turned aside on a long neck, a heavy brow, straight nose and
@@ -108,7 +108,7 @@ export function headBust() {
   ]);
   // shoulders cut away steeply up to the neck, the chest cut flat underneath, as on a plaster cast
   const cutTorso = (x, y, z) => smax(smax(torso(x, y, z), .1 - y, .015), abs(x) - .22 + clamp(y - .1, 0, .22) * .6, .02);
-  return carve((x, y, z) => smin(cutTorso(x, y, z), head(x, y, z), .035), [-.24, .1, -.2], [.24, .72, .22], .0065);
+  return carve((x, y, z) => smin(cutTorso(x, y, z), head(x, y, z), .035), [-.24, .1, -.2], [.24, .72, .22], .0085);
 }
 
 // A soft leather holdall: a wide flat base narrowing to a zipped top, the ends pushed out into little ears, the hide
@@ -119,7 +119,7 @@ export function holdall() {
     const qx = abs(x) - (hl - r), qy = abs(y - H / 2 + sag / 2) - (H / 2 - r - sag / 2), qz = abs(z) - (hd - r);
     let d = hypot(max(qx, 0), max(qy, 0), max(qz, 0)) + min(max(qx, qy, qz), 0) - r;
     d = smin(d, min(ell([L + .02, H - .04, 0], [.07, .03, .035])(x, y, z), ell([-L - .02, H - .04, 0], [.07, .03, .035])(x, y, z)), .04);
-    return d + .006 * sin(x * 23 + y * 17) * sin(z * 19 - y * 11) + .004 * sin(x * 41 - z * 37); }, [-.64, -.02, -.3], [.64, .6, .3], .013);
+    return d + .006 * sin(x * 23 + y * 17) * sin(z * 19 - y * 11) + .004 * sin(x * 41 - z * 37); }, [-.64, -.02, -.3], [.64, .6, .3], .016);
 }
 
 // carved rocaille cresting: a cartouche of three roses between C-scrolls and leaves, symmetrical, cut in relief
@@ -130,7 +130,7 @@ export function crest(w = 1, h = .5) {
   P(chain(spiral(0, h * .66, .0, h * .16, PI * .5, PI * 2.4, 14), .024, .02), .02);
   for (const [cx, cy, rr] of [[0, h * .42, .06], [-w * .14, h * .36, .045], [w * .14, h * .36, .045]]) { P(ball([cx, cy, .02], rr * .5), .01); for (let k = 0; k < 5; k++) { const a = k * PI * 2 / 5 + .3; P(ell([cx + cos(a) * rr * .7, cy + sin(a) * rr * .7, .01], [rr * .45, rr * .45, .02]), .012); } }
   P(cap([-w * .48, 0, 0], [w * .48, 0, 0], .03), .03);
-  return carve(join(parts), [-w * .62, -.05, -.06], [w * .62, h + .1, .07], .009);
+  return carve(join(parts), [-w * .62, -.05, -.06], [w * .62, h + .1, .07], .0115);
 }
 
 // The sculptures are carved ahead of time by tools/bake-sculpt.mjs; the page only reads the saved meshes.
