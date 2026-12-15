@@ -140,7 +140,9 @@ export function makeCat(scene, calm, solid = [], o = {}) { const PL = o.plats ||
     K.jumpU = u; K.jumpP = clamp(-(L.b.y - L.a.y) * .28, -.5, .5); K.speed = 0; K.mode = 'stand';
     if (u >= 1) { K.leap = null; K.jumpU = -1; K.free = !!K.perch || !!L.keepFree; L.then?.(); } }
   function jumpTo(x, y, z, then, keepFree) { const a = root.position.clone(), b = new THREE.Vector3(x, y, z); K.leap = {a, b, u: 0, dur: .62 + a.distanceTo(b) * .1, then, keepFree}; K.free = true; K.to = null; }
+  root.rotation.order = 'YXZ'; const was = new THREE.Vector3(), vel = new THREE.Vector3(); let pitch = 0;
   function update(dt, t, cam) {
+    if (!was.ok) { was.copy(root.position); was.ok = true; }
     let want = 0, turn = 0; if (K.leap) leapStep(dt);
     else if (K.perch && K.free && !calm && (K.wait -= dt) < 0) { // down off the furniture, onto a clear bit of floor
       const p = K.perch, dx = -p.x * .3 + (Math.random() - .5), dz = 1.2 - p.z * .3, d = hypot(dx, dz) || 1, x = clamp(p.x + dx / d * (p.r + .55), -2.4, 3.8), z = clamp(p.z + dz / d * (p.r + .55), -2.2, 3.4);
@@ -160,6 +162,9 @@ export function makeCat(scene, calm, solid = [], o = {}) { const PL = o.plats ||
     root.position.x += sin(root.rotation.y) * K.speed * dt; root.position.z += cos(root.rotation.y) * K.speed * dt;
     for (const [x, z, R] of solid) { const ox = root.position.x - x, oz = root.position.z - z, D = hypot(ox, oz) || .01; if (D < R) { root.position.x = x + ox / D * R; root.position.z = z + oz / D * R; const side = Math.sign(ox * cos(root.rotation.y) - oz * sin(root.rotation.y)) || 1; if (K.to) K.turn += side * 5 * dt; } }
     root.position.x = clamp(root.position.x, -2.6, 4); root.position.z = clamp(root.position.z, -2.4, 4); if (K.to && (K.tired = (K.tired || 0) + dt) > 9) K.to = null; } else K.turn *= .9;
+    // the body follows the ground and the flight: nose up climbing a slope or rising in a leap, nose down coming down
+    if (dt > 0) { vel.subVectors(root.position, was).divideScalar(dt); const fwd = vel.x * sin(root.rotation.y) + vel.z * cos(root.rotation.y), aim = K.leap ? clamp(-atan2(vel.y, max(.4, abs(fwd))) * .55, -.6, .6) : (abs(fwd) > .1 ? clamp(-atan2(vel.y, abs(fwd)), -.75, .75) : 0);
+      pitch += (aim - pitch) * (1 - Math.exp(-dt * (K.leap ? 9 : 6))); root.rotation.x = pitch; } was.copy(root.position); // motion is measured from one frame to the next, whoever moved the cat
     const sp = K.speed / .92, w = min(1, sp / .5), stir = min(1, abs(K.turn)) * (1 - w) * .6, freq = .8 + 1.9 * sp, L = .64 * sp / freq; if (sp > .02 || stir > .05) K.cyc += freq * dt; const P = K.cyc * 2 * PI;
     // where the head wants to look; the rest of the body follows joint by joint
     if ((K.look -= dt) < 0) { K.look = 2 + Math.random() * 3.5; K.gy = w > .2 ? 0 : (Math.random() - .5) * 1.1; K.gp = (Math.random() - .5) * .2; }
@@ -175,8 +180,14 @@ export function makeCat(scene, calm, solid = [], o = {}) { const PL = o.plats ||
     B.hips.position.set(0, .42 + sin(P * 2) * .007 * w - sit * .14 - lie * .175 + up + breathe * .004 - crouch * .13, SZ[0]);
     B.hips.rotation.set(-sit * .5 + tip + jp - crouch * .12 * (JU < .5 ? 1 : -1), -b[4] * .3 + sway - K.turn * .1, sway * .5); const part = (n, k, s) => B[n].rotation.set(sit * k - lie * .0 - tip * .12, (b[4 - s] - b[min(4, 5 - s)]) * .22 + K.turn * .075 - sway * .5, -sway * .12);
     part('s1', -.05, 1); part('s2', .0, 2); part('s3', .04, 3); part('chest', .06, 4);
+    // the spine in a leap, segment by segment: gathered into a hump on the crouch, stretched long and hollow in the
+    // push-off, then folding again as the forepaws take the landing and the hind end comes down after them
+    if (JU >= 0) { const ext = fly * (1 - late), land = fly * late + (JU > .84 ? crouch : 0), hump = JU < .22 ? crouch : 0, k = hump * .16 - ext * .13 + land * .11;
+      B.s1.rotation.x += k; B.s2.rotation.x += k * .7; B.s3.rotation.x -= k * .7; B.chest.rotation.x -= k; B.hips.rotation.x += ext * .12 - land * .1; }
+    // climbing: the hind end pushes, the shoulders reach; going down, the forelegs brace and the head lifts
+    { const sl = -pitch; B.s3.rotation.x += sl * .12; B.chest.rotation.x += sl * .1; B.head.rotation.x += 0; }
     // the head holds steady while the body sways under it, as cats do
-    B.head.rotation.set(sit * .45 + lie * .18 + nod.a[0] - tip * .5 + groove - jp * .6, b[0] * .75 + sway, -sway * .02 - b[0] * .08 + cuddle * .22 * sin(t * .8) + groove * .6);
+    B.head.rotation.set(sit * .45 + lie * .18 + nod.a[0] - tip * .5 + groove - jp * .6 - pitch * .45, b[0] * .75 + sway, -sway * .02 - b[0] * .08 + cuddle * .22 * sin(t * .8) + groove * .6);
     const e = ear.step(clamp(bend.v[0] * .05, -.3, .3), dt)[0]; if (!calm && Math.random() < dt * .3) K.tw = [.3, Math.random() < .5 ? 1 : -1]; let tw = 0; if (K.tw && (K.tw[0] -= dt) > 0) tw = sin(K.tw[0] * 42) * .28; // an ear flicks now and then
     B.earL.rotation.set(nod.v[0] * .04 + up * .5 - fly * .3, 0, e + (K.tw?.[1] > 0 ? tw : 0)); B.earR.rotation.set(nod.v[0] * .04 + up * .5 - fly * .3, 0, e + (K.tw?.[1] < 0 ? tw : 0));
     if ((K.blink -= dt) < -.18) K.blink = 2.5 + Math.random() * 4; if (K.slow > 0) K.slow -= dt; const slowShut = K.slow > 0 && K.slow < 1.1 ? sin((1.1 - K.slow) / 1.1 * PI) : 0; const shut = K.purr > 0 ? .9 : lie > .75 && K.see <= 0 && K.face <= 0 ? 1 : max(slowShut, K.blink < 0 ? sin(-K.blink / .18 * PI) : 0); eyes.forEach(q => q.scale.y = eyeY * max(.12, 1 - shut));

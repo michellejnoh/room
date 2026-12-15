@@ -21,7 +21,7 @@ export function makeStrays(scene, calm, home, solid, tops, roofY, stackAt = () =
     const under = (x, z) => { let y = null; for (const [a, s] of [[0, 0], [.38, 0], [-.38, 0], [0, .17], [0, -.17], [.2, .12], [.2, -.12], [-.2, .12], [-.2, -.12]]) { const px = x + dx * a - dz * s, pz = z + dz * a + dx * s; if (stackAt(px, pz)) return NaN; const h = roofY(px, pz); if (h !== null && (y === null || h > y)) y = h; } return y; };
     // a chimney in the way: step sideways to the nearest clear line, the way a cat skirts it
     const clear = (x, z) => { for (const o of [0, .3, -.3, .6, -.6, .9, -.9, 1.2, -1.2]) { const y = under(x - dz * o, z + dx * o); if (!Number.isNaN(y)) return [x - dz * o, y, z + dx * o]; } return [x, null, z]; };
-    for (let i = 0; i <= n; i++) { const [x, y, z] = clear(lerp(x0, x1, i / n), lerp(z0, z1, i / n)); if (y === null) continue; pts.push([last !== null && abs(y - last) > .3 ? 'jump' : 'go', x, y + .02, z]); last = y; }
+    for (let i = 0; i <= n; i++) { const [x, y, z] = clear(lerp(x0, x1, i / n), lerp(z0, z1, i / n)); if (y === null) continue; pts.push([last !== null && abs(y - last) > .45 ? 'jump' : 'go', x, y + .02, z]); /* slopes up to about 50° are walked, steeper steps are leapt */ last = y; }
     if (pts.length) pts[0][0] = 'go'; return pts; };
   const routes = [
     () => [...over(-17.0, 1.7, -4.72, 1.7), ['jump', -4.55, WT, 1.7], ['go', -4.55, WT, -4.55], ['go', -3.0, WT, -4.55], ['jump', -3.0, A.y, A.z], ['jump', -2.2, .03, -2.35]],

@@ -178,7 +178,8 @@ export function makeCity(scene) {
   facade(root, .12, 4.87, 0, 9.5, {l: 0, r: .22}); facade(root, 4.87, .12, PI / 2, 9.5, {door: 2, l: 0, r: 0});
   // the rest of our flat is the same height as the room, so the door opens into the next room, not into a roof;
   // both wings are hipped where they meet the room, so a roof never stands as a wall against ours
-const UP = 4.62, band = (w, x, z, r) => { const p = new THREE.Mesh(block(w, UP + .31, .04), facadeMats[1]); p.position.set(x, (UP - .31) / 2, z); p.rotation.y = r; root.add(p); };
+// the wings stop a little below the top of our walls, so their roofs meet the walls cleanly instead of sitting on them
+const UP = 4.37, band = (w, x, z, r) => { const p = new THREE.Mesh(block(w, UP + .31, .04), facadeMats[1]); p.position.set(x, (UP - .31) / 2, z); p.rotation.y = r; root.add(p); };
   // boulevard wing: our flat continues west for two bays, then the neighbours
   const wx = -4.72 - 4.2; house(near, wx, -4.64, -4.63, 4.87, UP, 'x', [false, true], {rh: 1.7, plain: true, nolip: true, stack: [true, false]}); facade(root, (wx - 4.63) / 2, 4.87, 0, -4.63 - wx, {l: .15, r: 0, door: 1});
   // our wings show windows to the courtyard as well

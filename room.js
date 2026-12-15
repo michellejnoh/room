@@ -98,7 +98,7 @@ const winHole = (q, W = .66, inset = 0) => { const x = 1.75, b = .37 + inset, si
   // and the bays come out whole at the corner (3½ bays of 1.823 from the corner to the real window's middle)
   for (let i = 0; i < su.count; i++) su.setXY(i, (sp.getX(i) - 1.75 + 1.823 / 2) / (1.823 * 8) + 3 / 8, (sp.getY(i) + .31) / (5.06 * 8) + 2 / 8);
   const sm = facadeMats[1].clone(); sm.side = THREE.BackSide; const skin = new THREE.Mesh(sg, sm); skin.position.z = -4.715; skin.receiveShadow = false; skin.raycast = () => {}; scene.add(skin);
-  const top = new THREE.Mesh(new THREE.BoxGeometry(9.66, .08, .3), toon({color: "#bfb4aa"})); top.position.set(.12, 4.76, -4.62); top.raycast = () => {}; scene.add(top); } put(shell, box(.2, 4.9, 9.5), '#978d8a', -4.6, 2.3, .12, {cast: false});
+  const top = new THREE.Mesh(new THREE.BoxGeometry(7.28, .08, .3), toon({color: "#bfb4aa"})); top.position.set(-1.07, 4.76, -4.62); top.raycast = () => {}; scene.add(top); } put(shell, box(.2, 4.9, 9.5), '#978d8a', -4.6, 2.3, .12, {cast: false});
 // limewashed plaster: soft clouds, one hairline crack
 // aged limewash: warm taupe, clouded and stained, lighter where it has worn back, a darker damp band near the floor
 const plaster = (a, b, crack) => picture(1600, 820, (x, w, h) => { x.fillStyle = a; x.fillRect(0, 0, w, h);
