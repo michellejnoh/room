@@ -15,9 +15,6 @@ export const ell = (c, r) => bound((x, y, z) => { const qx = (x - c[0]) / r[0], 
 export const ball = (c, r) => bound((x, y, z) => hypot(x - c[0], y - c[1], z - c[2]) - r, c, r);
 // a chain of capsules along a path, tapering from r0 to r1
 export const chain = (pts, r0, r1) => { const n = pts.length - 1, parts = []; for (let i = 0; i < n; i++) parts.push(cap(pts[i], pts[i + 1], r0 + (r1 - r0) * i / n, r0 + (r1 - r0) * (i + 1) / n)); const f = (x, y, z) => { let d = 9; for (const g of parts) d = min(d, g(x, y, z)); return d; }; const c = [0, 1, 2].map(i => pts.reduce((s, p) => s + p[i], 0) / pts.length); f.b = [...c, max(...pts.map(p => hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]))) + max(r0, r1)]; return f; };
-// a group of forms seen through a turn about a pivot (for a head turned on its neck)
-export const turned = (pivot, yaw, pitch, f) => { const cy = cos(-yaw), sy = sin(-yaw), cp = cos(-pitch), sp = sin(-pitch);
-  return (x, y, z) => { let px = x - pivot[0], py = y - pivot[1], pz = z - pivot[2]; const qx = cy * px + sy * pz, qz = -sy * px + cy * pz; px = qx; pz = qz; const qy = cp * py - sp * pz; pz = sp * py + cp * pz; py = qy; return f(px + pivot[0], py + pivot[1], pz + pivot[2]); }; };
 // union of [field, blend] pairs; a blend of 0 is a hard join
 export const join = list => (x, y, z) => { let d = 9; for (const [f, k] of list) { const b = f.b; if (b && hypot(x - b[0], y - b[1], z - b[2]) - b[3] > d + k) continue; const e = f(x, y, z); d = k ? smin(d, e, k) : min(d, e); } return d; };
 // a union whose own bounds are the union of its parts', so a whole cluster can be skipped at once
@@ -46,71 +43,6 @@ export function carve(sdf, lo, hi, h) {
 }
 
 const spiral = (cx, cy, r0, r1, a0, a1, n = 12, z = 0, sx = 1) => Array.from({length: n + 1}, (_, i) => { const t = i / n, a = a0 + (a1 - a0) * t, r = r0 + (r1 - r0) * t; return [cx + sx * cos(a) * r, cy + sin(a) * r, z]; });
-const golden = (n, f) => Array.from({length: n}, (_, i) => { const y = 1 - 2 * (i + .5) / n, r = sqrt(1 - y * y), a = i * 2.39996; return f(cos(a) * r, y, sin(a) * r, i); });
-
-// The Winged Victory of Samothrace: headless and armless, striding forward on the left leg with the right leg trailing,
-// the torso leaning into the wind; a thin chiton clinging to breasts and belly in fine ripples, belted under the breast,
-// a heavy himation knotted at the hips and blown back between the legs in deep folds; the great wings raised behind,
-// feathers fanning back and up.
-export function victory() {
-  const parts = [], P = (f, k) => parts.push([f, k]);
-  // legs: the left striding forward with the knee bent, the right trailing back onto its toes
-  P(chain([[.08, .76, .0], [.095, .43, .16], [.08, .1, .15]], .088, .05), 0); P(ell([.08, .045, .2], [.05, .035, .1]), .03);
-  P(chain([[-.08, .76, -.02], [-.085, .42, -.17], [-.08, .12, -.31]], .088, .05), .04); P(ell([-.08, .07, -.37], [.045, .04, .09]), .03);
-  // pelvis, waist, the torso leaning forward into the wind, breasts, shoulders, the broken neck
-  P(ell([0, .79, -.01], [.17, .13, .12]), .06); P(ell([0, .94, .02], [.128, .11, .098]), .07); P(ell([0, 1.07, .05], [.162, .13, .112]), .07);
-  P(ell([.066, 1.055, .125], [.068, .062, .05]), .04); P(ell([-.066, 1.055, .125], [.068, .062, .05]), .04);
-  P(cap([-.17, 1.16, .02], [.17, 1.16, .02], .066), .05); P(cap([-.17, 1.16, .02], [-.22, 1.05, .03], .058, .05), .04); P(cap([.17, 1.16, .02], [.2, 1.1, .03], .058, .05), .04);
-  P(cap([0, 1.18, .03], [0, 1.27, .05], .056, .05), .04);
-  // the thin chiton: a belt under the breasts and fine ripples running over breasts and belly
-  P(chain(Array.from({length: 17}, (_, i) => { const a = i / 16 * PI * 2; return [sin(a) * .138, .99 + sin(a * 3) * .006, cos(a) * .116 + .035]; }), .009, .009), .02);
-  for (let i = 0; i < 6; i++) { const x = -.1 + i * .04; P(chain([[x, .975, .13], [x * 1.15 + .012, .92, .115], [x * 1.05, .86, .118]], .006, .005), .02); }
-  for (let i = 0; i < 6; i++) { const x = -.075 + i * .03; P(chain([[x, 1.15, .12], [x * .8, 1.09, .17], [x * .9, 1.02, .14]], .006, .006), .014); }
-  // the himation: a thick roll knotted at the left hip, wrapped across and round the right thigh
-  P(chain([[.15, .83, .07], [.06, .77, .15], [-.06, .71, .15], [-.15, .63, .08], [-.19, .48, -.04], [-.16, .3, -.2], [-.11, .14, -.36]], .058, .036), .05);
-  P(chain(Array.from({length: 15}, (_, i) => { const a = i / 14 * PI * 2; return [sin(a) * .178, .81 + sin(a * 2) * .015, cos(a) * .138]; }), .03, .03), .035);
-  // the mass blown back between and behind the legs, full and heavy, cut by deep vertical folds
-  P(ell([-.04, .5, -.28], [.17, .3, .17]), .09); P(ell([-.07, .26, -.4], [.15, .22, .14]), .09); P(ell([.02, .72, -.14], [.15, .14, .12]), .07);
-  for (let k = 0; k < 6; k++) { const x = -.16 + k * .06, d = (k % 2) * .05; P(chain([[x, .74, -.14 - d], [x * 1.2, .52, -.4 - d], [x * 1.1, .3, -.52 - d], [x * .9, .1, -.48 - d * .5]], .035, .022), .045); }
-  // cloth clinging to the forward leg: ridges running down over the thigh and round the knee
-  for (let k = 0; k < 7; k++) { const t = k / 6; P(chain([[.02 + t * .12, .7, .08], [.04 + t * .11, .5, .21], [.04 + t * .09, .3, .21], [.04 + t * .08, .12, .2]], .01, .008), .014); }
-  // the wings: from each shoulder blade a strong leading edge sweeps back and up; coverts lie along it and long
-  // primaries hang from it, overlapping into one fanned mass with a scalloped trailing edge
-  for (const s of [-1, 1]) { const lead = [[s * .09, 1.2, -.1], [s * .14, 1.43, -.3], [s * .17, 1.63, -.56], [s * .18, 1.74, -.84]], at = t => { const f = t * 3, i = min(2, Math.floor(f)), u = f - i, a = lead[i], b = lead[i + 1]; return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]; };
-    P(chain(lead, .07, .035), .05); P(ell([s * .11, 1.18, -.26], [.05, .17, .17]), .06); P(ell([s * .14, 1.36, -.46], [.045, .2, .16]), .06);
-    for (let i = 0; i < 8; i++) { const p = at(i / 7); P(ell([p[0], p[1] - .07, p[2] - .02], [.04, .075, .12]), .04); }
-    for (let i = 0; i < 12; i++) { const t = i / 11, p = at(.05 + t * .95), len = .2 + t * .16; P(ell([p[0] + s * .005, p[1] - .1 - len * .45, p[2] - .1 - t * .12], [.026, len, .07]), .035); } }
-  const body = join(parts);
-  // the figure ends at the broken neck
-  // (the cut only crosses the neck and shoulders, never the wings behind)
-  return carve((x, y, z) => { const d = body(x, y, z); return abs(x) < .26 && z > -.16 ? smax(d, y - 1.28 + z * .2, .015) : d; }, [-.36, 0, -1.15], [.36, 1.86, .42], .016);
-}
-
-// A Renaissance head and bust in plaster: the head bowed and turned aside on a long neck, a heavy brow, straight nose and
-// full lips, the hair a deep mass of thick curls; shoulders cut steeply away, a zig-zag edge of drapery across the chest.
-export function headBust() {
-  const sockets = (x, y, z) => min(ball([.034, .53, .098], .012)(x, y, z), ball([-.034, .53, .098], .012)(x, y, z));
-  const face = join([
-    [ell([0, .55, 0], [.084, .1, .1]), 0], [ell([0, .478, .045], [.064, .062, .066]), .05],
-    [cap([-.042, .556, .081], [.042, .556, .081], .015), .02], [cap([0, .556, .09], [0, .5, .113], .01, .016), .015],
-    [cap([-.022, .471, .098], [.022, .471, .098], .009), .01], [cap([-.018, .457, .095], [.018, .457, .095], .01), .01], [ball([0, .438, .08], .024), .025],
-    [ell([.05, .505, .075], [.025, .02, .02]), .02], [ell([-.05, .505, .075], [.025, .02, .02]), .02],
-    [ell([.086, .52, 0], [.012, .028, .02]), .01], [ell([-.086, .52, 0], [.012, .028, .02]), .01],
-    // the hair: a deep mass of thick curls over the crown, temples and nape, leaving the face clear
-    [group(golden(80, (x, y, z, i) => { const yy = y * .105 + .56, zz = z * .112 - .005, xx = x * .11; return (zz > .055 && yy < .615) || yy < .47 + (zz < 0 ? -.04 : .045) ? null : [ball([xx * 1.08, yy + .014, zz * 1.04], .027 + (i % 3) * .006), .012]; }).filter(Boolean)), .02],
-  ]);
-  // the head is bowed and turned to its left, as the reference is; its eyes are cut in its own frame
-  const head = turned([0, .41, .02], -.5, .28, (x, y, z) => smax(face(x, y, z), -sockets(x, y, z), .01));
-  const torso = join([
-    [ell([0, .19, 0], [.2, .12, .125]), 0], [cap([-.17, .25, -.01], [.17, .25, -.01], .06), .06], [cap([0, .24, 0], [.01, .42, .03], .056, .05), .04],
-    [cap([.042, .44, .0], [.012, .27, .07], .017), .03], [cap([-.042, .44, .0], [-.012, .27, .07], .017), .03],
-    [chain(Array.from({length: 11}, (_, i) => [-.15 + i * .03, .14 + (i % 2) * .045, .115 + (i % 2) * .012]), .013, .013), .012],
-  ]);
-  // shoulders cut away steeply up to the neck, the chest cut flat underneath, as on a plaster cast
-  const cutTorso = (x, y, z) => smax(smax(torso(x, y, z), .1 - y, .015), abs(x) - .22 + clamp(y - .1, 0, .22) * .6, .02);
-  return carve((x, y, z) => smin(cutTorso(x, y, z), head(x, y, z), .035), [-.24, .1, -.2], [.24, .72, .22], .0085);
-}
-
 // A soft leather holdall: a wide flat base narrowing to a zipped top, the ends pushed out into little ears, the hide
 // slumped and creased.
 export function holdall() {

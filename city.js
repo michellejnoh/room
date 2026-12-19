@@ -55,7 +55,7 @@ const glows = [.1, .22, .36, .5].map(p => canvas(BW * NB, BH * NF, x => { x.fill
 const dormRoof = (() => { const g = new THREE.CylinderGeometry(.36, .36, .52, 3, 1); g.rotateX(PI / 2); g.rotateZ(PI / 6 + PI / 2); g.scale(1, .5, 1); return g; })();
 // mostly Lutetian limestone, here and there a whiter newer front, a greyer one, an old brick house
 const STONE = ['#c8bdb1', '#bfb4aa', '#cdc1b3', '#b9afa8', '#d6d0c8', '#aaa6a2', '#a88f84'], NS = 7, ZINC = '#7e7c88', POT = '#987766';
-export const facadeMats = STONE.flatMap(c => glows.map((gl, i) => { const m = toon({color: c, map: stoneTex, emissive: '#ffffff', emissiveMap: gl, emissiveIntensity: 0}); m.userData.k = .6 + i * .12; return m; }));
+export const facadeMats = STONE.flatMap(c => glows.map((gl, i) => { const m = toon({color: c, map: stoneTex, emissive: '#ffffff', emissiveMap: gl, emissiveIntensity: 0, polygonOffsetFactor: 1.2, polygonOffsetUnits: 4}); /* the wall gives way to anything laid on it */ m.userData.k = .6 + i * .12; return m; }));
 
 // a box whose windows are the right size on every side
 // pull every part up into one group so the whole street draws in a few calls
@@ -81,9 +81,9 @@ function building(root, x, z, w, d, top, k, o = {}) {
   // and on the courtyard side too it stays flush, so the houses round a courtyard never cut into each other;
   // 'flush' is really a hair short of the wall, so a band's end never shares a plane with the stone it sits on
   const fr = o.front || 0, IN = .015, lip = (e, y, h, c, bare) => { const a0 = hip[0] ? e : -IN, a1 = hip[1] ? e : -IN, l = L + a0 + a1, off = (a1 - a0) / 2, dd = D + e * (fr ? 1 : 2) - (fr ? IN : 0), doff = fr * (e + IN) / 2; put(g, ax === 'x' ? bx(l, h, dd) : bx(dd, h, l), c, ax === 'x' ? off : doff, y, ax === 'x' ? doff : off, {cast: false, bare}); };
-  if (o.tiny) { put(g, block(w, H, d), m, 0, GROUND + H / 2, 0, {cast: false}); const rf = mansard(L, D, 1.4, hip[0] ? D * .19 : 0, hip[1] ? D * .19 : 0); if (ax === 'z') rf.rotateY(PI / 2); put(g, rf, ZINC, 0, top, 0, {cast: false}); return g; }
+  if (o.tiny) { const sink = .01 + (FOOT++ * .618034) % 1 * .06; put(g, block(w, H + sink, d), m, 0, GROUND + (H - sink) / 2, 0, {cast: false}); const rf = mansard(L, D, 1.4, hip[0] ? D * .19 : 0, hip[1] ? D * .19 : 0); if (ax === 'z') rf.rotateY(PI / 2); put(g, rf, ZINC, 0, top, 0, {cast: false}); return g; }
   if (!o.plain && !o.nolip) for (let j = Math.round((top - GROUND) / FLOOR) - 1; j > Math.round((top - GROUND) / FLOOR) - 5 && j > 0; j--) lip(.1, GROUND + FLOOR * j + .05, .08, '#d6ccc0');
-  put(g, block(w, H, d), m, 0, GROUND + H / 2, 0, {cast: false});
+  { const sink = .01 + (FOOT++ * .618034) % 1 * .06; put(g, block(w, H + sink, d), m, 0, GROUND + (H - sink) / 2, 0, {cast: false}); } // footings at different depths: no two houses share an underside
   if (!o.nolip) { lip(.15, top - .25, .2, STONE[k % NS]); lip(.22, top - .08, .14, STONE[(k + 1) % NS]); } if (o.flat) return g;
   lip(.05, top + .067, .104, '#55525e', 1); // the zinc gutter: lifted off the stone below and tucked under the roof, so no two faces meet
   const rh = o.rh ?? 1.5, run = D * .19; HOUSES.push({x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, top, rh, ax, hip, run, L, D}); const _u = 0, i0 = hip[0] ? Math.min(run, L / 2 - .05) : 0, i1 = hip[1] ? Math.min(run, L / 2 - .05) : 0;
@@ -103,7 +103,7 @@ function building(root, x, z, w, d, top, k, o = {}) {
   return g;
 }
 
-const POTS = [], HOUSES = [];
+const POTS = [], HOUSES = []; let FOOT = 0; // counts houses, to give each its own footing depth
 // the height of the roof surface at a point, for cats walking over the city; null over a street or courtyard
 // chimney stacks, so a cat on the roofs walks round them instead of through them
 const STACKS = [];
@@ -213,8 +213,10 @@ const UP = 4.37, band = (w, x, z, r) => { const p = new THREE.Mesh(block(w, UP +
   const walks = new THREE.Group(); root.add(walks); const lampGlass = toon({color: '#f0dcb0', emissive: '#ffd59a', emissiveIntensity: 0}); lampGlass.userData.k = 1.6; facadeMats.push(lampGlass);
   for (let i = 0; i < X.s.length; i++) for (let j = 0; j < Z.s.length; j++) { const [x0, x1] = X.s[i], [z0, z1] = Z.s[j]; if (Math.hypot((x0 + x1) / 2, (z0 + z1) / 2) > 240) continue;
     const m = (W, k) => W[k] === undefined ? 1.6 : W[k] >= 8 ? 2.6 : 1.4, l = m(X.w, i - 1), r = m(X.w, i), f = m(Z.w, j - 1), b = m(Z.w, j);
-    put(walks, bx(x1 - x0 + l + r, .16, z1 - z0 + f + b), '#a79f97', (x1 + r - x0 + l) / 2 + x0 - l, GROUND + .08, (z1 + b - z0 + f) / 2 + z0 - f, {cast: false});
-    put(walks, bx(x1 - x0 + l + r + .2, .14, z1 - z0 + f + b + .2), '#8d8781', (x1 + r - x0 + l) / 2 + x0 - l, GROUND + .07, (z1 + b - z0 + f) / 2 + z0 - f, {cast: false});
+    // each block's pavement and kerb stand on their own hair of a footing, so neighbouring slabs never share their undersides
+    const ft = .002 + ((i * 7 + j * 3) % 9) * .002;
+    put(walks, bx(x1 - x0 + l + r, .16 - ft - .001, z1 - z0 + f + b), '#a79f97', (x1 + r - x0 + l) / 2 + x0 - l, GROUND + .08 + (ft + .001) / 2, (z1 + b - z0 + f) / 2 + z0 - f, {cast: false});
+    put(walks, bx(x1 - x0 + l + r + .2, .14 - ft, z1 - z0 + f + b + .2), '#8d8781', (x1 + r - x0 + l) / 2 + x0 - l, GROUND + .07 + ft / 2, (z1 + b - z0 + f) / 2 + z0 - f, {cast: false});
     // lamp posts every few metres round the nearer blocks
     if (Math.max(abs(i - OX), abs(j - OZ)) <= 1) { const lamp = (x, z) => { put(walks, cyl(.05, .09, 3.4, 8), '#2f2b2c', x, GROUND + 1.86, z, {cast: false}); put(walks, lathe([.0, 0, .16, .05, .2, .32, .12, .42, .0, .5], 6), '#3a3536', x, GROUND + 3.55, z, {cast: false}); put(walks, cyl(.13, .1, .26, 6), lampGlass, x, GROUND + 3.72, z, {cast: false}); };
       for (let t = x0 + 3; t < x1 - 2; t += 7.5) { lamp(t, z0 - f + .45); lamp(t, z1 + b - .45); } for (let t = z0 + 3; t < z1 - 2; t += 7.5) { lamp(x0 - l + .45, t); lamp(x1 + r - .45, t); } } }
@@ -237,6 +239,8 @@ const UP = 4.37, band = (w, x, z, r) => { const p = new THREE.Mesh(block(w, UP +
   const groves = new Map(); avenue(X.s, X.w, 1); avenue(Z.s, Z.w, 0); groves.forEach(fuse); // in tiles, so the ones out of view are skipped
   root.traverse(o => { if (o.isMesh) o.frustumCulled = true; });
   bake(root); root.traverse(o => { if (o.isMesh) o.receiveShadow = false; }); // no shadow-map acne on the stone
+  // far away a building is a few pixels tall and its pencil edges already outline it: the thick ink shell behind it is dropped there
+  { const far = [], c = new THREE.Vector3(); root.updateMatrixWorld(true); root.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.material.side === THREE.BackSide) { o.geometry.computeBoundingSphere(); c.copy(o.geometry.boundingSphere.center).applyMatrix4(o.matrixWorld); if (Math.hypot(c.x, c.z) > 45) far.push(o); } }); far.forEach(o => { o.removeFromParent(); o.geometry.dispose(); }); }
   root.userData.streets = {X, Z, OX, OZ, GROUND, pots: POTS};
   return root;
 }

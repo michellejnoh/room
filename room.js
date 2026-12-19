@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import {WX, TEX, KIND, put, soft, box, rbox, cyl, ball, dot, pill, ring, cut, rod, lathe, plate, ink, toon, bake, build, kindOf, HANG} from './models.js';
 import {makeCat, chain} from './cat.js';
 import {loadMesh} from './sculpt.js';
-// the two statues, the leather bag and the rocaille crests, carved ahead of time (tools/bake-sculpt.mjs)
-const [VICTORY, HEAD, HOLDALL, CREST_A, CREST_B] = await Promise.all(['victory', 'head', 'holdall', 'crestA', 'crestB'].map(loadMesh));
+// the leather bag and the rocaille crests, carved ahead of time (tools/bake-sculpt.mjs)
+const [HOLDALL, CREST_A, CREST_B] = await Promise.all(['holdall', 'crestA', 'crestB'].map(loadMesh));
 import {makeSky, makeFall} from './sky.js';
 import {makeCity, facadeMats, roofY, stackAt} from './city.js';
 import {makeLife} from './life.js';
@@ -72,7 +72,7 @@ function books(g, x0, x1, y, z, hs = .36) { let x = x0; while (x < x1) { const w
 const lace = picture(512, 512, (x, w) => { x.fillStyle = '#d6ccbf'; x.beginPath(); x.moveTo(0, 0); x.lineTo(w, 0); x.lineTo(w, w - 46); for (let i = 8; i-- > 0;) x.quadraticCurveTo(i * 64 + 32, w + 34, i * 64, w - 46); x.fill(); x.globalCompositeOperation = 'destination-out'; for (let j = 0; j < 22; j++) for (let i = 0; i < 24; i++) { x.beginPath(); x.ellipse(i * 22 + (j % 2) * 11, j * 20 + 14, 6.5, 6.5, 0, 0, 7); x.fill(); } x.globalCompositeOperation = 'source-over'; for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const a = i * 128 + (j % 2) * 64 + 32, b = j * 112 + 70; x.fillStyle = '#cdc2b5'; for (let k = 0; k < 6; k++) { x.beginPath(); x.ellipse(a + cos(k * 1.05) * 22, b + sin(k * 1.05) * 22, 16, 9, k * 1.05, 0, 7); x.fill(); } x.beginPath(); x.arc(a, b, 9, 0, 7); x.fill(); } x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 8; i++) for (const [a, b, r] of [[32, -22, 11], [14, -50, 5], [50, -50, 5]]) { x.beginPath(); x.arc(i * 64 + a, w + b - 6, r, 0, 7); x.fill(); } for (const [a, b, r] of [[90, 380, 26], [400, 440, 34], [300, 250, 12]]) { x.beginPath(); x.ellipse(a, b, r, r * .5, .6, 0, 7); x.fill(); } });
 lace.wrapS = THREE.RepeatWrapping;
 
-const shell = group(scene), slab = group(shell); slab.userData.floor = true; put(slab, rbox(9.5, .3, 9.5, .12), '#5d514d', .12, -.16, .12);
+const shell = group(scene), slab = group(shell); slab.userData.floor = true; put(slab, rbox(9.496, .3, 9.496, .12), '#5d514d', .12, -.16, .12); // a hair inside the walls' outer faces
 // the floor: old Carrara marble octagons with little black cabochons at the corners, worn soft and a little uneven
 sheet(slab, picture(2048, 2048, (x, w) => { const M = 118, P = 118, c = P * .29, ws = ['#e6e4e0', '#dedcd7', '#e9e7e3', '#d8d6d1', '#e2e0dc', '#d3d1cc'];
   x.fillStyle = '#d4d1cb'; x.fillRect(0, 0, w, w); x.save(); x.beginPath(); x.rect(M, M, w - M * 2, w - M * 2); x.clip(); x.fillStyle = '#b8b4ad'; x.fillRect(M, M, w - M * 2, w - M * 2);
@@ -292,8 +292,8 @@ const bulbs = new THREE.MeshBasicMaterial({color: '#c9b79b'}), sconces = []; for
   put(g, rbox(DW + .44, .06, .14, .02), P2, 0, DH + .19, .07); put(g, rod([[-DW / 2 - .22, 0, 0], [DW / 2 + .22, 0, 0]], .03, .03, 2), P1, 0, DH + .25, .1); put(g, panel(DW + .1, .66, .07, .08), P1, 0, DH + .66, .012); put(g, field(DW - .2, .44, .05), P2, 0, DH + .66, .014); put(g, panel(DW - .32, .34, .025, .05), P1, 0, DH + .66, .05); for (const s2 of [-1, 1]) { put(g, rod([[0, 0, 0], [s2 * .12, .05, .01], [s2 * .22, .02, .01], [s2 * .2, -.04, .01], [s2 * .15, -.02, .01]], .016, .009, 14), P1, 0, DH + .66, .07); put(g, soft('ros', .01, .02, q => { for (let i = 0; i < 8; i++) { const a = i * PI / 4, b = a + PI / 8; q[i ? 'lineTo' : 'moveTo'](cos(a) * .07, sin(a) * .07); q.lineTo(cos(b) * .035, sin(b) * .035); } }), P1, s2 * (DW / 2 - .1), DH + .66, .05); } put(g, dot(.045), P1, 0, DH + .68, .075); }
 
 
-// a few big, heavy things: a marble table on wrought-iron trestles with a plaster putto, an iron candelabra
-// and a stone mortar; a Gothic pedestal with a bust; prickets at the fireplace; a Gothic chair; a tall stone jar.
+// a few big, heavy things: a marble table on turned legs with an iron candelabra
+// and a stone mortar; prickets at the fireplace; a Gothic chair; a tall stone jar.
 {
   const MARBLE = '#d7d0c8', IRON = '#38312f', PLAST = '#e4ded3', STONE = '#b9b1a5';
   // the table
@@ -302,10 +302,6 @@ const bulbs = new THREE.MeshBasicMaterial({color: '#c9b79b'}), sconces = []; for
   // a long taper widening into a big bulb, a pinched neck and a square block under the top
   put(t, rbox(2.7, .09, 1.25, .04), MARBLE, 0, .9, 0, {tex: KIND.marble}); put(t, rbox(2.36, .1, .96, .02), '#6f6a64', 0, .81, 0, {tex: KIND.wood});
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) { put(t, lathe([.03, 0, .05, .02, .04, .05, .033, .12, .045, .3, .085, .44, .11, .53, .1, .6, .05, .66, .04, .7], 28), '#6f6a64', sx * 1.1, 0, sz * .44, {tex: KIND.wood}); put(t, box(.11, .14, .11), '#6f6a64', sx * 1.1, .77, sz * .44, {tex: KIND.wood}); }
-  // on the table, a plaster head and bust after the Renaissance: bowed, turned aside, under a mass of curls, set on a square block
-  const pu = group(t, .55, .945, .05, .5), PL2 = '#d9d2c5';
-  put(pu, box(.36, .2, .3), PLAST, 0, .1, 0, {tex: KIND.plaster}); put(pu, box(.38, .02, .32), PL2, 0, .01, 0);
-  put(pu, HEAD, PLAST, 0, .1, 0, {nolines: 1, tex: KIND.plaster});
   // a Baroque candelabra in black iron: three scroll feet, a turned stem with knops, two S-scroll arms, drip pans
   const cd = group(t, -.55, .945, -.12);
   for (let k = 0; k < 3; k++) { const a = k * 2.094; put(cd, rod([[0, .05, 0], [Math.cos(a) * .08, .035, Math.sin(a) * .08], [Math.cos(a) * .13, .01, Math.sin(a) * .13], [Math.cos(a) * .15, .03, Math.sin(a) * .15]], .012, .008, 12), IRON); }
@@ -335,10 +331,6 @@ const bulbs = new THREE.MeshBasicMaterial({color: '#c9b79b'}), sconces = []; for
   { const g = F.etc.g, b = new THREE.Box3().setFromObject(g), inv = g.matrixWorld.clone().invert(), lo = b.min.clone().applyMatrix4(inv), hi = b.max.clone().applyMatrix4(inv), x0 = Math.min(lo.x, hi.x), x1 = Math.max(lo.x, hi.x), zf = Math.max(lo.z, hi.z) + .004;
     for (const y of [.08, .5]) for (let x = x0 + .08; x < x1 - .05; x += .12) put(g, dot(.016), IRON, x, y, zf, {bare: 1}); }
   // the pieces made for this look keep their own colours
-  // the Winged Victory of Samothrace on a low stepped plinth, striding into the room with her wings raised behind
-  const pl = group(scene, -2.45, 0, 1.55, .75); pl.userData.keep = true; const ST2 = '#a9a196';
-  put(pl, box(.95, .12, 1.25), ST2, 0, .06, 0, {tex: KIND.plaster}); put(pl, box(.85, .28, 1.12), STONE, 0, .26, 0, {tex: KIND.plaster}); put(pl, box(.9, .04, 1.18), ST2, 0, .42, 0, {tex: KIND.plaster});
-  put(pl, VICTORY, '#e4ded3', 0, .44, .12, {nolines: 1, tex: KIND.marble});
   // a pair of Gothic prickets in black iron at the fireplace: tripod feet, knopped stem, a wide drip pan, a fat church candle
   for (const z of [.62, 2.48]) { const pk = group(scene, -3.72, 0, z); pk.userData.keep = true;
     for (let k = 0; k < 3; k++) { const a = k * 2.094 + .5; put(pk, rod([[0, .14, 0], [Math.cos(a) * .12, .08, Math.sin(a) * .12], [Math.cos(a) * .2, .015, Math.sin(a) * .2], [Math.cos(a) * .23, .04, Math.sin(a) * .23]], .018, .012, 12), IRON); }
@@ -366,7 +358,7 @@ bake(scene);
 const cityRoot = makeCity(scene), life = makeLife(scene, cityRoot.userData.streets); const fall = makeFall(scene), sky = makeSky($('sky')); scene.fog = new THREE.Fog('#c9c6c2', 40, 120); const nightTint = new THREE.Color('#4f587a'), greyTint = new THREE.Color('#9a9aa0');
 // things on the floor the cat walks around: x, z, radius
 let loaded = false;
-const SOLID = [[-3.35, 3.85, .6], [-.35, -3.0, .85], [1.2, -3.0, .8], [1.75, -3.45, .8], [3.7, -3.9, 1.1], [4.48, -2.3, .35], [-2.8, -.82, 1.05], [-3.3, -.27, .9], [-.95, 3.3, .3], [-3.9, 1.55, .55], [-2.45, .6, .62], [-2.45, 2.5, .62], [-2.45, 1.55, .5], [-3.0, -3.9, 1.3], [-4.0, 2.9, .35], [3.05, 2.3, .55], [3.05, 3.05, .3], [3.8, 2.15, .3]];
+const SOLID = [[-3.35, 3.85, .6], [-.35, -3.0, .85], [1.2, -3.0, .8], [1.75, -3.45, .8], [3.7, -3.9, 1.1], [4.48, -2.3, .35], [-2.8, -.82, 1.05], [-3.3, -.27, .9], [-.95, 3.3, .3], [-3.9, 1.55, .55], [-2.45, .6, .62], [-2.45, 2.5, .62], [-3.0, -3.9, 1.3], [-4.0, 2.9, .35], [3.05, 2.3, .55], [3.05, 3.05, .3], [3.8, 2.15, .3]];
 // places a cat can jump up and sit: found by dropping a ray onto the real surface, so paws land exactly on it
 const PLATS = (() => { const rc = new THREE.Raycaster(), out = []; scene.updateMatrixWorld(true);
   for (const [x, z, r, obj] of [[1.75, -3.35, .34, F.etc.g], [.95, 1.25, .25], [1.95, .85, .22]]) {
@@ -479,13 +471,13 @@ function buy() { edited(); const it = picked; if (!it) return; const o = objs.ge
 /* touch and mouse */
 // pencil lines and points would catch the ray a whole unit away, so only solid surfaces count
 const ray = new THREE.Raycaster(), ptr = new Map(), cvs = $('room'); let moved = 0, pinch = 0, hover = null, mouse = null, hoverTick = 0; ray.params.Line.threshold = 0; ray.params.Points.threshold = 0;
-function hitAt(x, y) { ray.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), cam); let first = null;
+function hitAt(x, y) { ray.setFromCamera(new THREE.Vector2(x / W * 2 - 1, 1 - y / H * 2), cam); let first = null;
   for (const h of ray.intersectObjects(scene.children.filter(o => o !== cityRoot), true)) { if (!h.object.isMesh) continue; let o = h.object, u = {}, seen = true; while (o) { seen &&= o.visible; u = {...o.userData, ...u}; o = o.parent; } if (!seen) continue; u.p = h.point; first ||= u; if (u.item || h.object.material !== hitMat) return u; } return first || {}; }
 const ORDER = ['bag', 'stationery', 'clothes', 'makeup', 'etc', 'food'];
 const step = n => { const i = ORDER.indexOf(here) + n; if (here && ORDER[i]) go(ORDER[i]); };
 // zooming in walks up to whatever is under your fingers; zooming out steps back
 const pan = new THREE.Vector3(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -1.2), at = new THREE.Vector3();
-function zoom(k, x, y) { const old = V.zoom; V.zoom = clamp(old * k, .28, 1.5); const q = V.zoom / old; if (q < 1) { ray.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), cam); if (ray.ray.intersectPlane(plane, at)) { at.sub(V.t); at.y = 0; pan.addScaledVector(at, 1 - q); pan.clampLength(0, here ? 1.2 : 4.5); } } else if (old < 1) pan.multiplyScalar(clamp((1 - V.zoom) / (1 - old), 0, 1)); }
+function zoom(k, x, y) { const old = V.zoom; V.zoom = clamp(old * k, .28, 1.5); const q = V.zoom / old; if (q < 1) { ray.setFromCamera(new THREE.Vector2(x / W * 2 - 1, 1 - y / H * 2), cam); if (ray.ray.intersectPlane(plane, at)) { at.sub(V.t); at.y = 0; pan.addScaledVector(at, 1 - q); pan.clampLength(0, here ? 1.2 : 4.5); } } else if (old < 1) pan.multiplyScalar(clamp((1 - V.zoom) / (1 - old), 0, 1)); }
 let onCat = false, held = false, holdT = 0;
 cvs.onpointerdown = e => { cvs.setPointerCapture(e.pointerId); if (!ptr.size) { moved = 0; V.vx = V.vy = 0; onCat = !!hitAt(e.clientX, e.clientY).cat; held = false; clearTimeout(holdT); if (onCat) holdT = setTimeout(() => { if (moved < 9 && ptr.size === 1) { held = true; pet.pet(); } }, 520); } ptr.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0; V.at = e.timeStamp; document.activeElement?.blur(); };
 cvs.onpointermove = e => {
@@ -497,13 +489,13 @@ cvs.onpointermove = e => {
   const ms = max(4, e.timeStamp - V.at); V.at = e.timeStamp; V.vx = V.vx * .6 + dx / ms * .4; V.vy = V.vy * .6 + dy / ms * .4; cvs.style.cursor = 'grabbing';
   if (here) V.slide += dx; else turn(dx, dy);
 };
-function turn(dx, dy) { const k = 2.6 / max(innerWidth, 700), lim = .72, over = abs(V.off) > lim ? .3 : 1; V.off = clamp(V.off - dx * k * over, -lim - .12, lim + .12); V.up = clamp(V.up + dy * k * .7, -.28, .5); }
+function turn(dx, dy) { const k = 2.6 / max(W, 700), lim = .72, over = abs(V.off) > lim ? .3 : 1; V.off = clamp(V.off - dx * k * over, -lim - .12, lim + .12); V.up = clamp(V.up + dy * k * .7, -.28, .5); }
 cvs.onpointerup = e => {
   const had = ptr.delete(e.pointerId); if (!had || ptr.size) return; cvs.style.cursor = 'grab';
   if (e.timeStamp - V.at > 80) V.vx = V.vy = 0;
   clearTimeout(holdT); if (onCat && held) { onCat = false; V.slide = V.vx = V.vy = 0; return; } onCat = false;
   if (moved < 9) { V.slide = V.vx = V.vy = 0; tapAt(hitAt(e.clientX, e.clientY)); return; }
-  if (here) { const s = V.slide, far = abs(s) > innerWidth * .18 || abs(s) > 24 && abs(V.vx) > .35 && s * V.vx > 0; V.slide = 0; if (far && !picked) step(s < 0 ? 1 : -1); V.vx = V.vy = 0; }
+  if (here) { const s = V.slide, far = abs(s) > W * .18 || abs(s) > 24 && abs(V.vx) > .35 && s * V.vx > 0; V.slide = 0; if (far && !picked) step(s < 0 ? 1 : -1); V.vx = V.vy = 0; }
 };
 cvs.onpointerleave = e => { if (e.pointerType === 'mouse') { mouse = null; hover = null; } };
 cvs.onpointercancel = e => { ptr.delete(e.pointerId); V.slide = 0; };
@@ -530,15 +522,18 @@ let W = 0, H = 0;
 let PR = min(devicePixelRatio, 2); const PRMAX = PR;
 let lastFit = '';
 // setting a canvas's size, even to the same numbers, wipes it, so only touch it when something really changed
-function fit() { if (lastFit === [innerWidth, innerHeight, PR].join()) return; lastFit = [innerWidth, innerHeight, PR].join(); W = innerWidth; H = innerHeight; const pr = PR; R.setPixelRatio(pr); R.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); ink.uniforms.res.value.set(W * pr, H * pr); ink.uniforms.w.value = .95 * pr; }
-addEventListener('resize', () => PF.fit = true); fit();
+// the picture is sized from the canvas itself, not from innerWidth/innerHeight: on phones those can lag behind (or differ from)
+// the box the page is really drawn in while the toolbar slides or the phone turns, and the room comes out stretched
+function fit() { const c = R.domElement, w = c.clientWidth || innerWidth, h = c.clientHeight || innerHeight, key = [w, h, PR].join(); if (lastFit === key) return; lastFit = key; W = w; H = h; const pr = PR; R.setPixelRatio(pr); R.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); ink.uniforms.res.value.set(W * pr, H * pr); ink.uniforms.w.value = .95 * pr; }
+addEventListener('resize', () => PF.fit = true); addEventListener('orientationchange', () => PF.fit = true); window.visualViewport?.addEventListener('resize', () => PF.fit = true);
+if (window.ResizeObserver) new ResizeObserver(() => PF.fit = true).observe(R.domElement); fit();
 // once the romantic fonts arrive, every label is re-measured
 document.fonts?.ready.then(() => document.querySelectorAll('#tags button,#names button').forEach(b => b._w = 0));
 // critically damped: starts and stops softly, never overshoots
 function glide(o, key, goal, T, dt) { const vel = V.vel, n = (o === V ? 'v' : 't') + key, w = 2 / T, x = w * dt, e = 1 / (1 + x + .48 * x * x + .235 * x * x * x), c = o[key] - goal, q = ((vel[n] || 0) + w * c) * dt; vel[n] = ((vel[n] || 0) - w * q) * e; o[key] = goal + (c + q) * e; }
 const proj = new THREE.Vector3(), goal = new THREE.Vector3(), tanF = Math.tan(PI / 12);
-function place(el, v, show) { proj.copy(v).project(cam); const on = show && proj.z < 1 && abs(proj.x) < 1.05; el.style.visibility = on ? '' : 'hidden'; if (on) { const w = (el._w ||= el.offsetWidth) / 2; el.style.transform = `translate(${clamp((proj.x + 1) / 2 * W, w + 6, W - w - 6)}px,${(1 - proj.y) / 2 * H}px) translate(-50%,-50%)`; } }
-let prev = performance.now(), T = 0; const PF = {t: 0, n: 0, s: 0, up: 0, downs: 0, fit: false};
+function place(el, v, show) { proj.copy(v).project(cam); const on = show && proj.z < 1 && abs(proj.x) < 1.05; if (el._on !== on) { el._on = on; el.style.visibility = on ? '' : 'hidden'; } if (on) { const w = (el._w ||= el.offsetWidth) / 2; const tf = `translate(${clamp((proj.x + 1) / 2 * W, w + 6, W - w - 6).toFixed(1)}px,${((1 - proj.y) / 2 * H).toFixed(1)}px) translate(-50%,-50%)`; if (el._tf !== tf) { el._tf = tf; el.style.transform = tf; } } }
+let prev = performance.now(), T = 0; const PF = {t: 0, n: 0, s: 0, up: 0, downs: 0, fit: false, k: 0};
 function frame(now) {
   const dt = clamp((now - prev) / 1000, 0, .1); prev = now; T += dt; const t = calm ? 0 : T, k = 1 - exp(-dt * (calm ? 30 : 4.2)); intro += dt;
   // furniture opens when you are there
@@ -584,14 +579,20 @@ function frame(now) {
     V.lift = (V.lift || 0) + (need - (V.lift || 0)) * (1 - exp(-dt * (need > (V.lift || 0) ? 14 : 3))); cam.position.y += V.lift; }
   cam.lookAt(V.t); cam.updateMatrixWorld();
   for (const id in tags) { tmp.set(0, F[id].tagY, 0).add(F[id].g.position); const tg = tags[id], st = (here ? 2 : 0) + (intro > 1.8 ? 1 : 0); if (tg._s !== st) { tg._s = st; tg.style.opacity = !here && intro > 1.8 ? 1 : 0; tg.style.pointerEvents = here ? 'none' : ''; tg.tabIndex = here ? -1 : 0; } place(tags[id], tmp, true); }
-  if (PF.fit) { PF.fit = false; fit(); } R.shadowMap.needsUpdate = true; R.render(scene, cam); requestAnimationFrame(frame);
+  if ((++PF.k & 15) === 0 && (R.domElement.clientWidth !== W || R.domElement.clientHeight !== H)) PF.fit = true; // a last safety net
+  // shadows are redrawn every other frame: the light barely moves, and only the cats and opening doors change them
+  if (PF.fit) { PF.fit = false; fit(); } R.shadowMap.needsUpdate = (PF.k & 1) === 0 || PF.k < 3; R.render(scene, cam); requestAnimationFrame(frame);
   // keep the frame rate steady: if frames run long, draw slightly fewer pixels; if there's spare time, sharpen again
   // the change is applied at the start of the next frame, right before drawing: resizing the canvas after a frame is drawn
   // wipes it, and for one frame you would see only the sky behind it. Going sharper again is rare and slow, so it can't flicker.
   PF.t += dt; PF.n++; PF.s += dt; if (PF.t > 2) { const avg = PF.s / PF.n; PF.t = PF.s = PF.n = 0; if (avg > .022 && PR > 1) { PR = max(1, PR - .25); PF.fit = true; PF.up = 0; PF.downs++; } else if (avg < .012 && PR < PRMAX && PF.downs < 3 && ++PF.up > 4) { PR = min(PRMAX, PR + .25); PF.fit = true; PF.up = 0; } }
 }
 const tmpM = new THREE.Matrix4();
-layout(); save(); requestAnimationFrame(frame);
+layout(); save();
+// build every shader and send every texture to the graphics card now, behind the loading screen, including those of things
+// still hidden (rain, snow, lamps at night, the things inside closed furniture): otherwise each one stalls a frame the first time it shows
+try { R.compile(scene, cam); const seen = new Set(); scene.traverse(m => { for (const mt of [].concat(m.material || [])) for (const k of ['map', 'alphaMap', 'normalMap', 'emissiveMap', 'bumpMap']) { const tx = mt[k]; if (tx && !seen.has(tx)) { seen.add(tx); R.initTexture(tx); } } }); } catch {}
+requestAnimationFrame(frame);
 if (location.hostname === 'localhost') window.__room = {THREE, roofY, stackAt, cityRoot, sky, cam, scene, pet, strays, R, go, pick, setNight, objs, get S() { return S; }, V};
 
 /* new versions load by themselves: check now and then, and swap in when nothing is in progress */

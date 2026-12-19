@@ -18,7 +18,9 @@ const paint = toon({vertexColors: true});
 export const WX = {uSnow: {value: 0}, uWet: {value: 0}};
 paint.onBeforeCompile = sh => {
   Object.assign(sh.uniforms, WX);
-  sh.vertexShader = 'attribute float kt; varying float vKt; varying vec3 vWP; varying vec3 vWN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vKt = kt; vWP = (modelMatrix * vec4(transformed, 1.)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);');
+  // zb: each part of a merged piece sits on its own depth layer, a few steps of the depth buffer apart (well under a
+  // millimetre at room distance), so where two parts share a face one always wins cleanly, from every angle, at every distance
+  sh.vertexShader = 'attribute float kt; attribute float zb; varying float vKt; varying vec3 vWP; varying vec3 vWN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vKt = kt; vWP = (modelMatrix * vec4(transformed, 1.)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);').replace('#include <project_vertex>', '#include <project_vertex>\n gl_Position.z -= zb * 6e-7 * gl_Position.w;');
   sh.fragmentShader = `varying float vKt; varying vec3 vWP; varying vec3 vWN; uniform float uSnow, uWet;
   float h3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
   float vn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
@@ -101,7 +103,7 @@ export function bake(root) {
     if (!parts.length) continue;
     const other = new Map(), solid = [[], []], outs = [], lines = [];
     for (const p of parts) {
-      const {color, o} = p.userData.part, M = inv.clone().multiply(p.matrixWorld);
+      const {color, o} = p.userData.part, M = inv.clone().multiply(p.matrixWorld), k0 = parts.indexOf(p);
       // two parts of one piece that share a face would flicker against each other once merged into a single mesh; each
       // part is grown by its own hair's breadth (well under a millimetre) about its middle, so no two faces stay coplanar
       { const k = parts.indexOf(p), s = 1 + (k % 7) * .0007 + (k % 3) * .0002; if (!p.geometry.boundingBox) p.geometry.computeBoundingBox(); const c = p.geometry.boundingBox.getCenter(JC); M.multiply(JM.makeTranslation(c.x, c.y, c.z)).multiply(JS.makeScale(s, s, s)).multiply(JM.makeTranslation(-c.x, -c.y, -c.z)); }
@@ -109,7 +111,7 @@ export function bake(root) {
       if (typeof color !== 'string') { const q = (p.geometry.index ? p.geometry.toNonIndexed() : p.geometry.clone()).applyMatrix4(M); q.clearGroups(); if (!other.has(color)) other.set(color, []); other.get(color).push(q); continue; }
       const q = p.geometry.index ? p.geometry.toNonIndexed() : p.geometry.clone(); q.deleteAttribute('uv'); q.applyMatrix4(M); q.clearGroups();
       const c = new THREE.Color(color), n = q.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3);
-      q.setAttribute('color', new THREE.BufferAttribute(a, 3)); q.setAttribute('kt', new THREE.BufferAttribute(new Float32Array(n).fill(o.tex ?? kindOfColor(color.toLowerCase())), 1)); solid[p.castShadow ? 1 : 0].push(q);
+      q.setAttribute('color', new THREE.BufferAttribute(a, 3)); q.setAttribute('kt', new THREE.BufferAttribute(new Float32Array(n).fill(o.tex ?? kindOfColor(color.toLowerCase())), 1)); q.setAttribute('zb', new THREE.BufferAttribute(new Float32Array(n).fill(o.zb ?? (k0 * 7) % 16), 1)); solid[p.castShadow ? 1 : 0].push(q);
     }
     parts.forEach(p => p.removeFromParent());
     for (const [m, list] of other) { const k = new THREE.Mesh(mergeGeometries(list), m); k.castShadow = !m.isMeshBasicMaterial; k.receiveShadow = true; g.add(k); }

@@ -8,7 +8,7 @@ import path from 'path';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), tmp = path.join(root, 'tools', '.sculpt.mjs');
 writeFileSync(tmp, readFileSync(path.join(root, 'sculpt.js'), 'utf8').replace("from 'three'", `from '${path.join(root, 'vendor', 'three.module.min.js')}'`));
 const S = await import(tmp);
-const list = {victory: () => S.victory(), head: () => S.headBust(), holdall: () => S.holdall(), crestA: () => S.crest(1.7, .62), crestB: () => S.crest(.7, .3)};
+const list = {holdall: () => S.holdall(), crestA: () => S.crest(1.7, .62), crestB: () => S.crest(.7, .3)};
 mkdirSync(path.join(root, 'models'), {recursive: true});
 for (const [name, make] of Object.entries(list)) {
   const t = Date.now(), g = make(), p = g.attributes.position.array, n = g.attributes.normal.array, idx = g.index.array, nv = p.length / 3, ni = idx.length;

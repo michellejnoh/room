@@ -27,8 +27,10 @@ export function makeSky(cvs) {
   let flashT = 6, clouds = [], stars = [];
   const SW = 520, SH = 240;
   for (let i = 0; i < 24; i++) { const P = [], flat = i >= 16, n = flat ? 60 : 110; for (let j = 0; j < n; j++) { const u = (Math.random() + Math.random() + Math.random()) / 3 - .5, H = flat ? 26 : 120 * Math.pow(Math.max(0, 1 - (u * 2.1) ** 2), .75), y = 175 - Math.random() ** .8 * H, r = (flat ? 22 : 16) + Math.random() * (flat ? 26 : 30) * (1 - Math.abs(u)); P.push([SW / 2 + u * (flat ? 470 : 360), y, r]); } P.sort((p, q) => q[1] - p[1]); clouds.push({x: Math.random() * 1.3, y: flat ? .3 + Math.random() * .25 : .04 + Math.random() * .4, k: .55 + Math.random() * .8, v: .003 + Math.random() * .005, n: P, flat, img: document.createElement('canvas')}); }
-  let paintKey = '', paintAt = 0;
-  function paint(lite, base, shade) { for (const c of clouds) { const cv = c.img; cv.width = SW; cv.height = SH; const x = cv.getContext('2d'); for (const [px, py, r] of c.n) { const t = Math.min(1, Math.max(0, (175 - py) / 120)), col = shade.clone().lerp(base, Math.min(1, t * 1.6)).lerp(lite, Math.max(0, t - .45) * 1.6), g = x.createRadialGradient(px - r * .3, py - r * .35, r * .1, px, py, r), h = '#' + col.getHexString(); g.addColorStop(0, h + 'f0'); g.addColorStop(.55, h + 'b0'); g.addColorStop(1, h + '00'); x.fillStyle = g; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill(); } x.globalCompositeOperation = 'destination-out'; const f = x.createLinearGradient(0, 168, 0, 200); f.addColorStop(0, '#0000'); f.addColorStop(1, '#000f'); x.fillStyle = f; x.fillRect(0, 168, SW, SH); x.globalCompositeOperation = 'source-over'; } }
+  let paintKey = '';
+  // each cloud sprite is repainted on its own, a couple per sky frame, so a change of light never costs one long frame
+  let todo = [], pal = null;
+  function paint(c, lite, base, shade) { { const cv = c.img; cv.width = SW; cv.height = SH; const x = cv.getContext('2d'); for (const [px, py, r] of c.n) { const t = Math.min(1, Math.max(0, (175 - py) / 120)), col = shade.clone().lerp(base, Math.min(1, t * 1.6)).lerp(lite, Math.max(0, t - .45) * 1.6), g = x.createRadialGradient(px - r * .3, py - r * .35, r * .1, px, py, r), h = '#' + col.getHexString(); g.addColorStop(0, h + 'f0'); g.addColorStop(.55, h + 'b0'); g.addColorStop(1, h + '00'); x.fillStyle = g; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill(); } x.globalCompositeOperation = 'destination-out'; const f = x.createLinearGradient(0, 168, 0, 200); f.addColorStop(0, '#0000'); f.addColorStop(1, '#000f'); x.fillStyle = f; x.fillRect(0, 168, SW, SH); x.globalCompositeOperation = 'source-over'; } }
   for (let i = 0; i < 110; i++) stars.push([Math.random(), Math.random() * .6, Math.random()]);
   function update(dt) {
     const now = Date.now(), hour = st.off != null ? ((now / 1000 + st.off) % 86400 + 86400) % 86400 / 3600 : new Date().getHours() + new Date().getMinutes() / 60;
@@ -48,7 +50,7 @@ export function makeSky(cvs) {
   const x = cvs.getContext('2d'); let acc = 1, w = 0, ht = 0;
   function draw(dt, rise, set, h) {
     if ((acc += dt) < 1 / 20) return; acc = 0;
-    if (w !== innerWidth || ht !== innerHeight) { w = cvs.width = innerWidth; ht = cvs.height = innerHeight; }
+    { const cw = cvs.clientWidth || innerWidth, ch = cvs.clientHeight || innerHeight; if (w !== cw || ht !== ch) { w = cvs.width = cw; ht = cvs.height = ch; } }
     const g = x.createLinearGradient(0, 0, 0, ht); g.addColorStop(0, '#' + s.top.getHexString()); g.addColorStop(.75, '#' + s.hor.getHexString()); g.addColorStop(1, '#' + s.hor.getHexString()); x.fillStyle = g; x.fillRect(0, 0, w, ht);
     const clear = 1 - s.cover;
     if (s.dark > .4) { x.fillStyle = '#efe8dc'; for (const [u, v, b] of stars) { x.globalAlpha = (s.dark - .4) / .6 * clear * (.35 + .65 * b) * (.75 + .25 * sin(performance.now() / 900 + b * 20)); x.fillRect(u * w, v * ht, 1.6, 1.6); } }
@@ -61,7 +63,8 @@ export function makeSky(cvs) {
     const n = Math.round(2 + s.cover * s.cover * 14 + s.cover * 8), cc = s.hor.clone().lerp(C('#f4efe9'), .5 * s.day + .1).lerp(s.top, s.wet * .35);
     x.fillStyle = '#' + cc.getHexString();
     const lite = cc.clone().lerp(C('#fbf6ef'), .55 * s.day + .1).lerp(C('#f2c9b4'), clamp(1 - abs(s.day - .5) * 2.2, 0, 1) * .5), shade = cc.clone().lerp(s.top, .4).lerp(C('#6b6470'), s.wet * .35), key = [lite, cc, shade].map(c => c.getHexString().replace(/(.)./g, '$1')).join('');
-    if (key !== paintKey && performance.now() - paintAt > (paintKey ? 9000 : 0)) /* repainting the cloud sprites is costly: at most every 9 s */ { paintKey = key; paintAt = performance.now(); paint(lite, cc, shade); }
+    if (key !== paintKey) { const first = !paintKey; paintKey = key; pal = [lite, cc, shade]; todo = clouds.slice(); if (first) while (todo.length) paint(todo.pop(), ...pal); }
+    for (let i = 0; i < 2 && todo.length; i++) paint(todo.pop(), ...pal);
     for (let i = 0; i < n; i++) { const c = clouds[i % clouds.length]; c.x = (c.x + c.v * dt * 3 * (1 + s.storm * 1.5)) % 1.3; /* clouds drift slowly; a storm hurries them */ const k = c.k * min(w, ht) / SW * (.72 + s.cover * .5), cx = (c.x - .15) * w, cy = (c.y + s.cover * .06) * ht; x.globalAlpha = (.55 + s.cover * .45) * (1 - s.fog * .5); x.drawImage(c.img, cx - SW * k / 2, cy - SH * k / 2, SW * k, SH * k); }
     x.fillStyle = '#' + cc.getHexString();
     x.globalAlpha = s.cover * .35 + s.fog * .4; x.fillStyle = '#' + s.hor.getHexString(); x.fillRect(0, 0, w, ht);
